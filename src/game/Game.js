@@ -473,8 +473,8 @@ export class Game {
     this.nightGlow.visible = !!glow;
     if (glow) this.nightGlow.material.color.setHex(glow.halo);
 
-    // Debaixo d'água todo mundo ganha o capacete de ar.
-    this.headBubble.visible = !!this.track.helmet;
+    // Debaixo d'água todo mundo ganha o capacete de ar — menos a Onda, que respira lá embaixo.
+    this.headBubble.visible = !!this.track.helmet && this.character.id !== 'onda';
   }
 
   // A loja é a mesma para as duas coisas que se trocam por chaves — o
@@ -3286,6 +3286,11 @@ export class Game {
 
     this.largar(() => {
       this.ui.showPause(true);
+      // No Livre não tem obstáculo nem vida: o que a criança precisa saber é
+      // quantos itens juntar para vencer.
+      if (this.mode.id === 'baby') {
+        this.ui.toast(t('🎯 Seu objetivo: colecionar {n} itens!', { n: this.goal }), 3800);
+      }
       // A lição começa aqui: a aula do ⚡ só entra se o botão existir nesta
       // combinação de unicórnio e pista.
       if (this.mode.scripted) {
@@ -3494,7 +3499,7 @@ export class Game {
     });
   }
 
-  endRun({ title, text }) {
+  endRun({ title, text, html = '' }) {
     this.state = STATE.OVER;
     this.ui.showPause(false);
     this.saveBest();
@@ -3502,6 +3507,7 @@ export class Game {
     this.ui.showOverlay({
       title,
       text,
+      html,
       buttons: [
         { label: t('🔁 Jogar de novo'), huge: true, onClick: () => this.start() },
         { label: t('🏠 Início'), onClick: () => this.showHome(), secondary: true },
@@ -3548,6 +3554,8 @@ export class Game {
     this.world.burst(this.unicorn.position.clone().setY(1.6), COLORS.star);
 
     const done = this.goal;
+    // As estatísticas da corrida, como no fim das Fases: corações, chaves e tempo.
+    const resumo = { coracoes: this.hearts, chaves: this.keys, tempo: this.tempoCorrida };
     update((save) => {
       save.stats.wins += 1;
       save.babyLevel += 1;      // da próxima vez a meta é maior
@@ -3559,6 +3567,7 @@ export class Game {
       title: t('Você conseguiu! 🎉'),
       text: t('{nome} juntou os {itens} itens da pista mágica!', { nome: this.character.name, itens: done })
         + `<br><span class="muted">${t('Nível {nivel}: a próxima meta é {meta} itens.', { nivel: this.save.babyLevel, meta: next })}</span>`,
+      html: this.resumoDaCorrida(resumo),
     });
   }
 
@@ -3708,7 +3717,10 @@ export class Game {
     const p = this.player;
     for (let i = this.world.entities.length - 1; i >= 0; i--) {
       const e = this.world.entities[i];
-      if (Math.abs(e.position.z) > 1.0) continue;
+      // O cartão da figurinha tem a janela mais larga: ele só cola com o
+      // unicórnio no ar, e uma janela curta deixava passar quem pulava
+      // um tiquinho cedo ou tarde demais (ou num quadro mais demorado).
+      if (Math.abs(e.position.z) > (e.userData.kind === 'sticker' ? 2.2 : 1.0)) continue;
       // A barreira ocupa as três pistas; o resto pega só a faixa em volta.
       //
       // `reach` é o Eco: o eco dele corre na faixa vizinha e pega o que tem

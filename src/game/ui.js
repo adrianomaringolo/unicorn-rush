@@ -62,13 +62,13 @@ export function createUI() {
   // e o resultado era o cartão tremendo o tempo todo, não só ao aparecer.
   const powerBars = new Map();
 
-  const showToast = (message) => {
+  const showToast = (message, ms = 1600) => {
     toast.innerHTML = withIcons(message);
     toast.classList.remove('show');
     void toast.offsetWidth;
     toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), ms);
   };
 
   // Cantinho dos adultos: só abre segurando o dedo. Um toque rápido explica

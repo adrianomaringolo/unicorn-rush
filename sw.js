@@ -5,7 +5,7 @@
 //
 // O nome do cache carrega a versão do jogo: ao subi-la (com `npm run bump`),
 // o cache velho é apagado sozinho no aparelho de quem já jogou.
-const VERSION = 'unicornrush-v0.60.0';
+const VERSION = 'unicornrush-v0.61.1';
 
 const SHELL = [
   './',
@@ -183,6 +183,28 @@ const SHELL = [
   './assets/pintar/perola-chave.png',
   './assets/pintar/eco-torre.png',
   './assets/pintar/eco-amigos.png',
+  './assets/pintar/cena-campo.png',
+  './assets/pintar/cena-doces.png',
+  './assets/pintar/cena-vilarejo.png',
+  './assets/pintar/cena-ceu.png',
+  './assets/pintar/cena-frutas.png',
+  './assets/pintar/cena-praia.png',
+  './assets/pintar/cena-oceano.png',
+  './assets/pintar/cena-noite.png',
+  './assets/pintar/cena-geada.png',
+  './assets/pintar/cena-vulcao.png',
+  './assets/pintar/cena-parque.png',
+  './assets/pintar/cena-espaco.png',
+  './assets/pintar/cena-tempestade.png',
+  './assets/pintar/cena-bruma.png',
+  './assets/pintar/cena-caverna.png',
+  './assets/pintar/cena-outono.png',
+  './assets/pintar/cena-selva.png',
+  './assets/pintar/cena-coletaveis.png',
+  './assets/pintar/cena-poderes.png',
+  './assets/pintar/cena-bau.png',
+  './assets/pintar/cena-obstaculos.png',
+  './assets/pintar/cena-partida.png',
   './assets/icones/tropical_fish.svg',
   './assets/icones/turtle.svg',
   './assets/icones/unicorn.svg',

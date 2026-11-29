@@ -65,7 +65,7 @@ const LESSON_SPAWN_Z = -38;
 // poucas corridas. Mais escassos, cada enfeite vira uma conquista.
 const COLETA = { livre: 0.3, outras: 0.14 };
 
-const STICKER = { chance: 0.4, primeira: 12, ultima: 80, ALTURA: 2.3, pular: 1.1 };
+const STICKER = { chance: 0.4, primeira: 12, ultima: 80, ALTURA: 2.3, pular: 0.8 };
 
 const WAVE_START_Z = 9;
 const WAVE_SPEED = 55;

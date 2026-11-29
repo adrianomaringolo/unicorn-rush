@@ -21,6 +21,30 @@
 // Os desenhos. `personagem` (opcional) liga a página a um unicórnio: ela só
 // abre para quem já tem ele. Sem `personagem`, é de todo mundo.
 export const DESENHOS = [
+  // Cenas do mundo do jogo, sem personagem: sem `personagem` a página é de
+  // todo mundo, sempre aberta (pistas, o que se pega, obstáculos, partida).
+  { id: 'cena-campo', nome: 'Campo do arco-íris', arquivo: './assets/pintar/cena-campo.png' },
+  { id: 'cena-doces', nome: 'Terra dos doces', arquivo: './assets/pintar/cena-doces.png' },
+  { id: 'cena-vilarejo', nome: 'O vilarejo', arquivo: './assets/pintar/cena-vilarejo.png' },
+  { id: 'cena-ceu', nome: 'Correndo nas nuvens', arquivo: './assets/pintar/cena-ceu.png' },
+  { id: 'cena-frutas', nome: 'O pomar', arquivo: './assets/pintar/cena-frutas.png' },
+  { id: 'cena-praia', nome: 'Dia de praia', arquivo: './assets/pintar/cena-praia.png' },
+  { id: 'cena-oceano', nome: 'Fundo do mar', arquivo: './assets/pintar/cena-oceano.png' },
+  { id: 'cena-noite', nome: 'Noite de estrelas', arquivo: './assets/pintar/cena-noite.png' },
+  { id: 'cena-geada', nome: 'Na geada', arquivo: './assets/pintar/cena-geada.png' },
+  { id: 'cena-vulcao', nome: 'O vulcão', arquivo: './assets/pintar/cena-vulcao.png' },
+  { id: 'cena-parque', nome: 'Parque de diversões', arquivo: './assets/pintar/cena-parque.png' },
+  { id: 'cena-espaco', nome: 'Corrida no espaço', arquivo: './assets/pintar/cena-espaco.png' },
+  { id: 'cena-tempestade', nome: 'A tempestade', arquivo: './assets/pintar/cena-tempestade.png' },
+  { id: 'cena-bruma', nome: 'Na bruma', arquivo: './assets/pintar/cena-bruma.png' },
+  { id: 'cena-caverna', nome: 'A caverna de cristal', arquivo: './assets/pintar/cena-caverna.png' },
+  { id: 'cena-outono', nome: 'Outono', arquivo: './assets/pintar/cena-outono.png' },
+  { id: 'cena-selva', nome: 'Na selva', arquivo: './assets/pintar/cena-selva.png' },
+  { id: 'cena-coletaveis', nome: 'Corações, estrelas e a chave mágica', arquivo: './assets/pintar/cena-coletaveis.png' },
+  { id: 'cena-poderes', nome: 'Os poderes mágicos', arquivo: './assets/pintar/cena-poderes.png' },
+  { id: 'cena-bau', nome: 'O baú arco-íris', arquivo: './assets/pintar/cena-bau.png' },
+  { id: 'cena-obstaculos', nome: 'Pula, desvia!', arquivo: './assets/pintar/cena-obstaculos.png' },
+  { id: 'cena-partida', nome: 'O portal de partida', arquivo: './assets/pintar/cena-partida.png' },
   { id: 'uni', personagem: 'uni', nome: 'Uni de asas abertas', arquivo: './assets/pintar/uni.png' },
   { id: 'uni-arco-iris', personagem: 'uni', nome: 'Uni no arco-íris', arquivo: './assets/pintar/uni-arco-iris.png' },
   { id: 'uni-campo', personagem: 'uni', nome: 'Uni e a borboleta', arquivo: './assets/pintar/uni-campo.png' },

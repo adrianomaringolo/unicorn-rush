@@ -1,7 +1,8 @@
 # Desenhos dos personagens (páginas de colorir)
 
 Guia para gerar no ChatGPT as páginas da área **🎨 Pintar**: uma ficha de
-cada unicórnio e duas cenas por personagem, com os prompts prontos para colar.
+cada unicórnio e duas cenas por personagem, mais vinte e duas cenas do mundo do
+jogo sem personagem (ver *Cenas do jogo*), com os prompts prontos para colar.
 
 O jogo pinta por **toque**: a criança escolhe a cor e toca numa área
 fechada, que se enche inteira (ver *Pintar* no README). Então a página só
@@ -630,6 +631,140 @@ Página de colorir com o personagem da imagem anexada: Eco, um unicórnio menino
 **Cena B, "nunca mais sozinho"** → `eco-amigos.png`
 ```text
 Página de colorir com o personagem da imagem anexada: Eco, um unicórnio menino, adulto e feliz, de crina suave e ondulada, chifre, asas de véu e um coração na anca. Cena: ele correndo num campo e, logo atrás, o "eco" dele — uma segunda figura igualzinha a ele, um pouco menor, desenhada com a mesma linha contínua (não tracejada) —, os dois sorrindo, com três corações e duas flores grandes. Siga as regras da página de colorir desta conversa.
+```
+
+---
+
+## Cenas do jogo (sem personagem)
+
+Vinte e duas páginas do mundo do jogo, sem nenhum unicórnio: as pistas, o que se
+pega no caminho, os obstáculos, o portal de partida. São de todo mundo: na
+linha de `DESENHOS`, **não ponha `personagem`**. Salve como
+`assets/pintar/cena-<nome>.png`.
+
+Use a mesma conversa com as **Regras da página de colorir**, mas, como as
+regras falam de personagem, cole antes este aviso (uma vez só):
+
+```text
+As próximas páginas NÃO têm personagem: nenhum unicórnio, nenhum bicho com cara, nenhuma pessoa (a não ser que o pedido diga). As regras de traço, áreas fechadas, tamanho das áreas, estilo e formato continuam valendo. No lugar de "o personagem é o protagonista", vale isto: o elemento principal do pedido fica grande, no centro, ocupando uns 50 a 60% da página, com contorno externo bem marcado; o resto do cenário são de 4 a 8 elementos grandes e fechados. Objetos podem ter carinha sorridente simples só quando o pedido disser. Não precisa anexar imagem. Responda só "Entendi".
+```
+
+Não há imagem para anexar: os prompts descrevem tudo.
+
+### Pistas
+
+**1. "Campo do arco-íris"** → `cena-campo.png`
+```text
+Página de colorir, sem personagem: uma pista de corrida larga e curvinha, dividida em três faixas, atravessando um campo encantado. No fundo, um arco-íris grande de cinco faixas largas encostando no chão, saindo de trás de duas nuvens fofas. Dos lados da pista: uma árvore redonda e frondosa, três flores grandes de pétalas redondas, dois cogumelos de chapéu com bolinhas (cada bolinha fechada) e um cristal pontudo. Siga as regras da página de colorir desta conversa.
+```
+
+**2. "Terra dos Doces"** → `cena-doces.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas feita de biscoito, passando entre doces gigantes. Dos lados: dois pirulitos em espiral do tamanho de árvores (cada faixa da espiral fechada), um bolinho com cobertura e uma cereja em cima, uma bengala doce listrada e uma barra de chocolate em quadrados grandes. Na pista, uma bala de goma grande e uma rosquinha com cobertura. Granulados grandes e fechados no ar, poucos. Siga as regras da página de colorir desta conversa.
+```
+
+**3. "O vilarejo"** → `cena-vilarejo.png`
+```text
+Página de colorir, sem personagem: uma rua de pedra que vai para o fundo, com pedras grandes (cada uma fechada), entre duas casinhas de telhado torto, porta redonda e uma janela quadrada de quatro vidros. Um lampião de poste de cada lado da rua, um poço de pedra com telhadinho no meio de uma pracinha e um caixote de madeira de tábuas largas. Um sol simples no céu. Siga as regras da página de colorir desta conversa.
+```
+
+**4. "Correndo nas nuvens"** → `cena-ceu.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas por cima de nuvens fofas e grandes, que some lá no fundo. Um arco-íris em forma de portal por cima da pista, com cinco faixas largas. Dos lados: dois balões de ar quente com cesta (gomos largos, cada gomo fechado), uma pipa em losango com laço na rabiola (cada laço fechado) e um sol grande e redondo com raios em triângulo. Siga as regras da página de colorir desta conversa.
+```
+
+**5. "O pomar"** → `cena-frutas.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas atravessando um pomar. Dos lados: uma laranjeira com laranjas grandes na copa, um morango gigante do tamanho de um arbusto (sementinhas como gotas fechadas, poucas), um cacho de uva de bagos grandes, uma melancia cortada ao meio e um abacaxi com coroa de folhas largas. Duas nuvens redondas no céu. Siga as regras da página de colorir desta conversa.
+```
+
+**6. "Dia de praia"** → `cena-praia.png`
+```text
+Página de colorir, sem personagem: uma pista de areia de três faixas ao lado do mar, com três ondas grandes e arredondadas. Dos lados: um guarda-sol listrado (cada gomo fechado), um coqueiro com folhas largas e três cocos, um castelo de areia com três torres e janelinhas, um baldinho com pá e uma estrela-do-mar grande. Siga as regras da página de colorir desta conversa.
+```
+
+**7. "Fundo do mar"** → `cena-oceano.png`
+```text
+Página de colorir, sem personagem: um caminho de areia de três faixas no fundo do mar. Dos lados: dois corais grandes de galhos arredondados, três algas largas e onduladas (cada uma uma forma fechada), uma concha aberta com uma pérola grande dentro, uma estrela-do-mar e um ouriço redondo com espinhos curtos e grossos. Bolhas grandes e redondas subindo, poucas. Sem peixes. Siga as regras da página de colorir desta conversa.
+```
+
+**8. "Noite de estrelas"** → `cena-noite.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas numa floresta à noite. No céu, uma lua crescente grande e seis estrelas de cinco pontas, grandes. Dos lados: dois pinheiros de três andares, três cogumelos grandes de chapéu com bolinhas e um grupo de cristais pontudos saindo do chão. Na pista, uma pedra redonda com uma lua desenhada nela. Siga as regras da página de colorir desta conversa.
+```
+
+**9. "Na geada"** → `cena-geada.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas na neve. Dos lados: dois pinheiros cobertos de neve (a neve como formas fechadas em cima de cada andar), um iglu de blocos grandes com porta redonda, um boneco de neve de três bolas com cachecol listrado e chapéu, e um cristal de gelo grande. Na pista, um bloco de gelo quadrado. Flocos de neve grandes e simples, poucos, no céu. Siga as regras da página de colorir desta conversa.
+```
+
+**10. "O vulcão"** → `cena-vulcao.png`
+```text
+Página de colorir, sem personagem: uma pista de pedra de três faixas passando ao pé de um vulcão grande, que solta uma nuvem de fumaça fofa e três gotas grandes de lava. Dos lados: uma poça de lava de borda ondulada, duas pedras grandes com rachaduras largas (cada pedaço fechado) e uma árvore seca de galhos grossos. Brasas como gotas fechadas no ar, poucas. Siga as regras da página de colorir desta conversa.
+```
+
+**11. "Parque de diversões"** → `cena-parque.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas entrando num parque de diversões. No fundo, uma roda-gigante grande com seis cabines redondas e uma tenda de circo listrada com bandeirinha no topo. Dos lados: um carrossel pequeno com teto listrado, uma barraquinha de algodão-doce com três algodões no palito e um cacho de balões. Na pista, uma caixa de pipoca listrada. Siga as regras da página de colorir desta conversa.
+```
+
+**12. "Corrida no espaço"** → `cena-espaco.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas flutuando no espaço, feita de placas grandes. Em volta: um planeta grande com anel listrado, um planeta pequeno com crateras redondas, um foguete com três janelas redondas e chama em gotas, um meteoro com rastro de três formas fechadas e cinco estrelas grandes de cinco pontas. Siga as regras da página de colorir desta conversa.
+```
+
+**13. "A caverna de cristal"** → `cena-caverna.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas dentro de uma caverna, com a entrada em arco de pedras grandes (cada pedra fechada). Lá dentro: grupos de cristais pontudos grandes saindo das paredes, duas estalagmites no chão e duas estalactites no teto, e uma poça redonda que brilha (o brilho como estrelinhas fechadas). Siga as regras da página de colorir desta conversa.
+```
+
+**14. "Outono"** → `cena-outono.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas entre árvores de outono de copa redonda. Dos lados: um monte de folhas no chão (folhas grandes, cada uma fechada), duas abóboras com gomos largos, um cogumelo grande e uma pedra com musgo. Seis folhas grandes caindo pelo ar. Na pista, um tronco deitado com o círculo do corte à mostra. Siga as regras da página de colorir desta conversa.
+```
+
+**15. "Na selva"** → `cena-selva.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas atravessando a selva. Dos lados: duas árvores grandes de folhas largas, três cipós grossos pendurados em curvas (cada cipó uma forma fechada, com folhas grandes), uma folha de bananeira enorme e uma flor tropical grande de cinco pétalas. Uma pedra com musgo na beira da pista. Sem bichos. Siga as regras da página de colorir desta conversa.
+```
+
+**16. "A tempestade"** → `cena-tempestade.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas num dia de tempestade. No céu, três nuvens de chuva grandes e gordinhas e um raio grande em zigue-zague, desenhado como forma fechada. A chuva são gotas grandes em forma de lágrima, cada uma fechada e bem separada das outras — nada de risquinhos de chuva. Dos lados: um moinho de vento com quatro pás largas (cada pá fechada), uma árvore torta de galhos grossos e um para-raios num poste. Na pista, duas poças de borda ondulada e um barril de madeira com aros. Siga as regras da página de colorir desta conversa.
+```
+
+**17. "Na bruma"** → `cena-bruma.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas entrando numa floresta de névoa. A névoa são três faixas largas e onduladas, como nuvens compridas e fechadas, passando atrás das árvores e por cima da pista — sem cinza, sem sombra, só contorno. Dos lados: duas árvores de tronco torto e galhos grossos (sem rosto), uma pedra grande com musgo em manchas fechadas e quatro lanternas de papel flutuando no ar, cada uma com faixas largas e uma chama em gota. Lá no fundo, aparecendo por cima da névoa, a ponta de uma torre de pedra com uma janela redonda. Siga as regras da página de colorir desta conversa.
+```
+
+### O que se pega no caminho
+
+**18. "Corações, estrelas e a chave mágica"** → `cena-coletaveis.png`
+```text
+Página de colorir, sem personagem: no centro, uma chave mágica grande e antiga, com a cabeça em forma de coração e uma estrela fechada no meio, e dentes largos. Em volta dela, flutuando: quatro corações grandes e gordinhos e quatro estrelas de cinco pontas arredondadas, cada um com um brilho redondo fechado dentro. Embaixo, três nuvens fofas segurando tudo. Siga as regras da página de colorir desta conversa.
+```
+
+**19. "Os poderes mágicos"** → `cena-poderes.png`
+```text
+Página de colorir, sem personagem: seis bolhas mágicas grandes e redondas, arrumadas em duas fileiras de três, cada uma com um desenho grande e simples dentro: um escudo com uma estrela, um ímã em forma de ferradura com as pontas listradas, um raio, uma pena grande, um coração com uma cruz pequena e um arco-íris de cinco faixas. Em volta das bolhas, estrelinhas fechadas, poucas. Siga as regras da página de colorir desta conversa.
+```
+
+**20. "O baú arco-íris"** → `cena-bau.png`
+```text
+Página de colorir, sem personagem: no centro, um baú de tesouro grande com a tampa aberta, de tábuas largas (cada tábua fechada), cantoneiras e um fecho em forma de coração. De dentro do baú sai um arco-íris de cinco faixas largas e, saltando dele, corações, estrelas e duas chaves mágicas grandes. O baú fica em cima de um monte de grama com três flores redondas. Siga as regras da página de colorir desta conversa.
+```
+
+### Obstáculos e partida
+
+**21. "Pula, desvia!"** → `cena-obstaculos.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas vista de frente, que vai até o fundo, cheia de obstáculos grandes e simples com carinha sorridente e travessa: uma pedra redonda, um arbusto fofo, uma barra listrada de pular apoiada em dois postes, um barril de madeira com aros, uma bala de goma gigante e uma melancia inteira. Cada obstáculo bem separado do outro. Uma nuvem fofa no céu. Siga as regras da página de colorir desta conversa.
+```
+
+**22. "O portal de partida"** → `cena-partida.png`
+```text
+Página de colorir, sem personagem: um portal de partida grande em cima de uma pista de três faixas, visto de frente: dois postes grossos com uma bandeirinha triangular no alto de cada um, um travessão em cima com um varal de bandeirolas triangulares grandes (cada bandeirola fechada) e, no chão, logo embaixo, uma faixa quadriculada atravessando a pista inteira, em quadrados grandes. Atrás do portal, a pista some num campo com duas colinas, três balões e um sol simples. Sem nenhuma letra ou número. Siga as regras da página de colorir desta conversa.
 ```
 
 ---
