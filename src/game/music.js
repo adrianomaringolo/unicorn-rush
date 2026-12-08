@@ -794,6 +794,53 @@ export const THEMES = {
     bass: [48, 48, 55, 55, 60, 60, 55, 55],
   },
 
+  // A Ponte de Arco-Íris (ver TRECHO, em world.js): toca enquanto o
+  // unicórnio corre por ela, no meio das nuvens, e devolve o tema da pista
+  // na saída. Mi maior, harpinha subindo e descendo cada acorde como as
+  // faixas do arco-íris, mais rápida e mais brilhante que os temas de pista
+  // — é um prêmio, e tem de soar como um.
+  ponte: {
+    name: 'Ponte de arco-íris',
+    bpm: 132, wave: 'sine', bassWave: 'triangle', gain: 0.075, key: 'E',
+    reverb: 0.42, cutoff: 7000, pad: 'triangle', bassStyle: 'long',
+    form: ['A', 'B', 'A2', 'B'],
+    parts: {
+      A: {
+        groove: 'brilho', arp: true,
+        chords: ['E', 'E', 'C#m', 'C#m', 'A', 'A', 'B', 'B'],
+        melody: [
+          76, 80, 83, 88, 83, 80, 76, null,
+          73, 76, 80, 85, 80, 76, 73, null,
+          69, 73, 76, 81, 76, 73, 69, null,
+          71, 75, 78, 83, 78, 75, 71, null,
+        ],
+      },
+      A2: {
+        groove: 'brilho', arp: true,
+        chords: ['E', 'E', 'C#m', 'C#m', 'A', 'B7', 'E', 'E'],
+        melody: [
+          76, 80, 83, 88, 83, 80, 76, null,
+          73, 76, 80, 85, 80, 76, 73, null,
+          69, 73, 76, 81, 78, 75, 71, null,
+          83, 80, 76, 80, 76, null, null, null,
+        ],
+      },
+      B: {
+        groove: 'brilho', arp: true,
+        chords: ['A', 'A', 'E', 'E', 'F#m', 'F#m', 'B', 'B'],
+        melody: [
+          81, null, 85, null, 88, 85, 81, null,
+          80, null, 83, null, 88, 83, 80, null,
+          78, 81, 85, 90, 85, 81, 78, null,
+          83, null, 78, null, 75, null, 71, null,
+        ],
+      },
+    },
+    grooves: {
+      brilho: { k: 'x.......x.......', h: '..o...o...o...o.' },
+    },
+  },
+
   // O livro da história. Não é de pista nenhuma: toca enquanto o livro está
   // aberto e sai de cena quando ele fecha (ver Game.showStory).
   //

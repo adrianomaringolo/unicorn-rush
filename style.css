@@ -3530,6 +3530,12 @@ html, body {
   filter: drop-shadow(0 3px 0 rgba(255, 255, 255, .9)) drop-shadow(0 4px 4px rgba(122, 78, 199, .3));
 }
 .trilha-uni.vira img { transform: scaleX(-1); }
+/* Andando para a próxima fase: pulinhos rápidos no lugar do balanço. */
+.trilha-uni.andando { animation: trilha-pulinho .32s ease-in-out infinite; }
+@keyframes trilha-pulinho {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50%      { transform: translateY(-12px) rotate(-4deg); }
+}
 @keyframes trilha-balanca {
   0%, 100% { transform: translateY(0) rotate(-2deg); }
   50%      { transform: translateY(-6px) rotate(2deg); }
@@ -3658,36 +3664,34 @@ html, body {
    Uma página por pista: o nome dela entre as setas, as quatro figurinhas
    num 2×2 e a contagem embaixo. A que falta é a mesma foto apagada numa
    sombra, com um ? no lugar do nome. */
-.album { display: flex; flex-direction: column; gap: 10px; }
-.album-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* O álbum rola inteiro: uma seção por pista (ver Game.showAlbum). */
+.album { display: flex; flex-direction: column; gap: 18px; padding-bottom: 6px; }
+.album-secao { display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 6px; }
 .album-pista {
-  flex: 1;
-  text-align: center;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   font-weight: 700;
-  font-size: clamp(16px, 4.6vw, 22px);
+  font-size: clamp(16px, 4.6vw, 21px);
   color: var(--purple);
 }
-.album-seta {
-  border: 3px solid #fff;
-  border-radius: 50%;
-  width: clamp(40px, 11vw, 52px);
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  font-size: clamp(18px, 5vw, 24px);
-  background: linear-gradient(180deg, #e7dbff, #b99af0);
-  box-shadow: 0 4px 0 #8a64cf;
-  cursor: pointer;
-  touch-action: manipulation;
+.album-quantas {
+  font-size: 13px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #efe6fb;
+  color: #8a76b0;
 }
-.album-seta:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a64cf; }
-.album-grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(10px, 3vw, 16px); }
+.album-secao.completa .album-quantas { background: #ffd166; color: #6b4600; }
+.album-grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(7px, 2.2vw, 12px); }
 .album-slot {
   position: relative;
-  border-radius: 18px;
+  border-radius: 14px;
   border: 3px dashed #d9caf2;
   background: #f7f2fb;
-  padding: 6px 6px 8px;
+  padding: 4px 3px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3704,10 +3708,10 @@ html, body {
 @keyframes album-nao { 25% { translate: -6px 0; } 50% { translate: 6px 0; } 75% { translate: -3px 0; } }
 .album-slot:nth-child(1).tem { rotate: -1.5deg; }
 .album-slot:nth-child(4).tem { rotate: 1.5deg; }
-.album-foto { width: 100%; height: clamp(84px, 24vw, 130px); object-fit: contain; }
+.album-foto { width: 100%; aspect-ratio: 1; height: auto; object-fit: contain; }
 .album-slot:not(.tem) .album-foto { filter: brightness(0); opacity: .16; }
-.album-nome { font-weight: 700; font-size: clamp(12px, 3.4vw, 15px); color: var(--purple); text-align: center; line-height: 1.1; }
-.album-slot:not(.tem) .album-nome { color: #b3a3cf; font-size: clamp(16px, 4.4vw, 20px); }
+.album-nome { font-weight: 700; font-size: clamp(10px, 2.9vw, 13px); color: var(--purple); text-align: center; line-height: 1.1; }
+.album-slot:not(.tem) .album-nome { color: #b3a3cf; font-size: clamp(14px, 4vw, 18px); }
 .figurinha-grande {
   position: relative; margin: 4px auto 10px; width: min(78vw, 300px);
   border: 6px solid #ffd166; border-radius: 24px; padding: 12px 12px 14px;

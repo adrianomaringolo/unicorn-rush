@@ -1,7 +1,7 @@
 // Núcleo do jogo: cena, câmera, estado do jogador e laço principal.
 import * as THREE from 'three';
 import {
-  LANES, LANE_CHANGE_SPEED, MODES, DEFAULT_MODE, TUTORIAL_MODE,
+  LANES, LANES_PONTE, LANE_CHANGE_SPEED, MODES, DEFAULT_MODE, TUTORIAL_MODE,
   DIFFICULTIES, DIFFICULTY_LIST, DEFAULT_DIFFICULTY,
   JUMP_VELOCITY, DOUBLE_JUMP_VELOCITY, MAX_JUMPS, FLIP_TIME, RUSH_SPEED,
   GRAVITY, FLY_HEIGHT, START_LIVES, INVULNERABLE_TIME, HEART_POINTS,
@@ -285,6 +285,25 @@ export class Game {
       disposeObject(this.world.root);
     }
     this.world = new World(this.scene, this.track);
+    // Um trecho especial começando (ver TRECHO, em world.js): o nome dele
+    // na tela e o som de poder, para a criança perceber que algo mudou.
+    this.world.onTrecho = (tipo, entrando) => {
+      if (!entrando || this.state !== STATE.PLAYING) return;
+      sfx.power();
+      this.ui.toast(t('🌈 Ponte de arco-íris!'));
+    };
+    // Dentro da ponte (a terra afundou, só nuvens em volta) toca a música
+    // dela; na saída, volta o tema da pista.
+    this.world.onPonte = (dentro) => {
+      // A estrada alarga de três para cinco faixas (e volta): a faixa do
+      // unicórnio é renumerada para ele continuar no mesmo lugar — o meio
+      // continua o meio. Saindo de uma das pontas, ele escorrega para a
+      // faixa de fora das três.
+      const p = this.player;
+      p.lane = dentro ? p.lane + 1 : THREE.MathUtils.clamp(p.lane - 1, 0, LANES.length - 1);
+      if (this.state !== STATE.PLAYING) return;
+      music.play(dentro ? 'ponte' : this.track.id);
+    };
     this.applyTrackLook();
     if (this.unicorn) this.applyTrackGlow();
     music.play(this.track.id);   // cada pista tem o seu tema
@@ -842,7 +861,11 @@ export class Game {
   // outras (criança mira mal: tile pequeno colado num grande vira toque
   // errado) e responde ao toque com uma chacoalhada — toque que não faz
   // nada parece defeito.
-  showLevels() {
+  // `caminhar`: { de, para } — vindo do "Próxima fase", a trilha abre com o
+  // unicórnio na fase que acabou e ele anda até a próxima, que começa
+  // sozinha quando ele chega (ver caminharNaTrilha). Vale mesmo para quem
+  // escolheu ver em grade.
+  showLevels({ caminhar = null } = {}) {
     this.state = STATE.READY;
     // A vitória e o fim de jogo calam a música (`music.cut`); toda tela de
     // escolha a traz de volta. Se o tema já está tocando, não reinicia.
@@ -854,10 +877,10 @@ export class Game {
     this.reset();
 
     const { unlocked, done } = this.trackLevels();
-    const vista = this.save.choices.vistaFases === 'grade' ? 'grade' : 'trilha';
+    const vista = caminhar || this.save.choices.vistaFases !== 'grade' ? 'trilha' : 'grade';
     // A fase da vez, onde o unicórnio fica parado na trilha: a próxima a
     // abrir; com a pista toda feita, a última que ela jogou.
-    const atual = done[unlocked] ? Math.min(this.level, unlocked) : unlocked;
+    const atual = caminhar ? caminhar.para : done[unlocked] ? Math.min(this.level, unlocked) : unlocked;
 
     // As duas formas de ver as fases, lado a lado no alto. A escolha fica
     // guardada no save de cada criança.
@@ -867,7 +890,7 @@ export class Game {
     )).join('');
 
     const corpo = vista === 'trilha'
-      ? this.trilhaDasFases(unlocked, done, atual)
+      ? this.trilhaDasFases(unlocked, done, atual, caminhar?.de)
       : `<div class="levels-grid">${Array.from({ length: LEVEL_COUNT }, (_, i) => {
         const number = i + 1;
         const open = number <= unlocked;
@@ -887,7 +910,9 @@ export class Game {
       // Na trilha quem rola é a gente, logo abaixo: a fase da vez no meio.
       scroll: vista === 'trilha' ? 0 : null,
     });
-    if (vista === 'trilha') this.rolarTrilhaAteAVez();
+    // Na caminhada, centra entre as duas fases: as duas ficam à vista.
+    if (vista === 'trilha') this.rolarTrilhaAteAVez(caminhar ? 48 : 0);
+    if (caminhar) this.caminharNaTrilha(caminhar.de, caminhar.para);
     this.ui.bindExtra((escolha, tile) => {
       if (escolha.startsWith('vista:')) {
         const nova = escolha.slice(6);
@@ -1004,11 +1029,54 @@ export class Game {
     };
   }
 
+  // O unicórnio da trilha anda de uma fase até a outra pela curva da
+  // estrada (a mesma Bézier do SVG), pulando de leve, e a fase começa
+  // sozinha logo depois que ele chega. Tocar em qualquer fase aberta no
+  // meio do caminho joga na hora; sair da tela cancela (o `vez` muda).
+  caminharNaTrilha(de, para) {
+    const uni = document.querySelector('.trilha-uni');
+    const { pontos, PASSO } = this.trilhaPontos || {};
+    if (!uni || !pontos?.[para - 1]) return;
+    const a = pontos[de - 1];
+    const b = pontos[para - 1];
+    const vez = (this.caminhada = (this.caminhada || 0) + 1);
+    const aindaAqui = () => this.caminhada === vez && this.screen === 'levels' && this.state === STATE.READY;
+    const bezier = (t, p0, p1, p2, p3) => {
+      const u = 1 - t;
+      return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+    };
+    const devagar = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ESPERA = 450;                      // um respiro antes de sair andando
+    const DURACAO = devagar ? 300 : 1500;
+    uni.dataset.pick = String(para);
+    setTimeout(() => {
+      if (!aindaAqui()) return;
+      uni.classList.add('andando');
+      const inicio = performance.now();
+      const passo = (agora) => {
+        if (!aindaAqui()) return;
+        const t = Math.min(1, (agora - inicio) / DURACAO);
+        const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;   // sai e chega devagar
+        const x = bezier(e, a.x, a.x, b.x, b.x);
+        const y = bezier(e, a.y, a.y + PASSO / 2, b.y - PASSO / 2, b.y);
+        uni.style.left = `${x.toFixed(2)}%`;
+        uni.style.top = `${y.toFixed(1)}px`;
+        if (t < 1) { requestAnimationFrame(passo); return; }
+        // Chegou: para de pular, brilha a fase e começa.
+        uni.classList.remove('andando');
+        uni.classList.toggle('vira', (pontos[para]?.x ?? b.x) > b.x);
+        sfx.pick();
+        setTimeout(() => { if (aindaAqui()) this.startLevel(para); }, devagar ? 300 : 750);
+      };
+      requestAnimationFrame(passo);
+    }, ESPERA);
+  }
+
   // Rola a trilha até a fase da vez, com o unicórnio em cima dela, no meio
   // do pedaço que sobra abaixo dos botões Trilha/Grade (eles ficam presos
   // no alto; centrar na tela toda escondia o unicórnio atrás deles quando
   // o celular está deitado).
-  rolarTrilhaAteAVez() {
+  rolarTrilhaAteAVez(subir = 0) {
     const no = document.querySelector('.trilha-no.atual');
     const area = no?.closest('.trilha')?.parentElement;
     if (!area) return;
@@ -1017,7 +1085,7 @@ export class Game {
     const bola = no.getBoundingClientRect();
     // O meio do conjunto unicórnio + bolinha fica uns 30px acima do centro
     // da bolinha (o unicórnio sobe 104px; a plaquinha das chaves desce).
-    const meio = bola.top + bola.height / 2 - 30 - caixa.top + area.scrollTop;
+    const meio = bola.top + bola.height / 2 - 30 - subir - caixa.top + area.scrollTop;
     area.scrollTop = Math.max(0, meio - (botoes + area.clientHeight) / 2);
   }
 
@@ -1029,7 +1097,7 @@ export class Game {
   // O desenho é um SVG esticado na largura (viewBox de 100 de largura, em
   // pixels na altura): as bolinhas ficam em % na horizontal e em px na
   // vertical, e caem em cima da linha em qualquer largura de bandeja.
-  trilhaDasFases(unlocked, done, atual) {
+  trilhaDasFases(unlocked, done, atual, de = atual) {
     const PASSO = 96;          // distância vertical entre duas fases
     const TOPO = 78;           // espaço do unicórnio em cima da fase 1
     const altura = TOPO + (LEVEL_COUNT - 1) * PASSO + 56;
@@ -1076,11 +1144,14 @@ export class Game {
 
     const fim = pontos[LEVEL_COUNT - 1];
     const bandeira = `<span class="trilha-bandeira" style="left:${(fim.x > 50 ? fim.x - 24 : fim.x + 24).toFixed(1)}%;top:${fim.y}px">🏁</span>`;
-    const p = pontos[atual - 1];
+    // Guardado para a caminhada (ver caminharNaTrilha), que segue a mesma
+    // curva da estrada.
+    this.trilhaPontos = { pontos, PASSO };
+    const p = pontos[de - 1];
     const retrato = this.retratosDosUnicornios()[this.character.id];
     // O retrato olha para a esquerda; vira quando a próxima fase fica à
     // direita, para o unicórnio olhar para onde vai.
-    const proxima = pontos[atual] || p;
+    const proxima = pontos[de] || p;
     const vira = proxima.x > p.x ? ' vira' : '';
     const unicornio = `<span class="trilha-uni${vira}" data-pick="${atual}" style="left:${p.x.toFixed(1)}%;top:${p.y}px">`
       + `<img src="${retrato}" alt="${this.character.name}" /></span>`;
@@ -1162,7 +1233,7 @@ export class Game {
       html: this.resumoDaCorrida(resumo),
       esperaBotoes: FESTA.botoes,
       buttons: [
-        { label: t('▶️ Próxima fase'), onClick: () => this.startLevel(number + 1) },
+        { label: t('▶️ Próxima fase'), onClick: () => this.showLevels({ caminhar: { de: number, para: number + 1 } }) },
         { label: t('🔁 Jogar de novo'), onClick: () => this.startLevel(number), secondary: true },
         { label: t('🗺️ Escolher fase'), onClick: () => this.showLevels(), secondary: true },
       ],
@@ -3789,7 +3860,7 @@ export class Game {
     }
     if (this.state !== STATE.PLAYING || this.contando) return;
     const antes = this.player.lane;
-    this.player.lane = THREE.MathUtils.clamp(this.player.lane + dir, 0, LANES.length - 1);
+    this.player.lane = THREE.MathUtils.clamp(this.player.lane + dir, 0, this.faixas().length - 1);
     // Só conta como movimento se ele realmente saiu do lugar: bater na
     // parede da pista não é ter aprendido a mudar de faixa.
     if (this.player.lane !== antes) this.lessonAction(dir < 0 ? 'esquerda' : 'direita');
@@ -3850,9 +3921,16 @@ export class Game {
     };
   }
 
+  // As faixas de agora: as três de sempre, ou as cinco da Ponte de
+  // Arco-Íris enquanto o unicórnio corre nela (ver TRECHO, em world.js).
+  faixas() {
+    return this.world?.ponteLarga ? LANES_PONTE : LANES;
+  }
+
   updatePlayer(dt) {
     const p = this.player;
-    const targetX = LANES[p.lane];
+    const faixas = this.faixas();
+    const targetX = faixas[Math.min(p.lane, faixas.length - 1)];
     // `laneGrip` < 1 deixa a troca de faixa preguiçosa e > 1 a deixa ligeira.
     // A pista e o personagem se multiplicam: o chão escorregadio da Geada
     // atrapalha todo mundo, e por cima disso a Cereja é rápida e o Vovô é
@@ -3871,7 +3949,7 @@ export class Game {
     if (this.track.sideWind && !this.character.windproof) {
       const lado = Math.sin(this.elapsed * 0.22) > 0 ? 1 : -1;
       const empurrao = this.track.sideWind * lado * dt;
-      p.x = THREE.MathUtils.clamp(p.x + empurrao, LANES[0] - 0.9, LANES[LANES.length - 1] + 0.9);
+      p.x = THREE.MathUtils.clamp(p.x + empurrao, faixas[0] - 0.9, faixas[faixas.length - 1] + 0.9);
     }
 
     if (this.powers.boost > 0) {
@@ -4242,73 +4320,93 @@ export class Game {
     }, modo);
   }
 
-  showAlbum(pagina = null) {
+  // O álbum inteiro numa tela que rola: uma seção por pista, com as quatro
+  // figurinhas dela. Abre na seção da pista escolhida agora; voltando de uma
+  // figurinha (`scroll`), volta para onde estava.
+  //
+  // As fotos são tiradas só quando a seção aparece na tela (um
+  // IntersectionObserver): fotografar as 68 de uma vez travava a abertura.
+  // Até lá a seção mostra os cartões vazios.
+  showAlbum(scroll = null) {
     this.fecharViewer();
     this.state = STATE.READY;
     this.screen = 'album';
     this.ui.showPause(false);
     this.ui.setWallet(this.wallet, true);
+    this.albumObserver?.disconnect();
 
-    const pistas = TRACK_LIST;
-    const indice = pagina ?? Math.max(0, pistas.findIndex((p) => p.id === this.track.id));
-    const pista = pistas[(indice + pistas.length) % pistas.length];
-    const daPagina = figurinhasDaPista(pista.id);
-    const fotos = getStickerPortraits(daPagina);
-    const coladas = daPagina.filter((f) => this.temFigurinha(f.id)).length;
     const total = FIGURINHAS.filter((f) => this.temFigurinha(f.id)).length;
-    const aberta = this.isOwned('track', pista.id);
-
-    const slots = daPagina.map((f) => {
-      const tem = this.temFigurinha(f.id);
-      return `<button class="album-slot${tem ? ' tem' : ''}" data-pick="f:${f.id}" aria-label="${tem ? f.name : '?'}">`
-        + `<img class="album-foto" src="${fotos[f.id]}" alt="" />`
-        + `<span class="album-nome">${tem ? f.name : '?'}</span></button>`;
+    const VAZIO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+    const secoes = TRACK_LIST.map((pista) => {
+      const daPagina = figurinhasDaPista(pista.id);
+      const coladas = daPagina.filter((f) => this.temFigurinha(f.id)).length;
+      const aberta = this.isOwned('track', pista.id);
+      const slots = daPagina.map((f) => {
+        const tem = this.temFigurinha(f.id);
+        return `<button class="album-slot${tem ? ' tem' : ''}" data-pick="f:${f.id}" aria-label="${tem ? f.name : '?'}">`
+          + `<img class="album-foto" data-figurinha="${f.id}" src="${VAZIO}" alt="" />`
+          + `<span class="album-nome">${tem ? f.name : '?'}</span></button>`;
+      }).join('');
+      const rodape = coladas === daPagina.length
+        ? t('✨ Página completa!')
+        : aberta
+          ? t('{n} de {total} · os cartões dourados aparecem correndo nesta pista', { n: coladas, total: daPagina.length })
+          : t('🔒 Abra esta pista para achar as figurinhas dela');
+      return `<section class="album-secao${coladas === daPagina.length ? ' completa' : ''}" data-pista="${pista.id}">`
+        + `<h3 class="album-pista">${pista.emoji} ${pista.name}`
+        + `<span class="album-quantas">${coladas}/${daPagina.length}</span></h3>`
+        + `<div class="album-grade">${slots}</div>`
+        + `<p class="album-conta">${rodape}</p></section>`;
     }).join('');
-
-    const rodape = coladas === daPagina.length
-      ? t('✨ Página completa!')
-      : aberta
-        ? t('{n} de {total} · os cartões dourados aparecem correndo nesta pista', { n: coladas, total: daPagina.length })
-        : t('🔒 Abra esta pista para achar as figurinhas dela');
 
     this.ui.showOverlay({
       title: t('📒 Álbum · {n} de {total}', { n: total, total: FIGURINHAS.length }),
-      html: `
-        <div class="album">
-          <div class="album-topo">
-            <button class="album-seta" data-pick="ant" aria-label="${t('Página anterior')}">⬅️</button>
-            <span class="album-pista">${pista.emoji} ${pista.name}</span>
-            <button class="album-seta" data-pick="prox" aria-label="${t('Próxima página')}">➡️</button>
-          </div>
-          <div class="album-grade">${slots}</div>
-          <p class="album-conta">${rodape}</p>
-        </div>`,
+      html: `<div class="album">${secoes}</div>`,
       buttons: [{ label: t('⬅️ Voltar'), onClick: () => this.showHome() }],
       back: () => this.showHome(),
+      scroll: scroll ?? 0,
     });
-    const atual = pistas.indexOf(pista);
+    if (scroll === null) {
+      document.querySelector(`.album-secao[data-pista="${this.track.id}"]`)?.scrollIntoView({ block: 'start' });
+    }
+
+    // A foto de cada seção, na hora em que ela chega perto da tela.
+    const revelar = (secao) => {
+      const fotos = getStickerPortraits(figurinhasDaPista(secao.dataset.pista));
+      for (const img of secao.querySelectorAll('img[data-figurinha]')) img.src = fotos[img.dataset.figurinha];
+    };
+    const secoesNaTela = document.querySelectorAll('.album-secao');
+    if (typeof IntersectionObserver === 'undefined') {
+      secoesNaTela.forEach(revelar);
+    } else {
+      this.albumObserver = new IntersectionObserver((vistas, observador) => {
+        for (const vista of vistas) {
+          if (!vista.isIntersecting) continue;
+          revelar(vista.target);
+          observador.unobserve(vista.target);
+        }
+      }, { rootMargin: '200px 0px' });
+      secoesNaTela.forEach((secao) => this.albumObserver.observe(secao));
+    }
+
     this.ui.bindExtra((qual, el) => {
-      if (qual.startsWith('f:')) {
-        const id = qual.slice(2);
-        if (this.temFigurinha(id)) { sfx.tap(); this.showFigurinha(id, atual); return; }
-        // A que falta não abre: chacoalha e diz onde ela se acha.
-        el.classList.remove('nao');
-        void el.offsetWidth;
-        el.classList.add('nao');
-        this.ui.toast(aberta
-          ? t('📒 Ache correndo na pista {pista}!', { pista: pista.name })
-          : t('🔒 Abra esta pista para achar as figurinhas dela'));
-        return;
-      }
-      sfx.tap();
-      if (qual === 'ant') this.showAlbum((atual - 1 + pistas.length) % pistas.length);
-      if (qual === 'prox') this.showAlbum((atual + 1) % pistas.length);
+      if (!qual.startsWith('f:')) return;
+      const id = qual.slice(2);
+      if (this.temFigurinha(id)) { sfx.tap(); this.showFigurinha(id, this.ui.extraScroll()); return; }
+      // A que falta não abre: chacoalha e diz onde ela se acha.
+      const pista = TRACKS[FIGURINHA[id].pista];
+      el.classList.remove('nao');
+      void el.offsetWidth;
+      el.classList.add('nao');
+      this.ui.toast(this.isOwned('track', pista.id)
+        ? t('📒 Ache correndo na pista {pista}!', { pista: pista.name })
+        : t('🔒 Abra esta pista para achar as figurinhas dela'));
     });
   }
 
   // Uma figurinha do álbum, grande: o cartão dourado com o modelo, o nome
-  // e a pista de onde ela veio. Voltar devolve à mesma página do álbum.
-  showFigurinha(id, pagina) {
+  // e a pista de onde ela veio. Voltar devolve o álbum rolado onde estava.
+  showFigurinha(id, scroll) {
     const f = FIGURINHA[id];
     const pista = TRACKS[f.pista];
     const foto = getStickerPortraits([f])[f.id];
@@ -4322,8 +4420,8 @@ export class Game {
           <p class="figurinha-historia">${f.story}</p>
           <span class="figurinha-numero">${f.ordem + 1} / ${STICKERS_PER_PAGE}</span>
         </div>`,
-      buttons: [{ label: t('📒 Voltar ao álbum'), huge: true, onClick: () => this.showAlbum(pagina) }],
-      back: () => this.showAlbum(pagina),
+      buttons: [{ label: t('📒 Voltar ao álbum'), huge: true, onClick: () => this.showAlbum(scroll) }],
+      back: () => this.showAlbum(scroll),
     });
     speak(`${f.name}. ${f.story}`);
   }
@@ -4613,7 +4711,11 @@ export class Game {
     // que ele bateu continua ali.
     const pistaDeMenu = this.state === STATE.READY || resultado;
     if (pistaDeMenu) this.world.esvaziarPista();
-    const semItens = pistaDeMenu || this.state === STATE.OVER;
+    // Com a pista parada (pausa, contagem para voltar, baú) também não nasce
+    // nada: o relógio das linhas continuava correndo, e cada linha nova
+    // nascia no mesmo ponto lá na frente, empilhando itens e obstáculos
+    // uns dentro dos outros até a pista voltar a andar.
+    const semItens = pistaDeMenu || this.state === STATE.OVER || parada;
     this.world.update(dt, worldSpeed, playing ? this.progress : 0, this.elapsed, { semItens });
     if (!congelado) {
       animateUnicorn(this.unicorn, this.elapsed, worldSpeed * 0.14, this.player.grounded, this.powers.feather > 0);
@@ -4673,10 +4775,14 @@ export class Game {
     const lado = lobby?.lado || 0;
     const alturaAlvo = lobby ? lobby.height : this.camView.height * (preview ? 0.95 : 1);
     const distanciaAlvo = lobby ? lobby.distance : this.camView.distance * previewZoom;
-    this.camera.position.x += (this.player.x * 0.4 + lado - this.camera.position.x) * follow;
+    // Na ponte larga (cinco faixas) a câmera acompanha mais de perto o
+    // lado para onde ele vai: com o celular em pé, as faixas de fora
+    // ficavam fora da tela.
+    const ceu = this.world?.ceu ?? 0;
+    this.camera.position.x += (this.player.x * (0.4 + 0.45 * ceu) + lado - this.camera.position.x) * follow;
     this.camera.position.y += (alturaAlvo + this.player.y * 0.35 - this.camera.position.y) * follow;
     this.camera.position.z += (distanciaAlvo - this.camera.position.z) * follow;
-    this.camera.lookAt(this.player.x * 0.25 + lado, (lobby ? lobby.look : previewLook) + this.player.y * 0.3, preview || resultado ? -3 : -8);
+    this.camera.lookAt(this.player.x * (0.25 + 0.6 * ceu) + lado, (lobby ? lobby.look : previewLook) + this.player.y * 0.3, preview || resultado ? -3 : -8);
 
     this.renderer.render(this.scene, this.camera);
   }

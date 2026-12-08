@@ -903,6 +903,12 @@ cadeado, e o retrato do unicórnio da criança (com os enfeites) fica parado em
 cima da fase da vez — a próxima a abrir —, olhando para onde vai. A tela
 abre rolada até ele, e tocar nele ou na bolinha começa a fase.
 
+O **▶️ Próxima fase** do fim de uma fase passa pela trilha (mesmo para quem
+escolheu a grade): ela abre com o unicórnio na fase que acabou de vencer,
+ele anda pulando pela curva da estrada até a próxima
+(`Game.caminharNaTrilha`, a mesma Bézier do SVG) e a fase começa sozinha
+quando ele chega. Tocar numa fase no meio do caminho joga na hora.
+
 O fundo da trilha é a própria pista: o céu e o chão nas cores dela, a
 estrada na cor do caminho e do meio-fio, e o cenário com **os modelos 3D da
 pista** (`Game.cenarioDaTrilha`). Os enfeites da beira (`decorations`) e os
@@ -1373,22 +1379,23 @@ girando com o modelo dentro. Passar por ele cola a figurinha no álbum.
   - ela nasce numa linha sorteada entre a 12ª e a 80ª (de ~8 s a quase um
     minuto). Fase curta pode acabar antes — por isso nas primeiras fases
     ela é rara (~10–20% das corridas) e nas mais longas aparece em ~35–55%;
-  - e nasce **no alto, em cima de um obstáculo**, numa faixa que não é a
-    livre: para pegar é preciso **pular o obstáculo na hora certa**. Quem
-    desvia, perde. O cartão só cola com os cascos acima de 1,1 — a mesma
-    altura que livra o obstáculo. No Livre, que não tem obstáculo, ele só
-    flutua alto, e ainda assim é preciso pular.
+  - e nasce **na faixa livre**, na altura dos outros itens, como um
+    power-up: pega-se no chão ou pulando.
 - Nunca divide a linha com power-up ou chave, nem com barreira ou cortina.
 - Só nasce figurinha que **ainda falta** na página da pista, então a página
   sempre anda. Com ela completa, não nasce mais nenhuma.
 - No álbum, **tocar numa figurinha colada** abre ela grande (o cartão
-  dourado com o nome, a pista e o número na página) e o nome é falado. A
+  dourado com o nome, a pista e o número na seção) e o nome é falado. A
   que falta chacoalha e diz em que pista procurar.
 - **Fechar uma página dá 3 chaves.**
-- No álbum (bolha **📒 Álbum**), a figurinha que falta aparece como
-  **sombra** com um "?": dá para ver o contorno do que procurar, mas não o
-  que é. As fotos são tiradas na hora em que a página abre, quatro de cada
-  vez.
+- O álbum (bolha **📒 Álbum**) é **uma tela que rola**, sem virar página:
+  uma seção por pista, com o nome, quantas já tem (`3/4`) e as quatro
+  figurinhas lado a lado. Abre na seção da pista escolhida, e voltar de uma
+  figurinha aberta devolve o álbum rolado onde estava. A figurinha que
+  falta aparece como **sombra** com um "?": dá para ver o contorno do que
+  procurar, mas não o que é. As fotos de cada seção só são tiradas quando
+  ela chega perto da tela (um `IntersectionObserver`) — as 68 de uma vez
+  travavam a abertura.
 
 A lista mora em `src/models/stickers.js` (`PAGINAS`). Para trocar uma
 figurinha, basta mudar o nome do modelo lá: é o mesmo nome das listas de
@@ -2946,6 +2953,21 @@ ao que deixa a corrida mais viva:
   7 dias seguidos valem um baú arco-íris.
 - [ ] 🌈 **Trechos especiais**: alguns segundos em que a pista vira outra
   coisa (ponte de arco-íris só com estrelas, túnel escuro, trecho voando).
+  Feita a **Ponte de Arco-Íris** (`TRECHO` em `world.js`): em metade das
+  corridas, uma vez só, umas 24 linhas (~15 s) com chão de faixas coloridas, arcos por cima,
+  nenhum obstáculo e estrelas serpenteando. No meio dela a estrada **alarga
+  para cinco faixas** (`LANES_PONTE`; o Game lê `world.ponteLarga` em
+  `faixas()`), com duas trilhas de estrelas espelhadas que se cruzam, e a
+  câmera acompanha mais de perto o lado. Entrando, a faixa do unicórnio é
+  renumerada (o meio continua o meio); saindo de uma ponta, ele escorrega
+  para a faixa de fora das três; o nome aparece na
+  tela ao entrar. Quando o chão da ponte chega ao unicórnio, a **terra
+  afunda** (o chão, a serra, o cenário, os bichinhos e as placas ficam no
+  grupo `world.terra`) e sobe um **mar de nuvens** em volta: ele corre pela
+  ponte flutuando no céu, ao som do tema `ponte` (`music.js`, Mi maior, com
+  harpinha). No fim da ponte a terra volta e o tema da pista também. O cenário do trecho fica em `world.paisagem`, fora de
+  `entities` (não é coletado, nem puxado pelo ímã, nem bate). Os outros
+  tipos entram no mesmo `spawnTrechoRow`.
 - [ ] 🎶 **Fileiras que tocam música**: cada coração de uma fileira toca uma
   nota da música da pista; a fileira inteira fecha uma frase.
 - [ ] 🐦 **Cenário que reage**: o papagaio levanta voo, a formiga corre, o

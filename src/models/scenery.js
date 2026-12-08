@@ -7037,6 +7037,65 @@ export function createRainbow() {
   return rainbow;
 }
 
+// --- Trechos especiais (ver World.spawnTrechoRow) ---------------------------
+
+const ARCO_CORES = [0xff7b9c, 0xffb26b, 0xffe66b, 0x8ce99a, 0x74c0fc, 0xb197fc];
+
+// Um arco-íris de verdade por cima da estrada: seis faixas em meia-volta,
+// com um tufo de nuvem em cada pé. Vários seguidos viram o túnel da ponte.
+export function createRainbowArch() {
+  const g = new THREE.Group();
+  ARCO_CORES.forEach((cor, i) => {
+    const faixa = new THREE.Mesh(
+      new THREE.TorusGeometry(7.8 - i * 0.26, 0.14, 6, 36, Math.PI),
+      new THREE.MeshLambertMaterial({ color: cor, emissive: cor, emissiveIntensity: 0.35, flatShading: true, transparent: true })
+    );
+    g.add(faixa);
+  });
+  const nuvem = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.25, flatShading: true, transparent: true });
+  for (const lado of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const bola = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62 - i * 0.12, 1), nuvem);
+      bola.position.set(lado * (6.8 + i * 0.5), 0.35 + (i % 2) * 0.2, (i - 1) * 0.35);
+      g.add(bola);
+    }
+  }
+  g.userData.arco = true;
+  return g;
+}
+
+// O chão da ponte: seis faixas de cor ao comprido da estrada. Tem 1 de
+// comprimento, de z = -1 a 0 — quem usa estica em z (ver World).
+let tapeteGeo = null;
+let tapeteMat = null;
+export function createRainbowFloor() {
+  if (!tapeteGeo) {
+    // Fora do navegador (o `npm run check`) não há canvas: sai sem as cores.
+    let textura = null;
+    if (typeof document !== 'undefined') {
+      const tela = document.createElement('canvas');
+      tela.width = 6;
+      tela.height = 1;
+      const pincel = tela.getContext('2d');
+      ARCO_CORES.forEach((cor, i) => {
+        pincel.fillStyle = `#${cor.toString(16).padStart(6, '0')}`;
+        pincel.fillRect(i, 0, 1, 1);
+      });
+      textura = new THREE.CanvasTexture(tela);
+      textura.magFilter = THREE.NearestFilter;
+      textura.colorSpace = THREE.SRGBColorSpace;
+    }
+    tapeteGeo = new THREE.PlaneGeometry(12.2, 1);   // as cinco faixas da ponte
+    tapeteGeo.rotateX(-Math.PI / 2);
+    tapeteGeo.translate(0, 0, -0.5);
+    tapeteMat = new THREE.MeshLambertMaterial({
+      map: textura, emissive: 0xffffff, emissiveIntensity: 0.18,
+      polygonOffset: true, polygonOffsetFactor: -2,
+    });
+  }
+  return new THREE.Mesh(tapeteGeo, tapeteMat);
+}
+
 // Lua cheia com crateras, para a pista da noite.
 export function createMoon() {
   const moon = new THREE.Group();
