@@ -477,4 +477,44 @@ export const ENFEITES = {
       + `<circle cx="56" cy="54" r="38" fill="none" stroke="${c.g('ouro', 16, 92)}" stroke-width="10"/>`
       + `<path d="M36 44 Q42 30 56 28" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>`,
   },
+  // --- Rosto (leva 5) -------------------------------------------------------
+  ring: {
+    emoji: '💍',
+    // No jogo são os brincos de argola: duas argolas de ouro com a
+    // continha rosa embaixo.
+    desenho: (c) => [[38, 60], [90, 68]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="26" fill="none" stroke="${O}" stroke-width="${10 + 2 * 6}"/>`
+      + `<circle cx="${x}" cy="${y}" r="26" fill="none" stroke="${c.g('ouro', y - 26, y + 26)}" stroke-width="10"/>`
+      + `<circle cx="${x}" cy="${y + 30}" r="9" fill="${c.g('rosa', y + 21, y + 39)}" ${st(4)}/>`
+      + `<path d="M${x - 18} ${y - 14} Q${x - 10} ${y - 24} ${x} ${y - 25}" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>`).join(''),
+  },
+  two_hearts: {
+    emoji: '💕',
+    // Os brincos de coração: dois corações rosa pendurados em correntinhas.
+    desenho: (c) => [[36, 0.5], [92, 0.42]].map(([x, k]) => {
+      const t = `translate(${x - 64 * k} ${58 - 20 * k}) scale(${k})`;
+      return traco(`M${x} 8 V${58 - 20 * k + 24 * k}`, c.g('ouro', 8, 50), 3)
+        + `<path d="${coracao}" transform="${t}" fill="${c.g('rosa', 14, 114)}" stroke="${O}" stroke-width="${6 / k}" stroke-linejoin="round"/>`
+        + brilho(x - 12 * k * 2, 58 - 20 * k + 34 * k, 4, 7, -30, 0.7);
+    }).join('')
+      + [36, 92].map((x) => `<circle cx="${x}" cy="10" r="6" fill="${c.g('ouro', 4, 16)}" ${st(3)}/>`).join(''),
+  },
+  disguised_face: {
+    emoji: '🥸',
+    // No jogo é o bigode: dois rolos castanhos que enrolam nas pontas.
+    desenho: (c) => `<path d="M64 58 Q50 46 34 56 Q22 64 14 56 Q8 48 14 40 Q4 44 4 58 Q6 80 30 80 Q50 80 64 68 Q78 80 98 80 Q122 80 124 58 Q124 44 114 40 Q120 48 114 56 Q106 64 94 56 Q78 46 64 58 Z" fill="${c.g('marrom', 36, 82)}" ${st()}/>`
+      + `<path d="M64 60 V70" stroke="${O}" stroke-width="3" opacity=".35" stroke-linecap="round"/>`
+      + brilho(40, 64, 8, 3, -10, 0.45) + brilho(88, 64, 8, 3, 10, 0.45),
+  },
+  clown_face: {
+    emoji: '🤡',
+    // No jogo é o nariz de palhaço: a bolinha vermelha com brilho.
+    desenho: (c) => `<circle cx="64" cy="66" r="44" fill="${c.g('vermelho', 22, 110)}" ${st()}/>`
+      + brilho(48, 46, 12, 8, -35, 0.85) + brilho(84, 92, 5, 3, -35, 0.3),
+  },
+  blush: {
+    emoji: '😊',
+    // No jogo são as bochechas coradas: duas manchinhas rosa com purpurina.
+    desenho: (c) => [[28, 74], [100, 74]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="23" ry="17" fill="${c.g(['#ffc2da', '#ff6fa6'], y - 17, y + 17)}" ${st()}/>`).join('')
+      + [[22, 40, 11], [54, 34, 8], [104, 38, 11], [82, 104, 7]].map(([x, y, r]) => `<polygon points="${estrela(x, y, r, r * 0.45)}" fill="${c.g('ouro', y - r, y + r)}" ${st(3)}/>`).join(''),
+  },
 };

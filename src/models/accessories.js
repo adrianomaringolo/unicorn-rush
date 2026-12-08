@@ -1730,6 +1730,167 @@ export const ENFEITES = [
     montar: () => ({ cabeca: monoculo() }),
   },
 
+  // --- Leva 5: rosto -------------------------------------------------------
+  // Os brincos penduram embaixo da orelha (como os de cereja); o bigode, o
+  // nariz e o chiclete ficam na ponta do focinho, que é onde createUnicorn
+  // põe as narinas: (±0,04, -0,1, -0,482) na cabeça.
+  {
+    id: 'brincosDeArgola', vaga: 'rosto', emoji: '💍', name: 'Brincos de argola', preco: 100, vista: [-1, 0.25, -0.15],
+    montar() {
+      const ouro = () => mat(0xffc53d, { emissive: 0x3a2500 });
+      const pecas = [];
+      for (const lado of [-1, 1]) {
+        const g = new THREE.Group();
+        g.position.set(lado * 0.345, 0.12, 0.06);
+        g.rotation.z = lado * 0.12;   // a argola abre um pouco para fora, longe da bochecha
+        // A argola grande, de pé e olhando para o lado, com uma bolinha
+        // brilhante embaixo para pegar luz.
+        const argola = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.014, 8, 24), ouro());
+        argola.rotation.y = Math.PI / 2;
+        argola.position.y = -0.085;
+        const conta = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), mat(0xff5fa2, { emissive: 0x4a0f2a }));
+        conta.position.y = -0.17;
+        g.add(argola, conta);
+        pecas.push(g);
+      }
+      return { cabeca: pecas };
+    },
+  },
+  {
+    id: 'brincosDeCoracao', vaga: 'rosto', emoji: '💕', name: 'Brincos de coração', preco: 120, vista: [-1, 0.25, -0.15],
+    montar() {
+      const pecas = [];
+      for (const lado of [-1, 1]) {
+        const g = new THREE.Group();
+        g.position.set(lado * 0.3, 0.14, 0.06);
+        const ouro = mat(0xffc53d, { emissive: 0x3a2500 });
+        const gancho = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.006, 5, 10), ouro);
+        gancho.rotation.y = Math.PI / 2;
+        // A correntinha: três elos até o coração.
+        for (let i = 1; i <= 3; i++) {
+          const elo = new THREE.Mesh(new THREE.SphereGeometry(0.009, 5, 4), ouro);
+          elo.position.y = -0.02 - i * 0.022;
+          g.add(elo);
+        }
+        // O coração de lado, olhando para fora, de ponta para baixo.
+        const forma = new THREE.Shape();
+        forma.moveTo(0, -0.06);
+        forma.bezierCurveTo(-0.015, -0.035, -0.07, -0.015, -0.065, 0.02);
+        forma.bezierCurveTo(-0.06, 0.055, -0.015, 0.06, 0, 0.032);
+        forma.bezierCurveTo(0.015, 0.06, 0.06, 0.055, 0.065, 0.02);
+        forma.bezierCurveTo(0.07, -0.015, 0.015, -0.035, 0, -0.06);
+        const geo = new THREE.ExtrudeGeometry(forma, {
+          depth: 0.018, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2, curveSegments: 8,
+        });
+        geo.translate(0, 0, -0.009);
+        const coracao = new THREE.Mesh(geo, mat(0xff4f9a, { emissive: 0x4a0f2a }));
+        coracao.rotation.y = lado * Math.PI / 2;
+        coracao.position.y = -0.14;
+        g.add(gancho, coracao);
+        pecas.push(g);
+      }
+      return { cabeca: pecas };
+    },
+  },
+  {
+    id: 'bigode', vaga: 'rosto', emoji: '🥸', name: 'Bigode', preco: 110, vista: [-0.4, 0.15, -1],
+    montar() {
+      // Bigode de cavalheiro: dois rolos que saem do meio, embaixo das
+      // narinas, e enrolam para cima nas pontas.
+      const g = new THREE.Group();
+      g.position.set(0, -0.132, -0.493);
+      const pelo = mat(0x5a3418);
+      for (const lado of [-1, 1]) {
+        const curva = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0, -0.01),
+          new THREE.Vector3(lado * 0.07, -0.012, 0.0),
+          new THREE.Vector3(lado * 0.13, 0.0, 0.035),
+          new THREE.Vector3(lado * 0.165, 0.04, 0.06),
+          new THREE.Vector3(lado * 0.145, 0.065, 0.065),
+        ]);
+        const geo = new THREE.TubeGeometry(curva, 20, 0.03, 8);
+        // Grosso no meio e fino na ponta: afina cada anel do tubo conforme
+        // ele avança pela curva.
+        const pos = geo.attributes.position;
+        const v = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) {
+          const anel = Math.floor(i / 9) / 20;
+          const centro = curva.getPoint(anel);
+          v.fromBufferAttribute(pos, i).sub(centro).multiplyScalar(1 - anel * 0.75).add(centro);
+          pos.setXYZ(i, v.x, v.y, v.z);
+        }
+        geo.computeVertexNormals();
+        g.add(new THREE.Mesh(geo, pelo));
+      }
+      const meio = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), pelo);
+      meio.scale.set(1.3, 0.9, 0.8);
+      meio.position.z = -0.01;
+      g.add(meio);
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'narizDePalhaco', vaga: 'rosto', emoji: '🤡', name: 'Nariz de palhaço', preco: 90, vista: [-0.4, 0.2, -1],
+    montar() {
+      // A bolinha vermelha brilhante, por cima das narinas.
+      const nariz = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12), mat(0xe5203a, { emissive: 0x3a0008 }));
+      nariz.position.set(0, -0.08, -0.52);
+      const brilho = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), mat(0xffffff, { emissive: 0x999999 }));
+      brilho.scale.z = 0.4;
+      brilho.position.set(-0.025, 0.03, -0.055);
+      nariz.add(brilho);
+      return { cabeca: nariz };
+    },
+  },
+  {
+    id: 'bochechasCoradas', vaga: 'rosto', emoji: '😊', name: 'Bochechas coradas', preco: 80, vista: [-1, 0.2, -0.5],
+    montar() {
+      // Duas manchas rosadas na bochecha, embaixo de cada olho, com três
+      // faísquinhas de purpurina por cima.
+      const pecas = [];
+      for (const lado of [-1, 1]) {
+        const ponto = new THREE.Vector3(lado * 0.25, -0.07, -0.21);
+        const fora = ponto.clone().normalize();
+        const g = new THREE.Group();
+        g.position.copy(fora).multiplyScalar(0.338);
+        g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fora);
+        const mancha = new THREE.Mesh(new THREE.CircleGeometry(0.075, 18),
+          mat(0xff7fb0, { transparent: true, opacity: 0.75, depthWrite: false }));
+        mancha.scale.set(1.3, 0.85, 1);
+        g.add(mancha);
+        [[-0.05, 0.045, 0.022], [0.06, 0.03, 0.016], [0.02, -0.05, 0.013]].forEach(([x, y, r]) => {
+          const f = estrelaGorda(r, 0xfff1a8);
+          f.position.set(x, y, 0.008);
+          g.add(f);
+        });
+        pecas.push(g);
+      }
+      return { cabeca: pecas };
+    },
+  },
+  {
+    id: 'bolaDeChiclete', vaga: 'rosto', emoji: '🫧', name: 'Bola de chiclete', preco: 150, vista: [-0.6, 0.15, -1],
+    montar() {
+      // Uma bola de chiclete rosa saindo da boca, embaixo do focinho, com o
+      // brilho de bala de goma.
+      const g = new THREE.Group();
+      g.position.set(0, -0.17, -0.52);
+      const bola = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 14),
+        mat(0xff8fc6, { emissive: 0x4a1030, transparent: true, opacity: 0.9 }));
+      bola.position.z = -0.085;
+      const brilho = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), mat(0xffffff, { emissive: 0xaaaaaa }));
+      brilho.scale.set(1, 1.4, 0.4);
+      brilho.position.set(-0.05, 0.06, -0.1);
+      bola.add(brilho);
+      // O "bico" que liga a bola à boca.
+      const bico = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.05, 10), mat(0xff8fc6));
+      bico.rotation.x = Math.PI / 2;
+      bico.position.z = 0.0;
+      g.add(bola, bico);
+      return { cabeca: g };
+    },
+  },
+
   // --- Natal ---------------------------------------------------------------
   // `natal` junta estes numa seção própria na tela dos enfeites.
   {
