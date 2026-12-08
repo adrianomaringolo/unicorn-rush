@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { createUnicorn, animateUnicorn } from './unicorn.js';
 import { ENFEITES, vestirEnfeites, montarEnfeiteSozinho } from './accessories.js';
-import { modeloDaFigurinha } from './stickers.js';
+import { modeloDaFigurinha, unicornioDaFigurinha, cenaDaFigurinha, ceuDaPista } from './stickers.js';
+import { TRACKS } from '../game/tracks.js';
 import { createRainbowChest } from './chest.js';
 import { createAmbience, animateAmbience } from './scenery.js';
 
@@ -140,6 +141,14 @@ export function getStickerPortraits(figurinhas, tamanho = 200) {
     camera.lookAt(0, 0, 0);
 
     for (const figurinha of faltam) {
+      if (figurinha.tipo === 'arcoiris') {
+        fotosDeFigurinha[figurinha.id] = fotoDaCena(renderer, figurinha);
+        continue;
+      }
+      if (figurinha.tipo === 'prateada') {
+        fotosDeFigurinha[figurinha.id] = fotoPrateada(renderer, figurinha);
+        continue;
+      }
       const modelo = modeloDaFigurinha(figurinha, 1);
       scene.add(modelo);
       renderer.render(scene, camera);
@@ -149,6 +158,62 @@ export function getStickerPortraits(figurinhas, tamanho = 200) {
     renderer.dispose();
   }
   return fotosDeFigurinha;
+}
+
+// A prateada: o unicórnio posado, de três-quartos de frente (pelo lado
+// esquerdo, como os retratos), enquadrado pela caixa da pose.
+function fotoPrateada(renderer, figurinha) {
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xc9d3e6, 1.3));
+  const sol = new THREE.DirectionalLight(0xffffff, 1.35);
+  scene.add(sol);
+  const u = unicornioDaFigurinha(figurinha);
+  scene.add(u);
+  const caixa = new THREE.Box3().setFromObject(u);
+  const centro = caixa.getCenter(new THREE.Vector3());
+  const raio = caixa.getBoundingSphere(new THREE.Sphere()).radius;
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
+  const dir = new THREE.Vector3(-0.78, 0.24, -0.68).normalize();
+  camera.position.copy(centro).addScaledVector(dir, (raio / Math.sin(THREE.MathUtils.degToRad(15))) * 0.86);
+  camera.lookAt(centro);
+  sol.position.copy(camera.position).add(new THREE.Vector3(0, 5, 0));
+  renderer.render(scene, camera);
+  const url = renderer.domElement.toDataURL('image/png');
+  descartar(u);
+  return url;
+}
+
+// A arco-íris: a cena inteira, com o céu, a luz e a névoa da pista.
+function fotoDaCena(renderer, figurinha) {
+  const pista = TRACKS[figurinha.pista];
+  const scene = new THREE.Scene();
+  const ceu = new THREE.CanvasTexture(ceuDaPista(pista));
+  ceu.colorSpace = THREE.SRGBColorSpace;
+  scene.background = ceu;
+  scene.fog = new THREE.Fog(pista.fog.color, 9, 22);
+  const h = pista.hemisphere;
+  scene.add(new THREE.HemisphereLight(h.sky, h.ground, (h.intensity || 1) * 1.2));
+  // As pistas de céu escuro (Noite, Caverna, Vulcão, Espaço…) vivem do
+  // brilho dos próprios modelos; na foto parada, sem esse movimento, elas
+  // sumiam no escuro. Uma luz a mais só nelas.
+  const ceuClaro = new THREE.Color(pista.sky[1]).getHSL({}).l;
+  if (ceuClaro < 0.45) scene.add(new THREE.AmbientLight(0xd8ccff, 1.1));
+  const sol = new THREE.DirectionalLight(pista.sun?.color ?? 0xffffff, pista.sun?.intensity ?? 1.4);
+  sol.position.set(3, 7, 6);
+  scene.add(sol);
+  const cena = cenaDaFigurinha(figurinha);
+  scene.add(cena);
+  // De cima o bastante para o chão encher a foto: o horizonte fica no
+  // terço de cima, e o céu não vira metade da figurinha.
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 60);
+  camera.position.set(0, 2.9, 6.1);
+  camera.lookAt(0, 0.45, -0.6);
+  renderer.render(scene, camera);
+  const url = renderer.domElement.toDataURL('image/png');
+  ceu.dispose();
+  // Só o unicórnio é descartado: os modelos do cenário dividem geometria.
+  cena.traverse((o) => { if (o.userData.character) descartar(o); });
+  return url;
 }
 
 // A foto do baú arco-íris, para a fileira dos 7 dias da missão. Tirada uma

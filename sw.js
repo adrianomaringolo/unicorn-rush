@@ -5,7 +5,7 @@
 //
 // O nome do cache carrega a versão do jogo: ao subi-la (com `npm run bump`),
 // o cache velho é apagado sozinho no aparelho de quem já jogou.
-const VERSION = 'unicornrush-v0.67.0';
+const VERSION = 'unicornrush-v0.68.0';
 
 const SHELL = [
   './',
@@ -28,6 +28,8 @@ const SHELL = [
   './vendor/vercel-analytics.js',
   './src/main.js',
   './src/game/Game.js',
+  './src/game/falas.js',
+  './src/game/haptics.js',
   './src/game/audio.js',
   './src/game/config.js',
   './src/game/input.js',
@@ -67,6 +69,9 @@ const SHELL = [
   './src/models/accessories.js',
   './src/models/stickers.js',
   './src/models/chest.js',
+  './src/models/camaleao.js',
+  './src/models/poses.js',
+  './src/models/figurinhasNovas.js',
   // As onze figuras do livro da história (~1 MB no total). As duas últimas
   // só aparecem para quem libertou todos os amigos, mas entram no cache
   // junto: o service worker instala tudo de uma vez.
@@ -252,6 +257,9 @@ const SHELL = [
   './assets/icones/carrot.svg',
   './assets/icones/candle.svg',
   './assets/icones/lizard.svg',
+  './assets/icones/cat_face.svg',
+  './assets/icones/confetti_ball.svg',
+  './assets/icones/chipmunk.svg',
   './assets/icones/ice.svg',
   './assets/icones/coconut.svg',
   './assets/icones/comet.svg',

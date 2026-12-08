@@ -913,6 +913,419 @@ function caudaDePavao() {
   return g;
 }
 
+// --- Caudas da leva 9 --------------------------------------------------------
+//
+// Algumas destas (gatinho, esquilo) sobem em vez de cair: montam num grupo
+// `emPe`, que desfaz a inclinação de -0,72 do rabo, e aí y é para cima de
+// verdade e +z para trás.
+function emPe() {
+  const g = new THREE.Group();
+  g.rotation.x = 0.72;
+  return g;
+}
+
+// Uma fila de bolotas facetadas ao longo de `caminho(t)`, com o raio de
+// `raioEm(t)` e a cor de `corEm(t)` — o corpo da sereia, do dragão, do
+// esquilo. Cada bolota guarda `t` e a posição de descanso, para a animação
+// balançar a partir dela.
+function bolotasAoLongo(n, caminho, raioEm, corEm, { detalhe = 1, de = 0, ate = 1 } = {}) {
+  const lista = [];
+  for (let i = 0; i < n; i++) {
+    const t = de + (i / (n - 1)) * (ate - de);
+    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(raioEm(t), detalhe), mat(corEm(t, i)));
+    b.position.copy(caminho(t));
+    b.userData.t = t;
+    b.userData.descanso = b.position.clone();
+    lista.push(b);
+  }
+  return lista;
+}
+
+// Cauda de sereia: o corpo de escamas verde-água afinando até a barbatana
+// grande de duas pontas, lilás, aberta para os lados — de trás, que é de
+// onde a corrida olha, ela aparece inteira. Um cinto de pérolas na raiz.
+function caudaDeSereia() {
+  const g = new THREE.Group();
+  const COMP = 0.95;
+  const caminho = (t) => new THREE.Vector3(0, -t * COMP, t * t * 0.32);
+  const corpo = bolotasAoLongo(11, caminho,
+    (t) => 0.13 - t * 0.07,
+    (t, i) => (i % 2 ? 0x2fc4b8 : 0x5fe0cf));
+  for (const b of corpo) { b.scale.set(1.1, 1.2, 0.95); g.add(b); }
+  // O cinto de pérolas.
+  const perola = mat(0xfff8ef, { emissive: 0x2a2620 });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), perola);
+    p.position.set(Math.cos(a) * 0.14, -0.02, Math.sin(a) * 0.13);
+    g.add(p);
+  }
+  // A barbatana: duas pontas redondas e o entalhe no meio, uma placa fina
+  // de frente para +z (para trás), com três nervuras mais escuras.
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.04);
+  s.bezierCurveTo(-0.1, -0.04, -0.34, -0.18, -0.34, -0.44);
+  s.bezierCurveTo(-0.2, -0.38, -0.07, -0.34, 0, -0.24);
+  s.bezierCurveTo(0.07, -0.34, 0.2, -0.38, 0.34, -0.44);
+  s.bezierCurveTo(0.34, -0.18, 0.1, -0.04, 0, 0.04);
+  const placa = new THREE.ExtrudeGeometry(s, { depth: 0.025, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1 });
+  placa.translate(0, 0, -0.0125);
+  const barbatana = new THREE.Group();
+  barbatana.add(new THREE.Mesh(placa, mat(0xc39bff, { emissive: 0x2a1850 })));
+  for (const lado of [-1, 0, 1]) {
+    const nervura = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.3, 0.05), mat(0x9a6ff0));
+    nervura.position.set(lado * 0.13, -0.17, 0);
+    nervura.rotation.z = lado * 0.5;
+    barbatana.add(nervura);
+  }
+  const fim = caminho(1);
+  const direcao = caminho(1).sub(caminho(0.9)).normalize();
+  const suporte = new THREE.Group();
+  suporte.position.copy(fim);
+  suporte.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), direcao);
+  suporte.add(barbatana);
+  g.add(suporte);
+  g.userData.animar = (tempo, vento = 0) => {
+    // Nada: o corpo ondula de um lado ao outro e a barbatana bate.
+    for (const b of corpo) {
+      const t = b.userData.t;
+      b.position.x = Math.sin(tempo * 3 - t * 2.6) * 0.1 * t;
+      b.position.z = b.userData.descanso.z + vento * 0.12 * t;
+    }
+    suporte.position.x = Math.sin(tempo * 3 - 2.6) * 0.1;
+    suporte.position.z = fim.z + vento * 0.12;
+    barbatana.rotation.x = Math.sin(tempo * 3 - 3.2) * 0.35;
+    barbatana.rotation.z = Math.sin(tempo * 3 - 2.9) * 0.15;
+  };
+  g.userData.animar(0);
+  return g;
+}
+
+// Cauda de dragão: verde, gorda na raiz e afinando, com uma fila de espinhos
+// amarelos nas costas e a ponta de lança. Balança como chicote.
+function caudaDeDragao() {
+  const g = new THREE.Group();
+  const COMP = 1.05;
+  const caminho = (t) => new THREE.Vector3(0, -t * COMP, t * t * 0.38);
+  const gomos = [];
+  const espinho = mat(0xffd23d, { emissive: 0x3a2c00 });
+  for (let i = 0; i < 10; i++) {
+    const t = i / 9;
+    const gomo = new THREE.Group();
+    gomo.position.copy(caminho(t));
+    const r = 0.14 - t * 0.09;
+    const bola = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat(i % 3 === 2 ? 0x3fae5a : 0x5fca6e));
+    bola.scale.set(1, 1.25, 1);
+    gomo.add(bola);
+    // O espinho nas costas (+z, para trás e para cima).
+    if (i < 9) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 0.55, r * 1.3, 4), espinho);
+      cone.position.z = r * 0.95;
+      cone.rotation.x = Math.PI / 2 - 0.5;
+      gomo.add(cone);
+    }
+    gomo.userData.t = t;
+    gomo.userData.descanso = gomo.position.clone();
+    g.add(gomo);
+    gomos.push(gomo);
+  }
+  // A ponta de lança: um losango gordo, de frente para trás.
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.02);
+  s.quadraticCurveTo(-0.2, -0.02, -0.17, -0.12);
+  s.lineTo(0, -0.34);
+  s.lineTo(0.17, -0.12);
+  s.quadraticCurveTo(0.2, -0.02, 0, 0.02);
+  const lanca = new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1 });
+  lanca.translate(0, 0, -0.02);
+  const ponta = new THREE.Group();
+  ponta.add(new THREE.Mesh(lanca, espinho));
+  ponta.scale.setScalar(0.8);
+  const fim = caminho(1);
+  const direcao = caminho(1).sub(caminho(0.88)).normalize();
+  ponta.position.copy(fim);
+  ponta.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), direcao);
+  g.add(ponta);
+  g.userData.animar = (tempo, vento = 0) => {
+    for (const gomo of gomos) {
+      const t = gomo.userData.t;
+      gomo.position.x = Math.sin(tempo * 2.8 - t * 2.4) * 0.16 * t * t;
+      gomo.position.z = gomo.userData.descanso.z + vento * 0.15 * t;
+    }
+    ponta.position.x = Math.sin(tempo * 2.8 - 2.4) * 0.16;
+    ponta.position.z = fim.z + vento * 0.15;
+    ponta.rotation.z = Math.sin(tempo * 2.8 - 2.8) * 0.3;
+  };
+  g.userData.animar(0);
+  return g;
+}
+
+// Cauda de cometa: uma estrela dourada acesa logo abaixo da raiz e o rastro
+// de luz saindo dela — três véus compridos (branco, rosa e lilás) um dentro
+// do outro, e estrelinhas que correm pelo rastro e somem. Brilha sozinha,
+// então as pistas escuras não a apagam.
+function caudaDeCometa() {
+  const g = new THREE.Group();
+  const cabeca = estrelaGorda(0.19, 0xffe066, 0x6a5200);
+  cabeca.userData.ownGlow = true;
+  cabeca.position.set(0, -0.12, 0.2);
+  g.add(cabeca);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8),
+    new THREE.MeshBasicMaterial({ color: 0xfff3a8, transparent: true, opacity: 0.3, depthWrite: false }));
+  halo.position.copy(cabeca.position);
+  halo.userData.ownGlow = true;
+  g.add(halo);
+  // Os véus: cones abertos na estrela e fechando na ponta, deitados ao
+  // longo do rabo (o cone nasce com a ponta em +y; aqui a ponta desce).
+  const rastro = new THREE.Group();
+  rastro.position.copy(cabeca.position);
+  rastro.rotation.x = -0.35;      // a ponta do rastro vai mais para trás
+  const veus = [[0.18, 1.15, 0xffe27a, 0.5], [0.13, 1.0, 0xff7fbf, 0.6], [0.08, 0.85, 0xa98bff, 0.8]];
+  const mantos = veus.map(([r, comp, cor, opacidade]) => {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, comp, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: opacidade, depthWrite: false, side: THREE.DoubleSide }));
+    cone.rotation.x = Math.PI;
+    cone.position.y = -comp / 2;
+    cone.userData.ownGlow = true;
+    rastro.add(cone);
+    return cone;
+  });
+  g.add(rastro);
+  // As estrelinhas: correm da estrela até o fim do rastro, encolhendo.
+  const pontinhas = faiscas(6, 0.035, (u, f) => {
+    const giro = f.userData.ciclo * Math.PI * 2;
+    const abre = 0.14 * (1 - u * 0.6);
+    f.position.set(Math.cos(giro) * abre, -0.1 - u * 1.05, 0.12 + u * 0.38 + Math.sin(giro) * abre);
+  });
+  for (const f of pontinhas.children) f.material = new THREE.MeshBasicMaterial({ color: f.userData.ciclo < 0.5 ? 0xffffff : 0xffe066 });
+  g.add(pontinhas);
+  g.userData.animar = (tempo, vento = 0) => {
+    cabeca.rotation.z = tempo * 1.2;
+    halo.scale.setScalar(1 + Math.sin(tempo * 5) * 0.12);
+    rastro.rotation.z = Math.sin(tempo * 2.2) * 0.12;
+    rastro.rotation.x = -0.35 - vento * 0.15;
+    mantos.forEach((m, k) => { m.scale.x = m.scale.z = 1 + Math.sin(tempo * 4 + k * 1.3) * 0.1; });
+    pontinhas.userData.animar(tempo);
+  };
+  g.userData.animar(0);
+  return g;
+}
+
+// Cauda de gatinho: fina, laranja de listras, que sai para trás e **sobe**,
+// virando um gancho na ponta (o ponto de interrogação do gato contente). A
+// ponta é branca, e tem um laço rosa com sininho perto da raiz.
+function caudaDeGatinho() {
+  const g = new THREE.Group();
+  const pe = emPe();
+  g.add(pe);
+  const curva = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, -0.12, 0.22),
+    new THREE.Vector3(0, 0.05, 0.45),
+    new THREE.Vector3(0, 0.45, 0.55),
+    new THREE.Vector3(0, 0.82, 0.48),
+    new THREE.Vector3(0, 0.98, 0.3),
+    new THREE.Vector3(0, 0.9, 0.16),
+  ]);
+  // Faixas de tubo, uma de cada cor: dá a listra nítida. Uma bolinha em
+  // cada emenda esconde o corte.
+  const cauda = new THREE.Group();
+  const N = 14;
+  for (let i = 0; i < N; i++) {
+    const a = i / N, b = (i + 1) / N;
+    const pedaco = new THREE.CatmullRomCurve3([0, 1 / 3, 2 / 3, 1].map((k) => curva.getPoint(a + (b - a) * k)));
+    const raio = 0.062 - a * 0.012;
+    const cor = i >= N - 2 ? 0xfffaf0 : i % 2 ? 0xd9772b : 0xffa64d;
+    cauda.add(new THREE.Mesh(new THREE.TubeGeometry(pedaco, 3, raio, 7), mat(cor)));
+    const junta = new THREE.Mesh(new THREE.SphereGeometry(raio, 7, 5), mat(cor));
+    junta.position.copy(curva.getPoint(b));
+    cauda.add(junta);
+  }
+  const raiz = new THREE.Mesh(new THREE.SphereGeometry(0.075, 7, 5), mat(0xffa64d));
+  cauda.add(raiz);
+  // O laço com o sininho.
+  const onde = curva.getPoint(0.2);
+  const lacinho = laco(0xff5d8f, 0.75, { pontas: false });
+  lacinho.position.copy(onde).add(new THREE.Vector3(0, 0.02, 0.06));
+  lacinho.rotation.x = -0.4;
+  cauda.add(lacinho);
+  const sino = sininho(0.9);
+  sino.position.copy(onde).add(new THREE.Vector3(0, -0.06, 0.07));
+  cauda.add(sino);
+  pe.add(cauda);
+  g.userData.animar = (tempo) => {
+    // O gato abana devagar e a ponta dá umas viradinhas.
+    cauda.rotation.z = Math.sin(tempo * 1.8) * 0.22;
+    cauda.rotation.x = Math.sin(tempo * 2.7) * 0.06;
+    sino.rotation.z = Math.sin(tempo * 7) * 0.4;
+  };
+  return g;
+}
+
+// Cauda de esquilo: enorme e fofa, castanha, que sobe colada às costas e
+// enrola para trás na ponta, mais clara. Bolotas grossas e facetadas — o
+// facetado dá o pelo. De vez em quando ela dá a sacudida de esquilo.
+function caudaDeEsquilo() {
+  const g = new THREE.Group();
+  const pe = emPe();
+  g.add(pe);
+  const curva = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.02, 0.05),
+    new THREE.Vector3(0, -0.05, 0.3),
+    new THREE.Vector3(0, 0.25, 0.48),
+    new THREE.Vector3(0, 0.62, 0.44),
+    new THREE.Vector3(0, 0.86, 0.6),
+    new THREE.Vector3(0, 0.84, 0.8),
+  ]);
+  const fofa = new THREE.Group();
+  const bolotas = bolotasAoLongo(12, (t) => curva.getPoint(t),
+    (t) => 0.1 + 0.15 * Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.08)),
+    (t, i) => (t > 0.82 ? 0xf3c58a : i % 2 ? 0xb5652e : 0xc97a3c));
+  for (const b of bolotas) { b.scale.set(1.05, 1, 0.9); fofa.add(b); }
+  // Menor que um esquilo de verdade em proporção: de trás, que é de onde
+  // a corrida olha, ela não pode tapar o unicórnio inteiro.
+  fofa.scale.setScalar(0.72);
+  pe.add(fofa);
+  g.userData.animar = (tempo) => {
+    // Uma sacudida rápida a cada dois segundos e meio, e calma no resto.
+    const fase = (tempo % 2.5) / 2.5;
+    const sacode = fase < 0.25 ? Math.sin(fase * Math.PI * 16) * (0.25 - fase) * 0.9 : 0;
+    fofa.rotation.z = Math.sin(tempo * 1.4) * 0.08 + sacode;
+    for (const b of bolotas) {
+      const t = b.userData.t;
+      b.position.x = Math.sin(tempo * 2 - t * 3) * 0.04 * t;
+    }
+  };
+  return g;
+}
+
+// Cauda de serpentina: seis fitas de papel de festa, uma de cada cor, presas
+// num nó dourado e ondulando ao vento, cada uma torcendo de um jeito. A fita
+// é uma tira de verdade (os vértices se movem a cada quadro), e não um tubo.
+function caudaDeSerpentina() {
+  const g = new THREE.Group();
+  const cores = [0xff5d8f, 0xffb347, 0xffe066, 0x5fd38a, 0x5fb8ff, 0xb48cff];
+  const SEG = 14;
+  const COMP = 1.05;
+  const LARG = 0.075;
+  const fitas = cores.map((cor, k) => {
+    const pos = new Float32Array((SEG + 1) * 2 * 3);
+    const indices = [];
+    for (let i = 0; i < SEG; i++) {
+      const a = i * 2;
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setIndex(indices);
+    const fita = new THREE.Mesh(geo, mat(cor, { side: THREE.DoubleSide }));
+    fita.frustumCulled = false;
+    fita.userData = { k, abre: ((k - 2.5) / 2.5) * 0.28, comp: COMP * (0.82 + ((k * 7) % 5) * 0.06) };
+    g.add(fita);
+    return fita;
+  });
+  const no = new THREE.Mesh(new THREE.IcosahedronGeometry(0.08, 0), mat(0xffc53d, { emissive: 0x4a3000 }));
+  g.add(no);
+  // Confetes presos no nó.
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.01), mat(cores[i]));
+    c.position.set(Math.cos(a) * 0.085, -0.02 + Math.sin(a * 2) * 0.03, Math.sin(a) * 0.085);
+    c.rotation.set(a, a * 2, 0);
+    g.add(c);
+  }
+  g.userData.animar = (tempo, vento = 0) => {
+    for (const fita of fitas) {
+      const { k, abre, comp } = fita.userData;
+      const p = fita.geometry.attributes.position;
+      for (let i = 0; i <= SEG; i++) {
+        const u = i / SEG;
+        const onda = Math.sin(tempo * 4.5 - u * 7 + k * 1.1);
+        const x = Math.sin(abre) * u * comp + onda * 0.08 * u;
+        const y = -u * comp * 0.95;
+        const z = u * u * (0.35 + vento * 0.2) + Math.cos(tempo * 3.5 - u * 6 + k) * 0.05 * u;
+        // A largura gira em volta do eixo da fita: a torcida.
+        const torce = u * 3 + Math.sin(tempo * 2 + k) * 1.2 + k;
+        const lx = Math.cos(torce) * LARG / 2;
+        const lz = Math.sin(torce) * LARG / 2;
+        p.setXYZ(i * 2, x - lx, y, z - lz);
+        p.setXYZ(i * 2 + 1, x + lx, y, z + lz);
+      }
+      p.needsUpdate = true;
+      fita.geometry.computeVertexNormals();
+    }
+  };
+  g.userData.animar(0);
+  return g;
+}
+
+// Cauda de nuvem: uma nuvem fofa e branca escorrendo da garupa em tufos
+// cada vez menores, com gotinhas de chuva azuis pingando da ponta e um
+// pedacinho de arco-íris saindo de baixo dela.
+function caudaDeNuvem() {
+  const g = new THREE.Group();
+  const branco = mat(0xffffff, { emissive: 0x3a3a48 });
+  const tufos = [];
+  const caminho = (t) => new THREE.Vector3(0, -t * 0.85, t * t * 0.4);
+  for (let i = 0; i < 7; i++) {
+    const t = i / 6;
+    const tufo = new THREE.Group();
+    tufo.position.copy(caminho(t));
+    const r = 0.17 - t * 0.07;
+    // Cada tufo é um cachinho de três bolas, girado para não repetir.
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + i;
+      const bola = new THREE.Mesh(new THREE.IcosahedronGeometry(r * (k ? 0.75 : 1), 1), branco);
+      bola.position.set(Math.cos(a) * r * 0.6, k ? r * 0.1 : 0, Math.sin(a) * r * 0.6);
+      tufo.add(bola);
+    }
+    tufo.userData.t = t;
+    tufo.userData.descanso = tufo.position.clone();
+    g.add(tufo);
+    tufos.push(tufo);
+  }
+  // O arco-íris: três meias-voltas finas saindo debaixo da nuvem, de
+  // frente para trás.
+  const arco = new THREE.Group();
+  [0xff6b8a, 0xffd23d, 0x5fb8ff].forEach((cor, k) => {
+    const faixa = new THREE.Mesh(new THREE.TorusGeometry(0.2 - k * 0.04, 0.022, 6, 16, Math.PI),
+      mat(cor, { emissive: new THREE.Color(cor).multiplyScalar(0.25) }));
+    arco.add(faixa);
+  });
+  arco.position.copy(caminho(0.55)).add(new THREE.Vector3(0, 0.02, 0.14));
+  arco.rotation.set(-0.35, 0, Math.PI);
+  g.add(arco);
+  // A chuva: gotas que caem da ponta, em ciclo.
+  const gotaGeo = new THREE.SphereGeometry(0.03, 6, 5);
+  gotaGeo.scale(1, 1.6, 1);
+  const azul = new THREE.MeshBasicMaterial({ color: 0x6cc4ff });
+  const gotas = [];
+  for (let i = 0; i < 5; i++) {
+    const gota = new THREE.Mesh(gotaGeo, azul);
+    gota.userData = { ciclo: i / 5, x: ((i * 3) % 5 - 2) * 0.05, ownGlow: true };
+    gota.frustumCulled = false;
+    g.add(gota);
+    gotas.push(gota);
+  }
+  const ponta = caminho(1);
+  g.userData.animar = (tempo, vento = 0) => {
+    for (const tufo of tufos) {
+      const t = tufo.userData.t;
+      tufo.position.x = Math.sin(tempo * 1.8 - t * 2) * 0.07 * t;
+      tufo.position.z = tufo.userData.descanso.z + vento * 0.1 * t;
+      tufo.scale.setScalar(1 + Math.sin(tempo * 2.5 + t * 4) * 0.06);
+    }
+    arco.rotation.z = Math.PI + Math.sin(tempo * 1.8 - 1) * 0.1;
+    for (const gota of gotas) {
+      const u = (tempo * 0.8 + gota.userData.ciclo) % 1;
+      gota.position.set(ponta.x + gota.userData.x, ponta.y - 0.1 - u * 0.5, ponta.z + u * 0.25);
+      gota.scale.setScalar(Math.max(0.001, 1 - u));
+    }
+  };
+  g.userData.animar(0);
+  return g;
+}
+
 // Uma fita chata de `a` até `b` (nas medidas do torso), de frente para o
 // peito: as pontas em V da medalha, a alça da câmera.
 function fitaEntre(a, b, largura, cor, grossura = 0.012) {
@@ -1514,6 +1927,35 @@ export const ENFEITES = [
     id: 'caudaCamaleao', vaga: 'cauda', emoji: '🦎', name: 'Cauda camaleão', preco: 330, vista: [0.9, 0.2, 0.6],
     // Do conjunto camaleão, com o chifre e as asas: vai trocando de cor.
     montar: () => ({ rabo: caudaCamaleao() }),
+  },
+  // Leva 9: gatinho, serpentina, esquilo, nuvem, dragão, sereia e cometa.
+  {
+    id: 'caudaDeGatinho', vaga: 'cauda', emoji: '🐱', name: 'Cauda de gatinho', preco: 200, vista: [0.9, 0.3, 0.6],
+    montar: () => ({ rabo: caudaDeGatinho() }),
+  },
+  {
+    id: 'caudaDeSerpentina', vaga: 'cauda', emoji: '🎊', name: 'Cauda de serpentina', preco: 220, vista: [0.6, 0.2, 1],
+    montar: () => ({ rabo: caudaDeSerpentina() }),
+  },
+  {
+    id: 'caudaDeEsquilo', vaga: 'cauda', emoji: '🐿️', name: 'Cauda de esquilo', preco: 240, vista: [0.9, 0.3, 0.6],
+    montar: () => ({ rabo: caudaDeEsquilo() }),
+  },
+  {
+    id: 'caudaDeNuvem', vaga: 'cauda', emoji: '☁️', name: 'Cauda de nuvem', preco: 260, vista: [0.6, 0.2, 1],
+    montar: () => ({ rabo: caudaDeNuvem() }),
+  },
+  {
+    id: 'caudaDeDragao', vaga: 'cauda', emoji: '🐉', name: 'Cauda de dragão', preco: 290, vista: [0.9, 0.2, 0.6],
+    montar: () => ({ rabo: caudaDeDragao() }),
+  },
+  {
+    id: 'caudaDeSereia', vaga: 'cauda', emoji: '🐠', name: 'Cauda de sereia', preco: 310, vista: [0.6, 0.2, 1],
+    montar: () => ({ rabo: caudaDeSereia() }),
+  },
+  {
+    id: 'caudaDeCometa', vaga: 'cauda', emoji: '☄️', name: 'Cauda de cometa', preco: 350, vista: [0.6, 0.2, 1],
+    montar: () => ({ rabo: caudaDeCometa() }),
   },
 
   // --- Chifre --------------------------------------------------------------

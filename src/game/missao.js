@@ -108,19 +108,22 @@ export function contarNaMissao(save, evento, quanto = 1, dia = diaDe()) {
 
 // --- O baú arco-íris ---------------------------------------------------------
 
-// O que pode sair, com o peso de cada um. O enfeite só entra no sorteio se
-// ainda faltar algum.
-const PESOS = { enfeite: 30, poder: 25, coracoes: 25, chaves: 20 };
+// O que pode sair, com o peso de cada um. O enfeite e a figurinha só
+// entram no sorteio se ainda faltar algum.
+const PESOS = { enfeite: 26, figurinha: 22, poder: 20, coracoes: 18, chaves: 14 };
 const entre = (min, max, passo = 1) => min + passo * Math.floor(Math.random() * ((max - min) / passo + 1));
 
 // Sorteia o prêmio de um baú, sem mexer no save. `enfeites` e `poderes` são
 // as listas do jogo (ENFEITES e POWERUP_LIST), passadas de fora para este
 // arquivo não depender dos modelos 3D.
-export function sortearPremio(save, { enfeites = [], poderes = [] } = {}) {
+// `figurinhas` são as que ainda faltam e podem sair (o Game escolhe:
+// as das pistas abertas e as prateadas).
+export function sortearPremio(save, { enfeites = [], poderes = [], figurinhas = [] } = {}) {
   const meus = new Set(save.enfeites?.meus || []);
   const faltam = enfeites.filter((e) => !meus.has(e.id));
   const pesos = { ...PESOS };
   if (!faltam.length) delete pesos.enfeite;
+  if (!figurinhas.length) delete pesos.figurinha;
   if (!poderes.length) delete pesos.poder;
 
   let sorte = Math.random() * Object.values(pesos).reduce((a, b) => a + b, 0);
@@ -131,6 +134,7 @@ export function sortearPremio(save, { enfeites = [], poderes = [] } = {}) {
   }
 
   if (tipo === 'enfeite') return { tipo, id: faltam[Math.floor(Math.random() * faltam.length)].id };
+  if (tipo === 'figurinha') return { tipo, id: figurinhas[Math.floor(Math.random() * figurinhas.length)].id };
   if (tipo === 'poder') return { tipo, id: poderes[Math.floor(Math.random() * poderes.length)].id };
   if (tipo === 'chaves') return { tipo, quantos: entre(3, 8) };
   return { tipo: 'coracoes', quantos: entre(60, 150, 10) };
@@ -141,6 +145,8 @@ export function aplicarPremio(save, premio) {
   if (premio.tipo === 'enfeite') {
     save.enfeites = save.enfeites || { coracoes: 0, meus: [], vestindo: {} };
     if (!save.enfeites.meus.includes(premio.id)) save.enfeites.meus = [...save.enfeites.meus, premio.id];
+  } else if (premio.tipo === 'figurinha') {
+    save.figurinhas = { ...(save.figurinhas || {}), [premio.id]: (save.figurinhas?.[premio.id] || 0) + 1 };
   } else if (premio.tipo === 'poder') {
     save.powerLevels = { ...(save.powerLevels || {}), [premio.id]: (save.powerLevels?.[premio.id] || 0) + 1 };
   } else if (premio.tipo === 'chaves') {

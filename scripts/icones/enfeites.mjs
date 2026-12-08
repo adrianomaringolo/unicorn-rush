@@ -631,4 +631,44 @@ export const ENFEITES = {
         + brilho(66, 52, 10, 4, -15, 0.6);
     },
   },
+  // --- Caudas (leva 9) -------------------------------------------------------
+  cat_face: {
+    emoji: '🐱',
+    // A cauda de gatinho: a carinha laranja listrada, de orelhas pontudas.
+    desenho: (c) => [[1, 30], [-1, 98]].map(([lado, x]) => `<path d="M${x - lado * 4} 60 L${x - lado * 6} 14 L${x + lado * 30} 40 Z" fill="${c.g('laranja', 14, 62)}" ${st()}/><path d="M${x - lado * 2} 50 L${x - lado * 2} 26 L${x + lado * 18} 42 Z" fill="#ffc2da"/>`).join('')
+      + `<ellipse cx="64" cy="76" rx="48" ry="40" fill="${c.g('laranja', 36, 116)}" ${st()}/>`
+      + `<path d="M56 40 L58 52 M64 38 V52 M72 40 L70 52" fill="none" stroke="#c85f1c" stroke-width="5" stroke-linecap="round"/>`
+      + `<ellipse cx="46" cy="74" rx="6" ry="8" fill="${O}"/><ellipse cx="82" cy="74" rx="6" ry="8" fill="${O}"/>`
+      + `<circle cx="44" cy="71" r="2.2" fill="#fff"/><circle cx="80" cy="71" r="2.2" fill="#fff"/>`
+      + `<path d="M58 88 L70 88 L64 95 Z" fill="#ff7fb0" ${st(3)}/>`
+      + `<path d="M64 95 C62 102 54 102 52 98 M64 95 C66 102 74 102 76 98" fill="none" stroke="${O}" stroke-width="3.5" stroke-linecap="round"/>`
+      + `<path d="M8 84 L34 88 M10 98 L34 94 M120 84 L94 88 M118 98 L94 94" fill="none" stroke="${O}" stroke-width="3.5" stroke-linecap="round"/>`
+      + brilho(40, 52, 10, 5, -25, 0.6),
+  },
+  confetti_ball: {
+    emoji: '🎊',
+    // A cauda de serpentina: a bola de festa partida em duas metades que
+    // abrem como concha, com as fitas e os confetes saltando do meio.
+    desenho: (c) => traco('M60 92 C50 70 34 64 26 40 C22 28 30 18 38 24', '#5fb8ff', 7)
+      + traco('M64 90 C66 66 58 46 66 26 C70 16 80 14 82 22', '#ff5d8f', 7)
+      + traco('M68 92 C80 72 98 66 100 44 C102 32 112 28 116 36', '#5fd38a', 7)
+      + `<path d="M64 116 C40 116 22 100 22 78 L64 78 Z" fill="${c.g('ouro', 70, 116)}" ${st()} transform="rotate(-28 64 116)"/>`
+      + `<path d="M64 116 C88 116 106 100 106 78 L64 78 Z" fill="${c.g('ouro', 70, 116)}" ${st()} transform="rotate(28 64 116)"/>`
+      + [[44, 14, '#ffd23d', 20], [100, 14, '#b48cff', -30], [14, 62, '#ff5d8f', 40], [116, 64, '#ffd23d', 10], [84, 46, '#5fb8ff', -20]].map(([x, y, cor, r]) => `<rect x="${x - 6}" y="${y - 4}" width="12" height="8" rx="2" fill="${cor}" ${st(3)} transform="rotate(${r} ${x} ${y})"/>`).join('')
+      + brilho(34, 90, 8, 4, 30, 0.6),
+  },
+  chipmunk: {
+    emoji: '🐿️',
+    // A cauda de esquilo: o rabão fofo enrolado atrás do esquilinho sentado.
+    desenho: (c) => `<path d="M70 112 C112 110 124 72 112 44 C102 20 74 14 66 32 C60 46 78 52 86 44 C96 58 92 82 70 92 Z" fill="${c.g('marrom', 14, 112)}" ${st()}/>`
+      + `<path d="M84 30 C96 30 106 40 108 52" fill="none" stroke="#f3c58a" stroke-width="7" stroke-linecap="round"/>`
+      + `<path d="M28 116 C22 96 26 76 40 68 C56 60 72 72 72 92 C72 106 66 116 56 116 Z" fill="${c.g('laranja', 62, 116)}" ${st()}/>`
+      + `<path d="M40 114 C38 100 42 88 50 86 C58 88 60 100 58 114 Z" fill="#fff1d6"/>`
+      + `<path d="M30 44 L28 22 L44 34 Z" fill="${c.g('laranja', 22, 44)}" ${st(4)}/>`
+      + `<ellipse cx="42" cy="54" rx="24" ry="20" fill="${c.g('laranja', 34, 74)}" ${st()}/>`
+      + `<circle cx="48" cy="50" r="5" fill="${O}"/><circle cx="46.5" cy="48.5" r="1.8" fill="#fff"/>`
+      + `<circle cx="22" cy="58" r="4" fill="${O}"/>`
+      + `<ellipse cx="38" cy="64" rx="7" ry="4" fill="#ffc2da" opacity="0.8"/>`
+      + brilho(36, 42, 8, 4, -25, 0.6),
+  },
 };

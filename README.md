@@ -1274,7 +1274,7 @@ patas, da cauda e do chifre.
 | pescoço | 🦋 Gravatinha 80 · 👔 Gravata 130 · 🌺 Colar havaiano 140 · 📿 Colar de pérolas 150 · 🧣 Cachecol 150 · 🎪 Gola de palhaço 160 · 🔮 Colar de cristal 170 · 🏅 Medalha 200 · 📷 Câmera fotográfica 210 · 🔑 Colar da chave mágica 230 · 🎄 Guirlanda 180 · 🎃 Colar de abóboras 190 |
 | asas | 🦇 Asas de morcego 180 · 🦋 Asas de borboleta 220 · 🍭 Asas de doce 230 · ☁️ Asas de nuvem 240 · 🧊 Asas de gelo 260 · 🌈 Asas de arco-íris 280 · ⭐ Asas de estrela 290 · 🛡️ Asas de ferro 300 · 🔥 Asas de fogo 320 · 🐉 Asas de dragão 340 · 🦎 Asas camaleão 340 · 🫧 Asas invisíveis 350 |
 | patas | 🌼 Tornozeleira de flores 90 · 🩴 Chinelos 90 · 🐚 Pulseiras de concha 100 · 🧦 Polainas 120 · 🌟 Tornozeleira de estrelinhas 130 · 🐰 Pantufas de coelhinho 150 · 🔔 Sininhos 150 · 👢 Galochas 140 · 🩰 Sapatilhas de balé 150 · 👟 Tênis 160 · 🍓 Sapatinhos de morango 160 · ☁️ Botinhas de nuvem 170 · 🪽 Asinhas nos pés 210 · 🛼 Patins 220 · 🕷️ Aranhinhas 140 |
-| cauda | 🌺 Flor na cauda 90 · 💖 Coração na cauda 100 · ⭐ Estrela na cauda 110 · 🎈 Balão na cauda 120 · 🎁 Laço de presente 130 · 🦊 Cauda de raposa 240 · 🦁 Cauda de leão 250 · 🪢 Cauda trançada 260 · 🦚 Cauda de pavão 320 · 🔥 Cauda de fogo 340 · 🦎 Cauda camaleão 330 · 👻 Fantasminha na cauda 170 |
+| cauda | 🌺 Flor na cauda 90 · 💖 Coração na cauda 100 · ⭐ Estrela na cauda 110 · 🎈 Balão na cauda 120 · 🎁 Laço de presente 130 · 🦊 Cauda de raposa 240 · 🦁 Cauda de leão 250 · 🪢 Cauda trançada 260 · 🦚 Cauda de pavão 320 · 🔥 Cauda de fogo 340 · 🦎 Cauda camaleão 330 · 🐱 Cauda de gatinho 200 · 🎊 Cauda de serpentina 220 · 🐿️ Cauda de esquilo 240 · ☁️ Cauda de nuvem 260 · 🐉 Cauda de dragão 290 · 🐠 Cauda de sereia 310 · ☄️ Cauda de cometa 350 · 👻 Fantasminha na cauda 170 |
 | chifre | 🌈 Chifre arco-íris 220 · 💎 Chifre de cristal 260 · ✨ Chifre de ouro 300 · 🌙 Chifre de noite estrelada 200 · 🧊 Chifre de gelo 240 · 🔥 Chifre de fogo 280 · 🥕 Chifre de cenoura 140 · ✏️ Chifre de lápis 160 · 🌵 Chifre de cacto 170 · 🕯️ Chifre de vela de aniversário 190 · 🍦 Chifre de sorvete 210 · ⚡ Chifre de raio 250 · 🫥 Chifre invisível 350 · 🦎 Chifre camaleão 300 · 🍭 Chifre de bengala doce 180 · 🍬 Chifre de bala de milho 200 |
 
 - **Patas e cauda** são o que a câmera da corrida mais vê, de trás. Os das
@@ -1316,7 +1316,21 @@ patas, da cauda e do chifre.
     `src/models/camaleao.js`, que gira a matiz de cada peça com uma `fase`
     um pouco diferente da vizinha — é isso que faz a cor *correr* pelo
     chifre, pelas penas e pelas mechas, em vez de piscar tudo junto.
-    Uma volta inteira leva 12 s. As peças são `ownGlow`.
+    Uma volta inteira leva 12 s. As peças são `ownGlow`;
+  - **sereia** (corpo de escamas com cinto de pérolas e a barbatana lilás
+    de duas pontas, aberta para trás), **dragão** (espinhos amarelos nas
+    costas e ponta de lança) e **nuvem** (tufos brancos, arco-íris e
+    gotas de chuva pingando) ondulam a partir de bolotas ao longo de um
+    caminho (`bolotasAoLongo`);
+  - **gatinho** (listrada, subindo em ponto de interrogação, com laço e
+    sininho) e **esquilo** (enorme e fofa, colada às costas, com a
+    sacudida de esquilo a cada 2,5 s) **sobem** em vez de cair: montam num
+    grupo `emPe()`, que desfaz a inclinação de -0,72 do rabo;
+  - **serpentina**: seis fitas de papel de festa num nó dourado. Cada fita
+    é uma tira cujos vértices se movem a cada quadro (ondulam e torcem);
+  - **cometa**: a estrela dourada acesa na raiz e o rastro de três véus
+    (amarelo, rosa e lilás) com estrelinhas correndo por ele. Tudo
+    `ownGlow`.
 - **Chifres** trocam o chifre do unicórnio: a peça é montada nas medidas
   do chifre de quem veste (o da Lulu é curtinho, o do Brasa comprido), no
   mesmo lugar, e o original fica escondido enquanto ela estiver vestida.
@@ -1375,45 +1389,88 @@ esquerdo, que é o lado que o retrato de perfil mostra.
 
 ## Álbum de figurinhas
 
-Cada pista tem uma **página de quatro figurinhas**. Cada figurinha é um dos
-modelos daquela pista: o papagaio da Selva, o disco voador do Espaço, o
-boneco de neve da Geada. São 68 ao todo.
+São **158 figurinhas**, de três tipos:
 
-Na corrida, de vez em quando, nasce numa faixa um **cartão dourado**
-girando com o modelo dentro. Passar por ele cola a figurinha no álbum.
+| Tipo | Quantas | O que é | Onde nasce | Fechar a coleção dá |
+| --- | --- | --- | --- | --- |
+| 📒 **Dourada** | 4 por pista (68) | um modelo da pista: o papagaio da Selva, o disco voador do Espaço, o boneco de neve da Geada | só na própria pista | 3 chaves (a página) |
+| 🌈 **Arco-íris** | 4 por pista (68) | um **capítulo da historinha** daquela pista: uma cena do cenário, com o chão, o céu e a luz dela, alguns modelos arrumados e, às vezes, um unicórnio posado | só na própria pista, **em ordem** (sempre o próximo capítulo) | 5 chaves (a história) |
+| 🦄 **Prateada** | uma por unicórnio (22) | o unicórnio numa pose (dormindo, dando oi, empinando…) | em **qualquer** pista | 12 chaves (todas) |
+
+Na corrida, de vez em quando, nasce numa faixa um **cartão** girando — com a
+moldura dourada, prateada ou arco-íris — e o desenho dentro. Passar por
+ele cola a figurinha no álbum. Elas também saem do **baú arco-íris** (ver
+abaixo).
 
 - Figurinha é **prêmio difícil**, não item a mais (`STICKER`, em
   `world.js`):
   - **no máximo uma por corrida** (uma fase, uma rodada do Desafio ou do
     Livre). Passou sem pegar, foi-se;
-  - **nem toda corrida tem**: 40% de chance, sorteada quando ela começa;
+  - **nem toda corrida tem**: 50% de chance, sorteada quando ela começa
+    (era 40% quando só havia as douradas);
   - ela nasce numa linha sorteada entre a 12ª e a 80ª (de ~8 s a quase um
-    minuto). Fase curta pode acabar antes — por isso nas primeiras fases
-    ela é rara (~10–20% das corridas) e nas mais longas aparece em ~35–55%;
+    minuto). Fase curta pode acabar antes;
   - e nasce **na faixa livre**, na altura dos outros itens, como um
     power-up: pega-se no chão ou pulando.
 - Nunca divide a linha com power-up ou chave, nem com barreira ou cortina.
-- Só nasce figurinha que **ainda falta** na página da pista, então a página
-  sempre anda. Com ela completa, não nasce mais nenhuma.
-- No álbum, **tocar numa figurinha colada** abre ela grande (o cartão
-  dourado com o nome, a pista e o número na seção) e o nome é falado. A
-  que falta chacoalha e diz em que pista procurar.
-- **Fechar uma página dá 3 chaves.**
-- O álbum (bolha **📒 Álbum**) é **uma tela que rola**, sem virar página:
-  uma seção por pista, com o nome, quantas já tem (`3/4`) e as quatro
-  figurinhas lado a lado. Abre na seção da pista escolhida, e voltar de uma
-  figurinha aberta devolve o álbum rolado onde estava. A figurinha que
-  falta aparece como **sombra** com um "?": dá para ver o contorno do que
-  procurar, mas não o que é. As fotos de cada seção só são tiradas quando
-  ela chega perto da tela (um `IntersectionObserver`) — as 68 de uma vez
-  travavam a abertura.
+- **Qual nasce** (`Game.sortearFigurinhaDaCorrida`): três montes com peso —
+  dourada desta pista 50%, arco-íris desta pista 30%, prateada 20%. Só
+  entram os montes que ainda têm alguma faltando, então a coleção sempre
+  anda. Com tudo colado, não nasce mais nenhuma.
+- No álbum, **tocar numa figurinha colada** abre ela grande (o cartão da
+  cor do tipo, com o nome, a história e o número — "Capítulo 2 de 4" nas
+  arco-íris) e tudo é lido em voz alta. A que falta chacoalha e diz onde
+  procurar (ou que a história vem em ordem).
+- A figurinha aberta **inclina** para onde está o mouse ou o dedo
+  (arrastando por cima, no celular), como figurinha virada contra a luz, e
+  um brilho corre por cima: branco na dourada, um risco de metal na
+  prateada, holográfico na arco-íris (`Game.inclinarFigurinha` e o
+  `::after` de `.figurinha-grande`). Com "reduzir movimento" no aparelho,
+  ela fica parada.
+- No **modo teste**, o álbum mostra todas as figurinhas como coladas
+  (`Game.figurinhaAMostra`), para conferir fotos e textos. O sorteio da
+  corrida continua olhando o que foi colado de verdade, então os cartões
+  seguem nascendo.
+- O álbum (bolha **📒 Álbum**) é **uma tela que rola**: em cima os
+  unicórnios prateados; depois uma seção por pista, com a página dourada e,
+  embaixo, **🌈 A história**. Abre na seção da pista escolhida. A dourada
+  e a prateada que faltam aparecem como **sombra** (dá para ver o
+  contorno); a arco-íris que falta aparece **cinza e borrada** — numa foto
+  com céu, a sombra virava um quadrado. As fotos de cada seção só são
+  tiradas quando ela chega perto da tela (um `IntersectionObserver`).
 
-A lista mora em `src/models/stickers.js` (`PAGINAS`). Para trocar uma
-figurinha, basta mudar o nome do modelo lá: é o mesmo nome das listas de
-`tracks.js`, montado por `createModelo` em `scenery.js`. O `npm run check`
-confere que toda pista tem as quatro e que todo cartão sai com o modelo
-dentro. Modelo que é só um brilho (o vaga-lume) não serve, porque a foto
-vira uma mancha.
+**Onde mora cada coisa:**
+
+- `src/models/stickers.js` — as douradas (`PAGINAS`: troque o nome do
+  modelo para trocar a figurinha), a lista inteira (`FIGURINHAS`, cada uma
+  com `tipo`), os cartões da corrida (`createStickerCard`) e a cena
+  arco-íris (`cenaDaFigurinha`).
+- `src/models/figurinhasNovas.js` — os dados das prateadas (`PRATEADAS`:
+  unicórnio, pose e frase) e das arco-íris (`HISTORIAS`: por pista, os
+  quatro capítulos com nome, texto e a cena). A cena é
+  `{ arranjo, itens, unicornio? }`: `itens` são nomes de `createModelo`, e
+  os bichinhos que voam ficam no ar sozinhos; o `arranjo` diz onde cada um
+  fica — `destaque` (o primeiro grande no meio), `par` (um de cada lado),
+  `trilha` (um caminho indo para longe), `fila` e `roda` (em meia-lua atrás
+  do unicórnio). Na foto do álbum, a cena ganha o resto da pista em volta
+  (`preencher`): morros nas cores das montanhas dela, uma fileira de
+  enfeites da pista atrás e nos lados, miudinhos na frente e os bichinhos
+  no ar. O sorteio sai de uma semente com o id, então a foto é sempre a
+  mesma, e nada cai em cima dos modelos da história.
+- `src/models/poses.js` — as 12 poses do unicórnio (`posar(u, pose)`):
+  galope, pulo, voo, empinada, deitado, sentado, dormindo (olhos fechados
+  e um zzz), aceno, reverência, coice, olhando para trás e brincando com a
+  borboleta (pousada no chifre). Parte de um quadro de `animateUnicorn` e
+  dobra pernas, cabeça e corpo por cima.
+- `src/models/portraits.js` (`getStickerPortraits`) — as fotos do álbum: a
+  dourada como sempre; a prateada enquadrada pela caixa da pose; a
+  arco-íris com o céu, a névoa e a luz da pista (as de céu escuro ganham
+  uma luz a mais, senão sumiam).
+
+O `npm run check` confere que toda pista tem as quatro douradas e os
+quatro capítulos, que todo unicórnio tem a prateada e que todo cartão sai
+com o desenho dentro. Modelo que é só um brilho (o vaga-lume) não serve,
+porque a foto vira uma mancha.
 
 ## Missão do dia e baú arco-íris
 
@@ -1454,12 +1511,16 @@ bolha 🎯 pisca com o selo 🌈 e a tela da missão troca o JOGAR por
 
 | Prêmio | Peso | Quanto |
 | --- | --- | --- |
-| 🎀 um enfeite que ela **ainda não tem** | 30 | — |
-| ⬆️ **+1 nível** num power-up (o mesmo da loja de poderes) | 25 | — |
-| 💗 corações para os enfeites | 25 | 60 a 150 |
-| 🔑 chaves mágicas | 20 | 3 a 8 |
+| 🎀 um enfeite que ela **ainda não tem** | 26 | — |
+| 📒 uma **figurinha** que falta | 22 | — |
+| ⬆️ **+1 nível** num power-up (o mesmo da loja de poderes) | 20 | — |
+| 💗 corações para os enfeites | 18 | 60 a 150 |
+| 🔑 chaves mágicas | 14 | 3 a 8 |
 
-Quando ela já tem todos os enfeites, o enfeite sai do sorteio.
+Quando ela já tem todos os enfeites, o enfeite sai do sorteio; o mesmo
+com as figurinhas. A figurinha do baú (`Game.figurinhasParaOBau`) é uma
+dourada das pistas abertas, o **próximo capítulo** arco-íris de uma pista
+aberta ou uma prateada; se ela fechar uma coleção, as chaves vêm junto.
 
 **A cena**: o baú é um modelo 3D (`createRainbowChest`, em
 `src/models/chest.js`):
@@ -2831,7 +2892,10 @@ src/
     rainbowTrail.js   rastro de arco-íris que segue o caminho percorrido
     collectibles.js   coração, estrela e chave mágica
     accessories.js    os enfeites (laço, coroa, óculos…) e como vestir
-    stickers.js       as figurinhas do álbum e o cartão dourado da pista
+    stickers.js       as figurinhas do álbum e os cartões da pista (dourado,
+                      prateado e arco-íris), e a cena das arco-íris
+    figurinhasNovas.js os dados das prateadas e das histórias arco-íris
+    poses.js          as poses paradas do unicórnio (figurinhas prateadas)
     scenery.js        enfeites (árvore, flor, cogumelo, cristal, pirulito,
                       cupcake, bengala, pinheiro…), obstáculos, nuvens,
                       arco-íris, lua, estrelas, montanhas, o chão, as placas

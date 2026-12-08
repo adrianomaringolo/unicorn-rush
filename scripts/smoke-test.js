@@ -71,16 +71,24 @@ for (const character of CHARACTER_LIST) {
 // Figurinhas: toda pista tem a página cheia, e todo cartão tem o modelo
 // dentro (um nome errado em PAGINAS virava cartão vazio sem erro nenhum).
 {
+  // Toda pista tem as quatro douradas e os quatro capítulos arco-íris, e
+  // todo unicórnio tem a sua prateada.
   for (const pista of TRACK_LIST) {
-    const n = FIGURINHAS.filter((f) => f.pista === pista.id).length;
-    if (n !== STICKERS_PER_PAGE) throw new Error(`a pista ${pista.id} tem ${n} figurinhas, e não ${STICKERS_PER_PAGE}`);
+    for (const tipo of ['dourada', 'arcoiris']) {
+      const n = FIGURINHAS.filter((f) => f.pista === pista.id && f.tipo === tipo).length;
+      if (n !== STICKERS_PER_PAGE) throw new Error(`a pista ${pista.id} tem ${n} figurinhas ${tipo}, e não ${STICKERS_PER_PAGE}`);
+    }
   }
-  if (FIGURINHAS.some((f) => !TRACK_LIST.some((p) => p.id === f.pista))) throw new Error('figurinha de pista que não existe');
+  if (FIGURINHAS.some((f) => f.tipo !== 'prateada' && !TRACK_LIST.some((p) => p.id === f.pista))) throw new Error('figurinha de pista que não existe');
+  const pratas = FIGURINHAS.filter((f) => f.tipo === 'prateada');
+  for (const c of CHARACTER_LIST) {
+    if (!pratas.some((f) => f.unicornio === c.id)) throw new Error(`o unicórnio ${c.id} não tem figurinha prateada`);
+  }
   const molduraSo = 6;   // moldura, fundo, três estrelinhas e o brilho
   for (const f of FIGURINHAS) {
     if (countMeshes(createStickerCard(f)) <= molduraSo) throw new Error(`a figurinha ${f.id} saiu sem modelo`);
   }
-  console.log(`figurinhas: ${FIGURINHAS.length} em ${TRACK_LIST.length} páginas`);
+  console.log(`figurinhas: ${FIGURINHAS.length} (${TRACK_LIST.length} páginas douradas, ${TRACK_LIST.length} histórias arco-íris, ${pratas.length} prateadas)`);
 }
 
 console.log(`chave mágica: ${countMeshes(createKey())} peças`);

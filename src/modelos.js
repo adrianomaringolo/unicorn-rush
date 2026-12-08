@@ -156,6 +156,15 @@ function pistaGrupo(track) {
     })),
   });
 
+  // A história arco-íris da pista: as quatro cenas, no cartão arco-íris.
+  subgrupos.push({
+    titulo: 'Figurinhas arco-íris',
+    itens: figurinhasDaPista(track.id, 'arcoiris').map((f) => neutro({
+      nome: `${f.ordem + 1}. ${f.name}`, codigo: f.cena.arranjo, info: f.story, historia: f.story,
+      criar: () => createStickerCard(f),
+    })),
+  });
+
   subgrupos.push({
     titulo: 'Bichinhos no ar',
     itens: (track.ambience || []).map(({ kind, count }) => ({

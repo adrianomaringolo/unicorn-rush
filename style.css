@@ -3735,6 +3735,90 @@ html, body {
   color: #b07a00; background: #fff6d6; border: 2px solid #ffd166; border-radius: 999px; padding: 1px 8px;
 }
 .album-conta { margin: 0; text-align: center; font-size: clamp(12px, 3.3vw, 14px); color: #8a76b0; }
+/* Prateadas (os unicórnios posados) e arco-íris (as cenas da história). A
+   arco-íris é a foto da cena inteira, com o céu: ela enche o quadro, de
+   cantos redondos, e a que falta fica cinza e borrada em vez de sombra —
+   numa foto com céu, a sombra virava um quadrado preto. */
+.album-historia {
+  margin: 4px 0 0; text-align: center; font-size: clamp(13px, 3.6vw, 16px); font-weight: 700; color: #b04fa0;
+}
+.album-historia span { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #fde6f6; color: #b04fa0; margin-left: 4px; }
+.album-slot.prateada.tem {
+  border-color: #c9d3e3;
+  background: linear-gradient(165deg, #ffffff, #e3e9f3);
+  box-shadow: 0 4px 0 #9aa6bd;
+}
+.album-slot.prateada.tem:active { box-shadow: 0 1px 0 #9aa6bd; }
+.album-slot.arcoiris.tem {
+  border: 4px solid transparent;
+  background:
+    linear-gradient(165deg, #fffaf0, #fff0fb) padding-box,
+    linear-gradient(135deg, #ff6b8a, #ffb347, #ffe066, #5fd38a, #5cc1ff, #b48cff) border-box;
+  box-shadow: 0 4px 0 #c27fd0;
+}
+.album-slot.arcoiris.tem:active { box-shadow: 0 1px 0 #c27fd0; }
+.album-slot.arcoiris .album-foto { border-radius: 9px; object-fit: cover; }
+.album-slot.arcoiris:not(.tem) .album-foto { filter: grayscale(1) blur(3px); opacity: .35; }
+.album-secao.prateada.completa .album-quantas { background: #dfe6f2; color: #4a5568; }
+.figurinha-grande.prateada {
+  border-color: #c9d3e3; background: linear-gradient(165deg, #ffffff, #e3e9f3);
+  box-shadow: 0 6px 0 #9aa6bd, 0 0 28px #dfe8f7;
+}
+.figurinha-grande.prateada .figurinha-historia { color: #4a5568; }
+.figurinha-grande.prateada .figurinha-numero { color: #4a5568; background: #f2f5fa; border-color: #c9d3e3; }
+.figurinha-grande.arcoiris {
+  border: 6px solid transparent;
+  background:
+    linear-gradient(165deg, #fffaf0, #fff0fb) padding-box,
+    linear-gradient(135deg, #ff6b8a, #ffb347, #ffe066, #5fd38a, #5cc1ff, #b48cff) border-box;
+  box-shadow: 0 6px 0 #c27fd0, 0 0 28px #ffc2ec;
+}
+.figurinha-grande.arcoiris .figurinha-foto { width: 82%; border-radius: 14px; object-fit: cover; }
+.figurinha-grande.arcoiris .figurinha-historia { color: #7a3f78; }
+.figurinha-grande.arcoiris .figurinha-numero { color: #b04fa0; background: #fde6f6; border-color: #f5b8e4; }
+/* O palco do cartão grande: o giro de -2°, a inclinação 3D e o brilho em
+   volta pintam um pouco para fora do cartão, e isso fazia a bandeja ganhar
+   barra de rolagem. Com `overflow: clip` o que passa da borda do palco não
+   conta como rolagem; a margem deixa o brilho e a sombra aparecerem. */
+.figurinha-palco { overflow: clip; overflow-clip-margin: 32px; padding: 2px 0; }
+/* A figurinha grande inclina para onde o dedo ou o mouse está (ver
+   Game.inclinarFigurinha), e um brilho corre por cima como luz batendo no
+   papel: branco na dourada, um risco de metal na prateada e um
+   holográfico de arco-íris na arco-íris. `touch-action: none` deixa o dedo
+   arrastar no cartão sem rolar a tela. */
+.figurinha-grande {
+  --rx: 0deg; --ry: 0deg; --gx: 50%; --gy: 30%;
+  transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform .45s cubic-bezier(.2, 1.4, .4, 1);
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+}
+.figurinha-grande.inclinada { transition: transform .08s linear; }
+.figurinha-grande img { pointer-events: none; -webkit-user-drag: none; }
+.figurinha-grande::after {
+  content: ''; position: absolute; inset: 0; border-radius: 18px; pointer-events: none;
+  opacity: 0; transition: opacity .35s;
+  background: radial-gradient(circle at var(--gx) var(--gy), rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 55%);
+  mix-blend-mode: soft-light;
+}
+.figurinha-grande.inclinada::after { opacity: 1; }
+.figurinha-grande.prateada::after {
+  background:
+    radial-gradient(circle at var(--gx) var(--gy), rgba(255, 255, 255, .75), rgba(255, 255, 255, 0) 50%),
+    linear-gradient(115deg, rgba(255, 255, 255, 0) calc(var(--gx) - 18%), rgba(255, 255, 255, .55) var(--gx), rgba(255, 255, 255, 0) calc(var(--gx) + 18%));
+  mix-blend-mode: overlay;
+}
+.figurinha-grande.arcoiris::after {
+  background:
+    radial-gradient(circle at var(--gx) var(--gy), rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 45%),
+    linear-gradient(120deg, #ff6b8a, #ffb347, #ffe066, #5fd38a, #5cc1ff, #b48cff, #ff6b8a);
+  background-size: 100% 100%, 300% 300%;
+  background-position: center, var(--gx) var(--gy);
+  mix-blend-mode: soft-light;
+}
+.figurinha-grande.arcoiris.inclinada::after { opacity: .85; }
+@media (prefers-reduced-motion: reduce) {
+  .figurinha-grande { transform: none; transition: none; }
+}
 
 /* --- Missão do dia e baú arco-íris ------------------------------------ */
 .missao { display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -4308,3 +4392,9 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .pintura-pronta { animation: none; }
 }
+
+/* Em tela bem baixa (celular pequeno deitado) nem o cartão estreitado cabe
+   (ver Game.encaixarFigurinha, que para num tamanho que ainda dá para ler):
+   ali a bandeja rola, mas sem mostrar a barra. */
+#overlay-extra:has(.figurinha-palco) { scrollbar-width: none; }
+#overlay-extra:has(.figurinha-palco)::-webkit-scrollbar { display: none; }

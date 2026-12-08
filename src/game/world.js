@@ -64,7 +64,7 @@ const LESSON_SPAWN_Z = -38;
 // poucas corridas. Mais escassos, cada enfeite vira uma conquista.
 const COLETA = { livre: 0.3, outras: 0.14 };
 
-const STICKER = { chance: 0.4, primeira: 12, ultima: 80, ALTURA: 1.2, pular: 0 };
+const STICKER = { chance: 0.5, primeira: 12, ultima: 80, ALTURA: 1.2, pular: 0 };
 
 // Trechos especiais: às vezes a pista vira outra coisa por umas `linhas`
 // linhas (~15 s). Nem toda corrida tem: `chance` é sorteada quando ela
