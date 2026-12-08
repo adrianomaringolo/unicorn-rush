@@ -3067,7 +3067,8 @@ export class Game {
 
     const perfis = listProfiles();
     const atual = activeProfile();
-    // Um cartão por criança: o avatar grande, o nome, as fases e as chaves
+    // Um cartão por criança: o avatar grande, o nome, as fases vencidas (🏁,
+    // não ⭐, que na corrida são as estrelinhas do caminho) e as chaves
     // (é assim que um irmão reconhece o seu sem ler) e o selo de quem está
     // jogando agora. O lápis fica no canto do cartão, grande o bastante
     // para o dedo, mas fora do botão de jogar.
@@ -3081,7 +3082,7 @@ export class Game {
           <button class="perfil-cartao-jogar" data-pick="ir:${p.id}" aria-label="${t('Jogar como {nome}', { nome })}">
             <span class="perfil-cartao-avatar">${p.avatar}</span>
             <span class="perfil-cartao-nome">${nome}</span>
-            <span class="perfil-cartao-numeros"><span>⭐ ${fases}</span><span>🔑 ${chaves}</span></span>
+            <span class="perfil-cartao-numeros"><span>🏁 ${fases}</span><span>🔑 ${chaves}</span></span>
           </button>
           <button class="perfil-cartao-editar" data-pick="editar:${p.id}" aria-label="${t('Editar perfil')}">✏️</button>
         </div>`;

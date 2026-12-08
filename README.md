@@ -1561,7 +1561,7 @@ de **depois**, pelo trocador — nunca obrigatório:
 
 O trocador (**"Quem vai brincar?"**) mostra um **cartão por perfil**, dois
 por linha no celular em pé e três quando há espaço. Cada cartão tem o avatar
-grande num círculo, o nome e as fases vencidas (⭐) e as chaves guardadas
+grande num círculo, o nome e as fases vencidas (🏁) e as chaves guardadas
 (🔑) daquele perfil (`resumoDoPerfil`, em storage.js), para o irmão que ainda
 não lê reconhecer o seu. O de quem está jogando agora tem a borda rosa e o
 selo "Jogando agora"; o lápis de editar fica no canto de cada cartão, com
