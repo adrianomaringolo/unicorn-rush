@@ -893,6 +893,30 @@ Isso encaixa com a loja: a criança termina as doze do Campo, compra os Doces
 e ganha um caminho inteiro de novo. Um save do formato antigo (uma sequência
 só, sem pista) é migrado para o Campo, que é a pista que vem liberada.
 
+A tela das fases tem duas vistas, trocadas pelos botões **Trilha** e
+**Grade** no alto (a escolha fica em `choices.vistaFases`, no save de cada
+criança; a trilha é a que vem de começo). A grade é a de sempre, quatro por
+fileira. A trilha (`Game.trilhaDasFases`) é um caminho que serpenteia de cima
+para baixo, da fase 1 até a bandeira 🏁: o trecho já andado fica pontilhado
+de rosa, as fases feitas ficam douradas com estrela, as trancadas com
+cadeado, e o retrato do unicórnio da criança (com os enfeites) fica parado em
+cima da fase da vez — a próxima a abrir —, olhando para onde vai. A tela
+abre rolada até ele, e tocar nele ou na bolinha começa a fase.
+
+O fundo da trilha é a própria pista: o céu e o chão nas cores dela, a
+estrada na cor do caminho e do meio-fio, e o cenário com **os modelos 3D da
+pista** (`Game.cenarioDaTrilha`). Os enfeites da beira (`decorations`) e os
+obstáculos (`obstacles`) são fotografados uma vez cada, como as figurinhas
+(`getModelPhotos`, em `portraits.js`), e espalhados dos dois lados do
+caminho. Os bichinhos (`ambience`) viram uma tira de seis quadros tirada do
+próprio `animateAmbience` da corrida (`getAmbiencePhotos`): a asa da
+borboleta e do passarinho, o rabo do peixe e o pisca do vagalume batem de
+verdade, e o CSS faz cada um voar, cair (neve, chuva, folha, confete), subir
+(bolha, faísca, fumaça, nota) ou andar (formiga). As fotos vão uma vez só,
+em variáveis CSS no quadro da trilha (`--m-<nome>`), e cada peça aponta para
+a sua. Pista nova não precisa de nada a mais: a trilha usa as listas que ela
+já tem em `tracks.js`.
+
 A tabela das doze fases fica em `src/game/levels.js` — uma linha por fase, com
 quantas chaves ela pede, a velocidade, o intervalo entre as linhas de itens, a
 chance de sair obstáculo, a chance de sair barreira (`barrierChance`, zero

@@ -3326,6 +3326,218 @@ html, body {
 #stage.bandeja .level-tile.open .level-number { text-shadow: 0 2px 0 rgba(0, 0, 0, .18); }
 #stage.bandeja .level-done { top: -12px; right: -10px; }
 
+/* --- Trilha ou grade: o par de botões no alto da bandeja das fases --- */
+/* Presos no alto: a trilha abre rolada até a fase da vez, e a troca
+   precisa continuar à vista. */
+.vista-fases {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 14px 10px;
+  /* A cor do alto da bandeja, sumindo embaixo: a trilha passa por trás
+     sem aparecer entre os dois botões. */
+  background: linear-gradient(180deg, #fff9fd 80%, rgba(255, 249, 253, 0));
+}
+.vista-fases-botao {
+  font: inherit;
+  font-weight: 700;
+  font-size: clamp(14px, 3.8vw, 16px);
+  color: var(--purple);
+  padding: 6px 16px;
+  border: 4px solid #fff;
+  border-radius: 999px;
+  background: #f4edfc;
+  box-shadow: 0 4px 0 rgba(122, 78, 199, .22);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.vista-fases-botao.ativa {
+  background: linear-gradient(180deg, #ffe08a, #ffab1f);
+  box-shadow: 0 4px 0 #c97a00;
+  color: #6b4600;
+}
+.vista-fases-botao:active { transform: scale(.95); }
+
+/* --- A trilha das fases ---------------------------------------------- */
+/* O caminho é um SVG esticado na largura; as bolinhas ficam em cima dele
+   em % na horizontal e px na vertical (ver Game.trilhaDasFases). */
+/* O chão da trilha é a própria pista: o céu dela no alto, sumindo no chão
+   (as cores vêm do tracks.js, em --ceu1, --ceu2, --chao, --estrada e
+   --meio-fio). Um quadro com borda branca, como uma figurinha. */
+.trilha {
+  position: relative;
+  margin: 4px 12px 8px;
+  border: 4px solid #fff;
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, .1) 0 5px, transparent 6px) 0 0 / 90px 110px,
+    radial-gradient(circle at 70% 75%, rgba(0, 0, 0, .06) 0 4px, transparent 5px) 0 0 / 130px 150px,
+    linear-gradient(180deg, var(--ceu1) 0, var(--ceu2) 150px, var(--chao) 300px, var(--chao) 100%);
+  box-shadow: 0 5px 0 rgba(122, 78, 199, .2), inset 0 0 0 1px rgba(0, 0, 0, .04);
+}
+/* O cenário da pista em fotos dos modelos dela (ver Game.cenarioDaTrilha):
+   cada peça aponta para a sua foto numa variável CSS do quadro. */
+.trilha-enfeite,
+.trilha-obstaculo,
+.trilha-bicho {
+  position: absolute;
+  translate: -50% -50%;
+  background: center / contain no-repeat;
+  pointer-events: none;
+}
+.trilha-enfeite { filter: drop-shadow(0 4px 2px rgba(0, 0, 0, .16)); }
+.trilha-obstaculo { filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .18)); }
+
+/* Cada camada (chão e ar) é um quadro só: o z-index das peças de dentro
+   não escapa para cima da estrada e das fases. */
+.trilha-camada {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.trilha-bicho {
+  animation: bicho-voa 7s ease-in-out infinite;
+}
+.trilha-bicho i {
+  position: absolute;
+  inset: 0;
+  background: 0 0 / contain no-repeat;
+}
+/* A tira de quadros (asa, rabo, perna) passando em loop. */
+.trilha-bicho i.bate { animation: bicho-bate var(--batida, .6s) steps(6) infinite; }
+@keyframes bicho-bate { to { background-position-x: var(--fim); } }
+
+.trilha-bicho.voa { animation-name: bicho-voa; animation-timing-function: ease-in-out; }
+.trilha-bicho.cai { animation-name: bicho-cai; animation-timing-function: linear; }
+.trilha-bicho.sobe { animation-name: bicho-sobe; animation-timing-function: linear; animation-direction: normal !important; }
+.trilha-bicho.cai { animation-direction: normal !important; }
+.trilha-bicho.risca { animation-name: bicho-risca; animation-timing-function: linear; animation-direction: normal !important; }
+.trilha-bicho.anda { animation-name: bicho-anda; animation-timing-function: linear; }
+@keyframes bicho-voa {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(34px, -20px); }
+  50% { transform: translate(8px, -40px); }
+  75% { transform: translate(-30px, -14px); }
+}
+@keyframes bicho-cai {
+  0% { transform: translate(0, -80px) rotate(0); opacity: 0; }
+  12%, 85% { opacity: 1; }
+  50% { transform: translate(22px, 90px) rotate(160deg); }
+  100% { transform: translate(-6px, 260px) rotate(320deg); opacity: 0; }
+}
+@keyframes bicho-sobe {
+  0% { transform: translate(0, 80px); opacity: 0; }
+  15%, 80% { opacity: 1; }
+  50% { transform: translate(-14px, -60px); }
+  100% { transform: translate(10px, -200px); opacity: 0; }
+}
+@keyframes bicho-risca {
+  0% { transform: translate(-140px, -90px); opacity: 0; }
+  15%, 75% { opacity: 1; }
+  100% { transform: translate(170px, 110px); opacity: 0; }
+}
+@keyframes bicho-anda {
+  0%, 100% { transform: translate(-28px, 0); }
+  50% { transform: translate(28px, 0); }
+}
+.trilha-caminho {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.trilha-caminho path { fill: none; stroke-linecap: round; }
+.trilha-borda { stroke: var(--meio-fio, #e4daf1); stroke-width: 32px; }
+.trilha-chao { stroke: var(--estrada, #fffaf2); stroke-width: 22px; }
+.trilha-passos { stroke: rgba(60, 40, 100, .28); stroke-width: 6px; stroke-dasharray: 1 14; }
+.trilha-passos.andado { stroke: var(--pink); }
+
+.trilha-no {
+  --fundo: linear-gradient(165deg, #fff, #ffe1ee);
+  --sombra: #f0b3cb;
+  position: absolute;
+  width: 62px;
+  height: 62px;
+  margin: -31px 0 0 -31px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--fundo);
+  box-shadow: 0 5px 0 var(--sombra);
+  font: inherit;
+  color: var(--purple);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.trilha-no.done { --fundo: linear-gradient(165deg, #fff3b8, #ffc13c); --sombra: #c98400; color: #6b4600; }
+.trilha-no.open { --fundo: linear-gradient(165deg, #ffc4dc, #ff6f9f); --sombra: #d63e6d; color: #fff; }
+.trilha-no.locked { --fundo: linear-gradient(165deg, #f7f3fc, #e4daf1); --sombra: #cbbde2; }
+.trilha-no.atual { animation: escolhida-chama 1.6s ease-in-out infinite; z-index: 1; }
+.trilha-no:active { transform: scale(.93); }
+.trilha-numero { font-size: 26px; font-weight: 700; line-height: 1; }
+.trilha-no.open .trilha-numero { text-shadow: 0 2px 0 rgba(0, 0, 0, .18); }
+.trilha-no.locked .trilha-numero { font-size: 20px; }
+.trilha-estrela {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  font-size: 20px;
+}
+/* As chaves da fase, numa plaquinha embaixo da bolinha. */
+.trilha-chaves {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--purple);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: none;
+  box-shadow: 0 2px 0 rgba(122, 78, 199, .18);
+}
+.trilha-bandeira {
+  position: absolute;
+  translate: -50% -50%;
+  font-size: 34px;
+  pointer-events: none;
+}
+/* O unicórnio da criança, parado em cima da fase da vez. */
+.trilha-uni {
+  position: absolute;
+  width: 84px;
+  height: 84px;
+  margin: -104px 0 0 -42px;
+  z-index: 2;
+  cursor: pointer;
+  animation: trilha-balanca 1.8s ease-in-out infinite;
+}
+.trilha-uni img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 0 rgba(255, 255, 255, .9)) drop-shadow(0 4px 4px rgba(122, 78, 199, .3));
+}
+.trilha-uni.vira img { transform: scaleX(-1); }
+@keyframes trilha-balanca {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50%      { transform: translateY(-6px) rotate(2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trilha-no.atual, .trilha-uni, .trilha-bicho, .trilha-bicho i { animation: none; }
+}
+
 /* --- A ficha --- */
 /* O retrato vira uma figurinha grande, tortinha. */
 #stage.bandeja .shop-face {

@@ -379,6 +379,9 @@ export const EN = {
   // --- As fases -------------------------------------------------------------
   'Fases · {emoji} {pista}': 'Levels · {emoji} {pista}',
   'Essa ainda não abriu 🔒': "That one hasn't opened yet 🔒",
+  'Trilha': 'Trail',
+  'Grade': 'Grid',
+  'Fase {n}': 'Level {n}',
   'Fase {n} completa! 🎉': 'Level {n} done! 🎉',
   'A fase {proxima} abriu!': 'Level {proxima} is open!',
   // Pintar

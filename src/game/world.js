@@ -53,11 +53,9 @@ const LESSON_SPAWN_Z = -38;
 //   - nem toda corrida tem: `chance` é sorteada uma vez, quando ela começa;
 //   - ele nasce numa linha sorteada entre `primeira` e `ultima` (de ~8 s a
 //     ~1 min de corrida). Uma fase curta pode acabar antes — e tudo bem;
-//   - e nasce **no alto** (`ALTURA`), em cima de um obstáculo, fora da faixa
-//     livre: para pegar é preciso pular o obstáculo na hora certa. No Livre,
-//     que não tem obstáculo, ele só flutua alto — ainda é preciso pular.
-//     A colisão só cola a figurinha com os cascos acima de `pular`, a mesma
-//     altura que livra o obstáculo (ver Game.checkCollisions).
+//   - e nasce na altura dos outros itens (`ALTURA`), na faixa livre, como um
+//     power-up: pega-se no chão ou pulando. `pular` é 0 — sem altura mínima
+//     (ver Game.checkCollisions).
 // A chance de nascer um coração (ou estrela) em cada faixa de uma fileira:
 // na faixa livre, que sempre dá para pegar, e nas outras, que disputam
 // lugar com os obstáculos. Os corações compram os enfeites, então eles não
@@ -65,7 +63,7 @@ const LESSON_SPAWN_Z = -38;
 // poucas corridas. Mais escassos, cada enfeite vira uma conquista.
 const COLETA = { livre: 0.3, outras: 0.14 };
 
-const STICKER = { chance: 0.4, primeira: 12, ultima: 80, ALTURA: 2.3, pular: 0.8 };
+const STICKER = { chance: 0.4, primeira: 12, ultima: 80, ALTURA: 1.2, pular: 0 };
 
 const WAVE_START_Z = 9;
 const WAVE_SPEED = 55;
@@ -723,10 +721,9 @@ export class World {
 
     // Sorteia uma pista livre para o jogador sempre ter saída.
     const freeLane = Math.floor(Math.random() * LANES.length);
-    // A figurinha vai numa das outras, em cima de um obstáculo.
-    const stickerLane = stickerId
-      ? [0, 1, 2].filter((l) => l !== freeLane)[Math.floor(Math.random() * 2)]
-      : -1;
+    // A figurinha nasce na pista livre, como os power-ups: dá para pegar
+    // no chão ou pulando, sem obstáculo no caminho.
+    const stickerLane = stickerId ? freeLane : -1;
     // No modo Fases quem manda na dificuldade é a fase; nos outros, a
     // velocidade já alcançada.
     const obstacleChance = this.mode.obstacleChance ?? (0.35 + difficulty * 0.25);
@@ -742,15 +739,8 @@ export class World {
       if (lane === freeLane) {
         // O power-up sempre nasce na pista livre, para dar para pegar.
         if (powerId !== null) this.addEntity(createPowerup(powerId), lane, 1.25);
+        else if (lane === stickerLane) this.addSticker(stickerId, lane);
         else if (Math.random() < COLETA.livre) this.addEntity(this.makeCollectible(), lane, 1.15);
-        continue;
-      }
-
-      // A figurinha: o obstáculo embaixo e o cartão lá em cima. Quem pula
-      // o obstáculo na hora certa passa pelo cartão; quem desvia, perde.
-      if (lane === stickerLane) {
-        this.addEntity(createObstacle(this.track), lane, 0);
-        this.addSticker(stickerId, lane);
         continue;
       }
 

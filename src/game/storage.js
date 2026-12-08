@@ -15,7 +15,8 @@ const saveKeyFor = (id) => `unicornrush-save:${id}`;
 
 const DEFAULTS = {
   version: 1,
-  choices: { character: 'uni', track: 'campo', mode: 'baby', difficulty: 'medio' },
+  // `vistaFases`: as fases como trilha (o caminho com o unicórnio) ou grade.
+  choices: { character: 'uni', track: 'campo', mode: 'baby', difficulty: 'medio', vistaFases: 'trilha' },
   // `null` = ainda não escolheu. É o que faz a tela de idioma aparecer uma
   // vez só, na primeira abertura (ver Game.showFirstScreen).
   idioma: null,

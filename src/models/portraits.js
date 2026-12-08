@@ -9,6 +9,7 @@ import { createUnicorn, animateUnicorn } from './unicorn.js';
 import { ENFEITES, vestirEnfeites, montarEnfeiteSozinho } from './accessories.js';
 import { modeloDaFigurinha } from './stickers.js';
 import { createRainbowChest } from './chest.js';
+import { createAmbience, animateAmbience } from './scenery.js';
 
 // Um retrato por unicórnio, com a assinatura do que ele vestia na foto:
 // trocou o enfeite, só aquele retrato é tirado de novo.
@@ -174,4 +175,91 @@ export function getChestPortrait(tamanho = 160) {
   bau.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
   renderer.dispose();
   return fotoDoBau;
+}
+
+// --- A trilha das fases: o cenário da pista em fotos -----------------------
+//
+// A trilha (Game.trilhaDasFases) é enfeitada com os modelos da própria
+// pista: os enfeites da beira, os obstáculos e os bichinhos. Cada um é
+// fotografado uma vez, como as figurinhas, e fica guardado pelo nome.
+
+function estudio(tamanho) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(tamanho, tamanho);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xc9b8ff, 1.5));
+  const sol = new THREE.DirectionalLight(0xfff3d6, 1.4);
+  sol.position.set(3, 6, 5);
+  scene.add(sol);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 30);
+  camera.position.set(1.15, 0.75, 1.85);
+  camera.lookAt(0, 0, 0);
+  return { renderer, scene, camera };
+}
+
+// Enfeites e obstáculos: uma foto parada de cada. O modelo não é
+// descartado (os do cenário dividem geometria e material, ver createModelo).
+const fotosDeModelo = {};
+export function getModelPhotos(nomes, tamanho = 160) {
+  const faltam = [...new Set(nomes)].filter((n) => !fotosDeModelo[n]);
+  if (!faltam.length) return fotosDeModelo;
+  const { renderer, scene, camera } = estudio(tamanho);
+  for (const nome of faltam) {
+    const modelo = modeloDaFigurinha({ modelo: nome }, 1);
+    scene.add(modelo);
+    renderer.render(scene, camera);
+    fotosDeModelo[nome] = renderer.domElement.toDataURL('image/png');
+    scene.remove(modelo);
+  }
+  renderer.dispose();
+  return fotosDeModelo;
+}
+
+// Os bichinhos que batem asa (ou rabo, ou perna) viram uma tira de quadros:
+// o mesmo `animateAmbience` da corrida, fotografado em QUADROS momentos de
+// uma batida inteira — e o CSS passa a tira, em loop. O período é o da
+// batida de cada um em animateAmbience (2π / a frequência de lá). Os que não
+// estão aqui (neve, bolha, faísca…) são uma foto só, e quem os mexe é o CSS.
+const BATIDA = {
+  butterfly: 9, bee: 26, fly: 32, bird: 5, parrot: 7, seagull: 2.4, fish: 7, ant: 12, firefly: 3.5,
+};
+const QUADROS = 6;
+const fotosDeBicho = {};
+export function getAmbiencePhotos(tipos, tamanho = 112) {
+  const faltam = [...new Set(tipos)].filter((k) => !fotosDeBicho[k]);
+  if (!faltam.length) return fotosDeBicho;
+  const { renderer, scene, camera } = estudio(tamanho);
+  const lado = renderer.domElement.width;
+  for (const tipo of faltam) {
+    const bicho = createAmbience(tipo);
+    bicho.userData.phase = 0;
+    bicho.userData.speed = 1;
+    animateAmbience(bicho, 0);
+    // Enquadrado como as figurinhas: o maior lado vira 1, no meio.
+    const caixa = new THREE.Box3().setFromObject(bicho);
+    const medidas = caixa.getSize(new THREE.Vector3());
+    const centro = caixa.getCenter(new THREE.Vector3());
+    const g = new THREE.Group();
+    bicho.position.sub(centro);
+    g.add(bicho);
+    g.scale.setScalar(1 / (Math.max(medidas.x, medidas.y, medidas.z) || 1));
+    scene.add(g);
+
+    const periodo = BATIDA[tipo] ? (Math.PI * 2) / BATIDA[tipo] : 0;
+    const quadros = periodo ? QUADROS : 1;
+    const tira = document.createElement('canvas');
+    tira.width = lado * quadros;
+    tira.height = lado;
+    const pincel = tira.getContext('2d');
+    for (let q = 0; q < quadros; q++) {
+      animateAmbience(bicho, (q / quadros) * periodo);
+      renderer.render(scene, camera);
+      pincel.drawImage(renderer.domElement, q * lado, 0);
+    }
+    fotosDeBicho[tipo] = { url: tira.toDataURL('image/png'), quadros, periodo };
+    scene.remove(g);
+  }
+  renderer.dispose();
+  return fotosDeBicho;
 }
