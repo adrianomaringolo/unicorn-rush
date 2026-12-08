@@ -110,6 +110,8 @@ const ARQUIVOS = {
   '🥸': 'disguised_face',
   '🤡': 'clown_face',
   '😊': 'blush',
+  '👔': 'necktie',
+  '📷': 'camera',
   '🧊': 'ice',
   '🥥': 'coconut',
   '☄️': 'comet',

@@ -1271,7 +1271,7 @@ patas, da cauda e do chifre.
 | --- | --- |
 | cabeça | 🎀 Laço 60 · 🪶 Pena no cabelo 70 · 🌸 Coroa de flores 100 · 🧢 Boné 120 · 🧶 Gorro de lã 130 · 🎉 Chapéu de festa 140 · 👒 Chapéu de palha 150 · 🎧 Fones de ouvido 160 · 🍄 Chapéu de cogumelo 170 · 🎓 Capelo de formatura 180 · 🤠 Chapéu de caubói 200 · 🎩 Cartola 250 · 👑 Coroa 400 · 🎅 Gorro de Papai Noel 200 · 🦌 Chifres de rena 250 · 🧙 Chapéu de bruxa 220 |
 | rosto | 😊 Bochechas coradas 80 · 🍒 Brincos de cereja 90 · 🤡 Nariz de palhaço 90 · 💍 Brincos de argola 100 · 👓 Óculos de leitura 110 · 🥸 Bigode 110 · 🕶️ Óculos escuros 120 · 💕 Brincos de coração 120 · 🥽 Óculos de natação 130 · 🧐 Monóculo 150 · 🫧 Bola de chiclete 150 · 😍 Óculos de coração 180 · 🤩 Óculos de estrela 190 · 🤖 Óculos futurista 260 · 🎭 Máscara de fantasia 160 |
-| pescoço | 🦋 Gravatinha 80 · 📿 Colar de pérolas 150 · 🧣 Cachecol 150 · 🔮 Colar de cristal 170 · 🏅 Medalha 200 · 🎄 Guirlanda 180 · 🎃 Colar de abóboras 190 |
+| pescoço | 🦋 Gravatinha 80 · 👔 Gravata 130 · 🌺 Colar havaiano 140 · 📿 Colar de pérolas 150 · 🧣 Cachecol 150 · 🎪 Gola de palhaço 160 · 🔮 Colar de cristal 170 · 🏅 Medalha 200 · 📷 Câmera fotográfica 210 · 🔑 Colar da chave mágica 230 · 🎄 Guirlanda 180 · 🎃 Colar de abóboras 190 |
 | asas | 🦇 Asas de morcego 180 · 🦋 Asas de borboleta 220 · 🍭 Asas de doce 230 · ☁️ Asas de nuvem 240 · 🧊 Asas de gelo 260 · 🌈 Asas de arco-íris 280 · ⭐ Asas de estrela 290 · 🛡️ Asas de ferro 300 · 🔥 Asas de fogo 320 · 🐉 Asas de dragão 340 · 🫧 Asas invisíveis 350 |
 | patas | 🌼 Tornozeleira de flores 90 · 🐚 Pulseiras de concha 100 · 🧦 Polainas 120 · 🔔 Sininhos 150 · 👢 Galochas 140 · 🩰 Sapatilhas de balé 150 · 👟 Tênis 160 · 🛼 Patins 220 · 🕷️ Aranhinhas 140 |
 | cauda | 🌺 Flor na cauda 90 · 💖 Coração na cauda 100 · ⭐ Estrela na cauda 110 · 🎈 Balão na cauda 120 · 🎁 Laço de presente 130 · 🦊 Cauda de raposa 240 · 🦁 Cauda de leão 250 · 🪢 Cauda trançada 260 · 🦚 Cauda de pavão 320 · 🔥 Cauda de fogo 340 · 👻 Fantasminha na cauda 170 |
@@ -1291,16 +1291,20 @@ patas, da cauda e do chifre.
   `animateUnicorn` a cada quadro):
   - **fogo**: labaredas compridas em três planos em volta do rabo (tem
     volume de chama de trás, de lado e de cima), outras três mais curtas
-    entre elas, lambidas pequenas saindo pelos lados e faíscas voando. Cada
+    entre elas, duas lambidas saindo pelos lados e algumas faíscas. Cada
     labareda é uma **língua de fogo** de `fogo.js`: miolo claro (branco,
     amarelo) e borda quente (laranja, vermelho), esquentando da raiz para
-    a ponta, e redesenhada a cada quadro — a linha do meio ondula numa onda
-    que corre até a ponta, a largura respira e a ponta estica. Tudo sem
-    sombra e sem a luz das pistas escuras (`ownGlow`): fogo brilha, não
-    escurece. As **asas de fogo** são feitas das mesmas línguas (estilo de
-    asa `fogo`, ver `asaDeFogo`): um leque de labaredas no lugar das penas,
-    cada uma com uma lambida escapando pela borda, as pontas puxadas para
-    trás pelo vento e faíscas soltando;
+    a ponta, com a borda ondulada. A forma é desenhada **uma vez só**; o
+    tremular vem do giro e da escala da peça em volta da raiz (estica,
+    encolhe, lambe de um lado para o outro), cada língua no seu compasso.
+    Antes cada língua refazia os vértices a cada quadro e reenviava tudo
+    para a placa de vídeo — ~50 envios por quadro com o conjunto inteiro,
+    pesado demais no celular. Tudo sem sombra e sem a luz das pistas
+    escuras (`ownGlow`): fogo brilha, não escurece. É um **conjunto**: as
+    **asas de fogo** (estilo de asa `fogo`, ver `asaDeFogo`) são um leque de
+    cinco labaredas e duas curtas claras na raiz, e o **chifre de fogo**
+    (`chifreDeFogo`) é um feixe das mesmas línguas em pé, em planos
+    cruzados, tremulando (`head.userData.animarChifre`);
   - **leão**: a corda cor de areia com o tufo escuro na ponta, chicoteando;
   - **trançada**: três mechas cruzadas nas **cores da crina de quem veste**,
     com elástico e lacinho no fim;

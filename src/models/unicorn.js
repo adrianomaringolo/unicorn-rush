@@ -1324,6 +1324,7 @@ export function animateUnicorn(unicorn, time, speed, grounded, flapBoost = false
   // Cauda de enfeite (fogo, leão, trança…): ela se anima sozinha, por cima
   // do balanço do grupo do rabo (ver vestirEnfeites, em accessories.js).
   tail.userData.animarRabo?.(time, wind);
+  head.userData.animarChifre?.(time);
   forelock.rotation.x = 0.55 - wind * 0.45;
 
   // `flapBoost` é a Pena Mágica: enquanto dura, a asa bate quase o dobro

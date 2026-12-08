@@ -23,7 +23,7 @@
 // um material dividido entre unicórnios acenderia em todos de uma vez.
 import * as THREE from 'three';
 import { trocarAsas, parDeAsas } from './unicorn.js';
-import { linguaDeFogo, faiscas } from './fogo.js';
+import { linguaDeFogo, faiscas, chifreDeFogo } from './fogo.js';
 
 const mat = (color, opts = {}) =>
   new THREE.MeshLambertMaterial({ color, flatShading: true, ...opts });
@@ -657,11 +657,12 @@ function caudaDeFogo() {
     plano(TRAS + Math.PI / 6 + i * (Math.PI / 3) - Math.PI / 3,
       linguaDeFogo(0.78, 0.17, { curva: 0.12, onda: 0.13, fase: i * 1.7 + 4, ritmo: 1.15 }), -0.02, 0.12);
   }
-  // As lambidas: pequenas, saindo para os lados ao longo da cauda.
-  for (let i = 0; i < 8; i++) {
-    const t = i / 7;
-    plano(i * 2.4, linguaDeFogo(0.46 - t * 0.12, 0.065, { curva: 0.25, onda: 0.18, fase: i * 2.1, ritmo: 1.35 }),
-      -0.12 - t * 0.62, 0.6);
+  // As lambidas: pequenas, saindo para os lados ao longo da cauda. Eram
+  // oito; duas bastam, agora que cada língua já tem a borda ondulada (ver
+  // fogo.js — o conjunto de fogo pesava no celular).
+  for (let i = 0; i < 2; i++) {
+    plano(i * 2.4 + 0.8, linguaDeFogo(0.42 - i * 0.08, 0.07, { curva: 0.25, onda: 0.18, fase: i * 2.1, ritmo: 1.35 }),
+      -0.25 - i * 0.35, 0.6);
   }
   // A raiz: a brasa clara de onde o fogo nasce.
   const raiz = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd25a }));
@@ -670,7 +671,7 @@ function caudaDeFogo() {
   raiz.userData.ownGlow = true;
   g.add(raiz);
   // As faíscas: saem da cauda e somem, em ciclo.
-  const brasas = faiscas(10, 0.035, (u, f) => {
+  const brasas = faiscas(4, 0.04, (u, f) => {
     f.position.set(
       f.userData.lado * 0.4 + Math.sin(u * 30 + f.userData.ciclo * 20) * 0.06,
       -0.2 - u * 1.2,
@@ -871,6 +872,16 @@ function caudaDePavao() {
   return g;
 }
 
+// Uma fita chata de `a` até `b` (nas medidas do torso), de frente para o
+// peito: as pontas em V da medalha, a alça da câmera.
+function fitaEntre(a, b, largura, cor, grossura = 0.012) {
+  const dir = b.clone().sub(a);
+  const fita = new THREE.Mesh(new THREE.BoxGeometry(largura, dir.length(), grossura), mat(cor));
+  fita.position.copy(a).add(b).multiplyScalar(0.5);
+  fita.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return fita;
+}
+
 // Onde e como assentam os chapéus da leva 4: do lado esquerdo da cabeça e
 // um pouco tombados, com o chifre livre — as mesmas medidas da cartola e do
 // chapéu de bruxa.
@@ -985,33 +996,45 @@ export const ENFEITES = [
     },
   },
   {
-    id: 'medalha', vaga: 'pescoco', emoji: '🏅', name: 'Medalha', preco: 200,
+    id: 'medalha', vaga: 'pescoco', emoji: '🏅', name: 'Medalha', preco: 200, vista: [-0.35, 0.15, -1],
     montar() {
+      // Medalha de campeã: a fita larga listrada (azul com o meio branco)
+      // dá a volta no pescoço e desce em V até a argolinha; o disco de ouro
+      // é grosso, de aro saltado, com o miolo rebaixado e a estrela gorda
+      // em relevo — de lado ele ainda se lê como medalha, e não moeda.
       const pescoco = noPescoco();
-      pescoco.add(anel(0.28, 0.028, 0x3a7bff, -0.04));
-      const fita = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 1.31, -0.83),
-        new THREE.Vector3(0, 1.22, -0.88),
-        new THREE.Vector3(0, 1.15, -0.87),
-      ]), 6, 0.03, 5), mat(0x3a7bff));
-      const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.035, 14), mat(0xffc53d, { emissive: 0x4a3000 }));
-      disco.rotation.x = Math.PI / 2 - 0.15;
-      disco.position.set(0, 1.08, -0.87);
-      const estrela = new THREE.Shape();
-      for (let i = 0; i < 10; i++) {
-        const a = Math.PI / 2 + (i / 10) * Math.PI * 2;
-        const r = i % 2 ? 0.026 : 0.06;
-        i ? estrela.lineTo(Math.cos(a) * r, Math.sin(a) * r) : estrela.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      for (const [r, larg, cor] of [[0.28, 2.6, 0x2f6fe8], [0.284, 1, 0xffffff]]) {
+        const faixa = anel(r, 0.022, cor, -0.04);
+        faixa.scale.z = larg;      // o toro deitado: z vira a altura da fita
+        pescoco.add(faixa);
       }
-      const brilho = new THREE.Mesh(
-        new THREE.ExtrudeGeometry(estrela, { depth: 0.012, bevelEnabled: false }),
-        mat(0xfff1a8, { emissive: 0x5a4a10 })
-      );
-      // A estrela fica na face da frente do disco (o disco deitado tem a
-      // face em -y depois de girar; na frente do bicho é -z).
-      brilho.rotation.set(-0.15, Math.PI, 0);
-      brilho.position.set(0, 1.083, -0.89);
-      return { torso: [pescoco, fita, disco, brilho] };
+      const topo = new THREE.Vector3(0, 1.075 + 0.14, -0.9);
+      const pecas = [pescoco];
+      for (const lado of [-1, 1]) {
+        const de = new THREE.Vector3(lado * 0.13, 1.34, -0.77);
+        pecas.push(fitaEntre(de, topo.clone().add(new THREE.Vector3(lado * 0.012, 0, 0)), 0.06, 0x2f6fe8));
+        pecas.push(fitaEntre(de.clone().add(new THREE.Vector3(0, 0, -0.004)), topo.clone().add(new THREE.Vector3(lado * 0.012, 0, -0.004)), 0.02, 0xffffff));
+      }
+      const medalha = new THREE.Group();
+      medalha.position.set(0, 1.075, -0.905);
+      medalha.rotation.x = 0.12;
+      const ouro = mat(0xffc53d, { emissive: 0x4a3000 });
+      const disco = new THREE.CylinderGeometry(0.125, 0.125, 0.03, 24);
+      disco.rotateX(Math.PI / 2);
+      const aro = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 8, 28), ouro);
+      const miolo = new THREE.Mesh(disco, mat(0xf2a91c, { emissive: 0x3a2200 }));
+      const estrela = estrelaGorda(0.075, 0xfff1a8);
+      estrela.position.z = -0.022;
+      estrela.rotation.y = Math.PI;
+      const argolinha = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.008, 6, 12), ouro);
+      argolinha.rotation.y = Math.PI / 2;
+      argolinha.position.y = 0.155;
+      const brilho = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.007, 4, 12, 1.1), mat(0xffffff, { emissive: 0xaaaaaa }));
+      brilho.rotation.z = 1.9;
+      brilho.position.z = -0.024;
+      medalha.add(aro, miolo, estrela, argolinha, brilho);
+      pecas.push(medalha);
+      return { torso: pecas };
     },
   },
   {
@@ -1537,30 +1560,9 @@ export const ENFEITES = [
   },
   {
     id: 'chifreDeFogo', vaga: 'chifre', emoji: '🔥', name: 'Chifre de fogo', preco: 280,
-    montar: () => ({
-      chifre({ length, radius }) {
-        // Um núcleo laranja acesso e línguas de fogo amarelas subindo em
-        // volta, mais compridas embaixo — o desenho de uma chama.
-        const g = new THREE.Group();
-        g.add(new THREE.Mesh(new THREE.ConeGeometry(radius * 1.1, length, 8),
-          mat(0xff7a1a, { emissive: 0xff4a00, emissiveIntensity: 0.75 })));
-        const amarelo = mat(0xffd84a, { emissive: 0xffa000, emissiveIntensity: 0.8 });
-        const vermelho = mat(0xff3b2a, { emissive: 0xc01000, emissiveIntensity: 0.7 });
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
-          const h = 0.08 + (i % 2) * 0.12;
-          const lingua = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.6, length * (0.5 - (i % 2) * 0.12), 5), i % 2 ? vermelho : amarelo);
-          const onde = naSuperficie(length, radius * 1.1, h, a);
-          lingua.position.copy(onde).add(new THREE.Vector3(0, length * 0.18, 0));
-          lingua.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
-          g.add(lingua);
-        }
-        const ponta = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.45, length * 0.3, 5), amarelo);
-        ponta.position.y = length * 0.55;
-        g.add(ponta);
-        return g;
-      },
-    }),
+    // Do conjunto de fogo, com as asas e a cauda: as mesmas línguas de
+    // fogo (fogo.js), em pé, tremulando.
+    montar: () => ({ chifre: ({ length, radius }) => chifreDeFogo(length, radius) }),
   },
 
   // --- Leva 4: chapéus -----------------------------------------------------
@@ -1888,6 +1890,170 @@ export const ENFEITES = [
       bico.position.z = 0.0;
       g.add(bola, bico);
       return { cabeca: g };
+    },
+  },
+
+  // --- Leva 6: pescoço -----------------------------------------------------
+  // O que cai no peito fica em volta de FRENTE_DO_PESCOCO e um tico à
+  // frente da superfície (o peito está em z ≈ -0,88 entre y 1,05 e 1,25).
+  {
+    id: 'gravata', vaga: 'pescoco', emoji: '👔', name: 'Gravata', preco: 130, vista: [-0.35, 0.15, -1],
+    montar() {
+      const pescoco = noPescoco();
+      pescoco.add(anel(0.275, 0.022, 0xffffff, -0.05));
+      const azul = mat(0x2f6fe8);
+      // As pontas do colarinho, abrindo de cada lado do nó.
+      const pecas = [pescoco];
+      for (const lado of [-1, 1]) {
+        const ponta = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 3), mat(0xffffff));
+        ponta.scale.z = 0.35;
+        ponta.position.set(lado * 0.06, 1.285, -0.85);
+        ponta.rotation.set(0.25, 0, lado * 2.6);
+        pecas.push(ponta);
+      }
+      const no = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.028, 0.06, 4), azul);
+      no.rotation.y = Math.PI / 4;
+      no.scale.z = 0.6;
+      no.position.set(0, 1.29, -0.865);
+      // A lâmina: um losango comprido, largo embaixo, com bolinhas amarelas.
+      const forma = new THREE.Shape();
+      forma.moveTo(0, 0);
+      forma.lineTo(0.035, -0.02);
+      forma.lineTo(0.06, -0.21);
+      forma.lineTo(0, -0.27);
+      forma.lineTo(-0.06, -0.21);
+      forma.lineTo(-0.035, -0.02);
+      forma.closePath();
+      const lamina = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, {
+        depth: 0.014, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1,
+      }), azul);
+      lamina.position.set(0, 1.265, -0.89);
+      lamina.rotation.set(Math.PI + 0.12, 0, 0);
+      lamina.scale.y = -1;
+      for (const [x, y] of [[0, -0.07], [-0.025, -0.13], [0.025, -0.13], [0, -0.19], [-0.03, -0.215], [0.03, -0.215]]) {
+        const bolinha = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 4), mat(0xffd23d));
+        bolinha.scale.z = 0.4;
+        bolinha.position.set(x, y, 0.024);
+        lamina.add(bolinha);
+      }
+      pecas.push(no, lamina);
+      return { torso: pecas };
+    },
+  },
+  {
+    id: 'camera', vaga: 'pescoco', emoji: '📷', name: 'Câmera fotográfica', preco: 210, vista: [-0.5, 0.2, -1],
+    montar() {
+      // Unicórnio turista: a câmera pendurada na alça, de lente para a frente.
+      const pescoco = noPescoco();
+      pescoco.add(anel(0.278, 0.02, 0x8f552a, -0.04));
+      const g = new THREE.Group();
+      g.position.set(0, 1.08, -0.95);
+      g.rotation.x = 0.12;
+      const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.09), mat(0x3d3a52));
+      const faixa = new THREE.Mesh(new THREE.BoxGeometry(0.224, 0.05, 0.094), mat(0xff8fc6));
+      faixa.position.y = -0.02;
+      const topo = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.035, 0.06), mat(0x3d3a52));
+      topo.position.set(-0.03, 0.085, 0);
+      const botao = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.02, 8), mat(0xff4f5e));
+      botao.position.set(0.07, 0.08, 0);
+      const flash = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.022, 0.01), mat(0xffffff, { emissive: 0x777777 }));
+      flash.position.set(0.075, 0.04, -0.048);
+      const geoLente = new THREE.CylinderGeometry(0.048, 0.055, 0.07, 18);
+      geoLente.rotateX(Math.PI / 2);
+      const lente = new THREE.Mesh(geoLente, mat(0x2a2438));
+      lente.position.z = -0.075;
+      const geoVidro = new THREE.CylinderGeometry(0.036, 0.036, 0.01, 18);
+      geoVidro.rotateX(Math.PI / 2);
+      const vidro = new THREE.Mesh(geoVidro, mat(0x4fb3ff, { emissive: 0x10306a }));
+      vidro.position.z = -0.111;
+      const reflexo = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 4), mat(0xffffff, { emissive: 0xaaaaaa }));
+      reflexo.position.set(-0.013, 0.013, -0.117);
+      g.add(corpo, faixa, topo, botao, flash, lente, vidro, reflexo);
+      const pecas = [pescoco, g];
+      for (const lado of [-1, 1]) {
+        pecas.push(fitaEntre(new THREE.Vector3(lado * 0.17, 1.33, -0.74), new THREE.Vector3(lado * 0.115, 1.13, -0.95), 0.035, 0x8f552a));
+      }
+      return { torso: pecas };
+    },
+  },
+  {
+    id: 'golaDePalhaco', vaga: 'pescoco', emoji: '🎪', name: 'Gola de palhaço', preco: 160, vista: [-0.4, 0.35, -1],
+    montar() {
+      // O rufo: uma roda de gomos franzidos, alternando branco e rosa, e dois
+      // pompons na frente. Combina com o nariz de palhaço.
+      const pescoco = noPescoco();
+      // Gomos finos e largos, encostados uns nos outros: separados, liam
+      // como colar de contas.
+      const n = 34;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const gomo = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 6), mat(i % 2 ? 0xff8fc6 : 0xffffff));
+        gomo.scale.set(0.42, 1.05, 1.6);
+        gomo.position.set(Math.sin(a) * 0.335, -0.07, Math.cos(a) * 0.335);
+        gomo.rotation.y = a;
+        pescoco.add(gomo);
+      }
+      const pecas = [pescoco];
+      [[0x4fb3ff, 1.27], [0xffd23d, 1.17]].forEach(([cor, y]) => {
+        const pompom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.04, 1), mat(cor));
+        pompom.position.set(0, y, -0.89 - (1.27 - y) * 0.2);
+        pecas.push(pompom);
+      });
+      return { torso: pecas };
+    },
+  },
+  {
+    id: 'colarDaChave', vaga: 'pescoco', emoji: '🔑', name: 'Colar da chave mágica', preco: 230, vista: [-0.35, 0.15, -1],
+    montar() {
+      // A chave mágica das fases, pequenininha, num cordão de ouro — com a
+      // pedra rosa que brilha, como a da pista. (O halo da pista, aqui,
+      // virava um disco branco cobrindo o peito.)
+      const pescoco = noPescoco();
+      pescoco.add(anel(0.275, 0.012, 0xffc53d, -0.03));
+      const ouro = mat(0xffc53d, { emissive: 0x4a3000 });
+      const g = new THREE.Group();
+      g.position.set(0, 1.1, -0.91);
+      g.rotation.set(0.12, 0, 0.18);
+      const argola = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.006, 5, 10), ouro);
+      argola.rotation.y = Math.PI / 2;
+      argola.position.y = 0.12;
+      const cabeca = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.016, 8, 18), ouro);
+      cabeca.position.y = 0.065;
+      const pedra = new THREE.Mesh(new THREE.OctahedronGeometry(0.03, 0), mat(0xff4f9a, { emissive: 0x6a1040 }));
+      pedra.position.y = 0.065;
+      const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.15, 6), ouro);
+      haste.position.y = -0.05;
+      g.add(argola, cabeca, pedra, haste);
+      for (const y of [-0.08, -0.115]) {
+        const dente = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, 0.016), ouro);
+        dente.position.set(0.025, y, 0);
+        g.add(dente);
+      }
+      g.scale.setScalar(1.35);
+      return { torso: [pescoco, g] };
+    },
+  },
+  {
+    id: 'colarHavaiano', vaga: 'pescoco', emoji: '🌺', name: 'Colar havaiano', preco: 140, vista: [-0.35, 0.4, -1],
+    montar() {
+      // Uma roda de flores bem cheia, caindo mais na frente que atrás.
+      const pescoco = noPescoco();
+      const cores = [0xff5fa2, 0xffd23d, 0xffffff, 0xc39bff, 0xff8a5c];
+      const n = 18;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const flor = florzinha(cores[i % cores.length], 0xffd166, 1.5);
+        flor.position.set(Math.sin(a) * 0.3, -0.06 - Math.max(0, -Math.cos(a)) * 0.07, Math.cos(a) * 0.3);
+        flor.rotation.y = a;
+        pescoco.add(flor);
+        const folha = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), mat(0x3f9f4a));
+        folha.scale.set(0.5, 0.35, 1.3);
+        const b = a + Math.PI / n;
+        folha.position.set(Math.sin(b) * 0.29, -0.075 - Math.max(0, -Math.cos(b)) * 0.07, Math.cos(b) * 0.29);
+        folha.rotation.y = b + Math.PI / 2;
+        pescoco.add(folha);
+      }
+      return { torso: pescoco };
     },
   },
 
@@ -2223,6 +2389,7 @@ export function vestirEnfeites(unicornio, vestindo = {}) {
   // O chifre de verdade volta a aparecer; quem trocar de chifre esconde
   // de novo logo abaixo. O mesmo com as mechas do rabo.
   if (horn) horn.visible = true;
+  if (head) head.userData.animarChifre = null;
   if (tail) {
     for (const mecha of tail.userData.locks || []) mecha.visible = true;
     tail.userData.animarRabo = null;
@@ -2255,8 +2422,11 @@ export function vestirEnfeites(unicornio, vestindo = {}) {
       lugar.position.copy(horn.position);
       lugar.rotation.copy(horn.rotation);
       const { height: length, radius } = horn.geometry.parameters;
-      lugar.add(montado.chifre({ length, radius }));
+      const chifre = montado.chifre({ length, radius });
+      lugar.add(chifre);
       colocar(lugar, head);
+      // O chifre de fogo tremula (ver animate, em unicorn.js).
+      head.userData.animarChifre = chifre.userData.animar || null;
       horn.visible = false;
     }
     // Rabo: a cauda inteira trocada — as mechas de verdade somem e a nova

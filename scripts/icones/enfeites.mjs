@@ -517,4 +517,26 @@ export const ENFEITES = {
     desenho: (c) => [[28, 74], [100, 74]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="23" ry="17" fill="${c.g(['#ffc2da', '#ff6fa6'], y - 17, y + 17)}" ${st()}/>`).join('')
       + [[22, 40, 11], [54, 34, 8], [104, 38, 11], [82, 104, 7]].map(([x, y, r]) => `<polygon points="${estrela(x, y, r, r * 0.45)}" fill="${c.g('ouro', y - r, y + r)}" ${st(3)}/>`).join(''),
   },
+  // --- Pescoço (leva 6) -----------------------------------------------------
+  necktie: {
+    emoji: '👔',
+    // No jogo é a gravata: azul de bolinhas amarelas, com o colarinho branco.
+    desenho: (c) => `<path d="M56 40 H72 L94 100 L64 124 L34 100 Z" fill="${c.g(['#6fb2ff', '#1f5fd1'], 40, 124)}" ${st()}/>`
+      + [[64, 58], [56, 76], [72, 76], [64, 94], [50, 100], [78, 100], [64, 112]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#ffd23d"/>`).join('')
+      + `<path d="M48 22 H80 L74 44 H54 Z" fill="${c.g(['#6fb2ff', '#1f5fd1'], 22, 44)}" ${st()}/>`
+      + `<path d="M22 10 L56 22 L50 46 Z M106 10 L72 22 L78 46 Z" fill="${c.g('branco', 10, 46)}" ${st()}/>`
+      + brilho(58, 70, 3, 10, 15, 0.45),
+  },
+  camera: {
+    emoji: '📷',
+    // A câmera de turista: corpo escuro com faixa rosa e a lente azul.
+    desenho: (c) => `<rect x="36" y="22" width="30" height="16" rx="4" fill="${c.g('escuro', 22, 38)}" ${st()}/>`
+      + `<rect x="88" y="24" width="16" height="12" rx="4" fill="${c.g('vermelho', 24, 36)}" ${st(4)}/>`
+      + `<rect x="10" y="34" width="108" height="78" rx="16" fill="${c.g('escuro', 34, 112)}" ${st()}/>`
+      + `<rect x="10" y="66" width="108" height="20" fill="${c.g('rosa', 66, 86)}" stroke="${O}" stroke-width="3.5"/>`
+      + `<circle cx="64" cy="74" r="28" fill="${c.g(['#5d5677', '#2a2438'], 46, 102)}" ${st()}/>`
+      + `<circle cx="64" cy="74" r="16" fill="${c.g('azul', 58, 90)}" ${st(4)}/>`
+      + `<rect x="94" y="44" width="14" height="10" rx="3" fill="#fff" ${st(3)}/>`
+      + brilho(58, 68, 5, 3.5, -30, 0.9) + brilho(28, 46, 3, 8, 20, 0.35),
+  },
 };
