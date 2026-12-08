@@ -374,4 +374,107 @@ export const ENFEITES = {
         + brilho(54, 36, 4, 12, 20, 0.6);
     },
   },
+  // --- Chapéus (leva 4) -----------------------------------------------------
+  womans_hat: {
+    emoji: '👒',
+    // O chapéu de palha: aba larga, fita rosa e uma flor do lado.
+    desenho: (c) => `<ellipse cx="64" cy="84" rx="58" ry="20" fill="${c.g(['#fff0b8', '#e0a845'], 64, 104)}" ${st()}/>`
+      + `<path d="M30 84 Q28 40 64 36 Q100 40 98 84 Q64 92 30 84 Z" fill="${c.g(['#fff3c4', '#e8b456'], 36, 90)}" ${st()}/>`
+      + `<path d="M30 70 Q64 80 98 70 L98 82 Q64 92 30 82 Z" fill="${c.g('rosa', 70, 90)}" ${st(4)}/>`
+      + `<path d="M18 92 Q64 104 110 92" fill="none" stroke="${O}" stroke-width="3" opacity=".35" stroke-linecap="round"/>`
+      + [0, 72, 144, 216, 288].map((a) => `<circle cx="94" cy="68" r="7" fill="#fff" ${st(3)} transform="rotate(${a} 94 76)"/>`).join('')
+      + `<circle cx="94" cy="76" r="6" fill="#ffd166" ${st(3)}/>`
+      + brilho(48, 52, 5, 11, 20, 0.55),
+  },
+  billed_cap: {
+    emoji: '🧢',
+    // O boné de aba virada, azul, com o botão no alto e uma estrelinha.
+    desenho: (c) => `<path d="M66 84 Q104 74 122 88 Q122 102 100 102 Q80 100 66 94 Z" fill="${c.g(['#8fd2ff', '#1f7fd1'], 76, 102)}" ${st()}/>`
+      + `<path d="M14 90 Q12 34 62 28 Q110 30 110 86 Q64 96 14 90 Z" fill="${c.g('azul', 28, 94)}" ${st()}/>`
+      + `<path d="M62 30 Q58 60 62 92 M36 36 Q30 60 34 90" fill="none" stroke="${O}" stroke-width="3.5" opacity=".35" stroke-linecap="round"/>`
+      + `<circle cx="62" cy="26" r="7" fill="${c.g('vermelho', 19, 33)}" ${st(4)}/>`
+      + `<polygon points="${estrela(86, 62, 13, 6)}" fill="${c.g('ouro', 49, 75)}" ${st(3.5)}/>`
+      + brilho(34, 52, 5, 12, 25, 0.55),
+  },
+  cowboy_hat_face: {
+    emoji: '🤠',
+    // No jogo é o chapéu de caubói, sozinho: marrom, aba curvada e uma
+    // estrela de xerife na faixa.
+    desenho: (c) => `<path d="M6 70 Q14 92 36 92 H92 Q114 92 122 70 Q118 104 64 106 Q10 104 6 70 Z" fill="${c.g(['#e3b27f', '#7a4420'], 70, 106)}" ${st()}/>`
+      + `<path d="M30 88 Q26 42 42 28 Q54 38 64 30 Q74 38 86 28 Q102 42 98 88 Q64 96 30 88 Z" fill="${c.g('marrom', 26, 94)}" ${st()}/>`
+      + `<path d="M30 74 Q64 82 98 74 L98 86 Q64 94 30 86 Z" fill="${c.g(['#7a4a2a', '#3d2314'], 74, 94)}" ${st(4)}/>`
+      + `<polygon points="${estrela(64, 82, 11, 5)}" fill="${c.g('ouro', 71, 93)}" ${st(3)}/>`
+      + brilho(46, 50, 5, 12, 15, 0.45),
+  },
+  graduation_cap: {
+    emoji: '🎓',
+    // O capelo: a placa em losango, a touca embaixo e a borla dourada.
+    desenho: (c) => `<path d="M30 54 V80 Q64 98 98 80 V54 Q64 70 30 54 Z" fill="${c.g('escuro', 54, 96)}" ${st()}/>`
+      + `<polygon points="64,16 122,42 64,68 6,42" fill="${c.g(["#8a82ad", "#2a2438"], 16, 68)}" ${st()}/>`
+      + traco('M64 42 Q96 44 106 52 L106 88', c.g('ouro', 40, 90), 5)
+      + `<path d="M98 86 H114 L118 112 H94 Z" fill="${c.g('ouro', 86, 112)}" ${st(4)}/>`
+      + `<circle cx="64" cy="42" r="6" fill="${c.g('ouro', 36, 48)}" ${st(3)}/>`
+      + brilho(42, 38, 4, 10, -60, 0.45),
+  },
+  yarn: {
+    emoji: '🧶',
+    // No jogo é o gorro de lã: roxo, barra rosa canelada e pompom.
+    desenho: (c) => `<path d="M18 86 Q16 36 64 30 Q112 36 110 86 Z" fill="${c.g('roxo', 30, 88)}" ${st()}/>`
+      + `<path d="M24 60 Q64 50 104 60" fill="none" stroke="#ff8fc6" stroke-width="9" stroke-linecap="round"/>`
+      + `<rect x="12" y="78" width="104" height="30" rx="14" fill="${c.g('rosa', 78, 108)}" ${st()}/>`
+      + `<path d="M30 84 V102 M46 84 V102 M62 84 V102 M78 84 V102 M94 84 V102" stroke="${O}" stroke-width="3" opacity=".35" stroke-linecap="round"/>`
+      + `<circle cx="64" cy="24" r="16" fill="${c.g('branco', 8, 40)}" ${st()}/>`
+      + brilho(40, 50, 5, 11, 25, 0.5) + brilho(58, 18, 4, 3, -30, 0.9),
+  },
+  mushroom: {
+    emoji: '🍄',
+    // O chapéu de cogumelo: vermelho de bolinhas brancas sobre o pé creme.
+    desenho: (c) => `<rect x="44" y="66" width="40" height="46" rx="14" fill="${c.g('creme', 66, 112)}" ${st()}/>`
+      + `<path d="M8 74 Q10 20 64 18 Q118 20 120 74 Q64 88 8 74 Z" fill="${c.g('vermelho', 18, 84)}" ${st()}/>`
+      + [[38, 44, 10], [70, 32, 8], [96, 54, 10], [60, 62, 7], [24, 64, 6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" ${st(3.5)}/>`).join('')
+      + brilho(34, 34, 4, 9, 30, 0.5),
+  },
+  // --- Óculos (leva 4) ------------------------------------------------------
+  goggles: {
+    emoji: '🥽',
+    // Os óculos de natação: conchas azuis de borda rosa e a tira atrás.
+    desenho: (c) => traco('M6 64 Q64 44 122 64', c.g(['#ff8fc6', '#d9306a'], 44, 70), 12)
+      + [36, 92].map((x) => `<circle cx="${x}" cy="66" r="27" fill="${c.g('rosa', 39, 93)}" ${st()}/>`
+        + `<circle cx="${x}" cy="66" r="17" fill="${c.g('azul', 49, 83)}" ${st(4)}/>`
+        + brilho(x - 6, 59, 5, 3.5, -30, 0.9)).join('')
+      + traco('M58 62 Q64 58 70 62', '#ff4f88', 5),
+  },
+  eyeglasses: {
+    emoji: '👓',
+    // Os óculos de leitura: aros de ouro retangulares e vidro clarinho.
+    desenho: (c) => traco('M14 58 L4 46 M114 58 L124 46', c.g('ouro', 40, 60), 5)
+      + [[10, 'M12 52'], [70, 'M72 52']].map(([x]) => `<rect x="${x}" y="50" width="48" height="34" rx="12" fill="${c.g(['#f4fbff', '#bfe3ff'], 50, 84)}" stroke="${O}" stroke-width="${6 + 12}"/>`
+        + `<rect x="${x}" y="50" width="48" height="34" rx="12" fill="${c.g(['#f4fbff', '#bfe3ff'], 50, 84)}" stroke="${c.g('ouro', 44, 90)}" stroke-width="8"/>`
+        + brilho(x + 14, 60, 4, 8, 30, 0.8)).join('')
+      + traco('M58 60 Q64 54 70 60', c.g('ouro', 50, 64), 5),
+  },
+  star_struck: {
+    emoji: '🤩',
+    // No jogo são os óculos de estrela: duas estrelas amarelas e a ponte rosa.
+    desenho: (c) => traco('M50 62 Q64 54 78 62', '#ff5fa2', 6)
+      + [34, 94].map((x) => `<polygon points="${estrela(x, 66, 32, 15)}" fill="${c.g('ouro', 34, 98)}" ${st()}/>`
+        + brilho(x - 6, 56, 4, 7, 30, 0.75)).join(''),
+  },
+  robot: {
+    emoji: '🤖',
+    // No jogo é o visor futurista: uma faixa de vidro ciano, frisos de
+    // prata e uma luzinha rosa em cada ponta.
+    desenho: (c) => `<path d="M14 48 Q64 34 114 48 L114 82 Q64 96 14 82 Z" fill="${c.g('ciano', 40, 92)}" ${st()}/>`
+      + traco('M16 50 Q64 37 112 50', c.g('cinza', 38, 54), 5) + traco('M16 80 Q64 93 112 80', c.g('cinza', 78, 94), 5)
+      + `<path d="M40 54 L60 52 L46 78 L28 80 Z" fill="#fff" opacity=".55"/>`
+      + [12, 116].map((x) => `<circle cx="${x}" cy="65" r="11" fill="${c.g(['#ffc2f0', '#ff3fbf'], 54, 76)}" ${st(4)}/>`).join(''),
+  },
+  face_with_monocle: {
+    emoji: '🧐',
+    // No jogo é o monóculo: aro de ouro, vidro clarinho e a correntinha.
+    desenho: (c) => traco('M64 92 Q70 108 88 112 Q106 114 112 100', c.g('ouro', 90, 116), 4, { extra: 'stroke-dasharray="1 9"' })
+      + `<circle cx="56" cy="54" r="38" fill="${c.g(['#f4fbff', '#bfe3ff'], 16, 92)}" stroke="${O}" stroke-width="22"/>`
+      + `<circle cx="56" cy="54" r="38" fill="none" stroke="${c.g('ouro', 16, 92)}" stroke-width="10"/>`
+      + `<path d="M36 44 Q42 30 56 28" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>`,
+  },
 };

@@ -1269,8 +1269,8 @@ patas, da cauda e do chifre.
 
 | Vaga | Enfeites (preço em 💗) |
 | --- | --- |
-| cabeça | 🎀 Laço 60 · 🪶 Pena no cabelo 70 · 🌸 Coroa de flores 100 · 🎉 Chapéu de festa 140 · 🎧 Fones de ouvido 160 · 🎩 Cartola 250 · 👑 Coroa 400 · 🎅 Gorro de Papai Noel 200 · 🦌 Chifres de rena 250 · 🧙 Chapéu de bruxa 220 |
-| rosto | 🍒 Brincos de cereja 90 · 🕶️ Óculos escuros 120 · 😍 Óculos de coração 180 · 🎭 Máscara de fantasia 160 |
+| cabeça | 🎀 Laço 60 · 🪶 Pena no cabelo 70 · 🌸 Coroa de flores 100 · 🧢 Boné 120 · 🧶 Gorro de lã 130 · 🎉 Chapéu de festa 140 · 👒 Chapéu de palha 150 · 🎧 Fones de ouvido 160 · 🍄 Chapéu de cogumelo 170 · 🎓 Capelo de formatura 180 · 🤠 Chapéu de caubói 200 · 🎩 Cartola 250 · 👑 Coroa 400 · 🎅 Gorro de Papai Noel 200 · 🦌 Chifres de rena 250 · 🧙 Chapéu de bruxa 220 |
+| rosto | 🍒 Brincos de cereja 90 · 👓 Óculos de leitura 110 · 🕶️ Óculos escuros 120 · 🥽 Óculos de natação 130 · 🧐 Monóculo 150 · 😍 Óculos de coração 180 · 🤩 Óculos de estrela 190 · 🤖 Óculos futurista 260 · 🎭 Máscara de fantasia 160 |
 | pescoço | 🦋 Gravatinha 80 · 📿 Colar de pérolas 150 · 🧣 Cachecol 150 · 🔮 Colar de cristal 170 · 🏅 Medalha 200 · 🎄 Guirlanda 180 · 🎃 Colar de abóboras 190 |
 | asas | 🦇 Asas de morcego 180 · 🦋 Asas de borboleta 220 · 🍭 Asas de doce 230 · ☁️ Asas de nuvem 240 · 🧊 Asas de gelo 260 · 🌈 Asas de arco-íris 280 · ⭐ Asas de estrela 290 · 🛡️ Asas de ferro 300 · 🔥 Asas de fogo 320 · 🐉 Asas de dragão 340 · 🫧 Asas invisíveis 350 |
 | patas | 🌼 Tornozeleira de flores 90 · 🐚 Pulseiras de concha 100 · 🧦 Polainas 120 · 🔔 Sininhos 150 · 👢 Galochas 140 · 🩰 Sapatilhas de balé 150 · 👟 Tênis 160 · 🛼 Patins 220 · 🕷️ Aranhinhas 140 |

@@ -134,7 +134,7 @@ const OLHO = (lado) => new THREE.Vector3(lado * 0.22, 0.06, -0.2);
 // Óculos: uma lente na frente de cada olho (os olhos ficam dos lados da
 // cabeça, então cada lente olha para o seu lado), a ponte por cima do
 // focinho e as hastes indo para trás até a orelha.
-function oculos({ lente, aro, formato = 'redondo' }) {
+function oculos({ lente, aro, formato = 'redondo', opacidade = 1 }) {
   const g = new THREE.Group();
   const materialAro = mat(aro);
   const pontas = [];
@@ -158,6 +158,42 @@ function oculos({ lente, aro, formato = 'redondo' }) {
       });
       geo.translate(0, 0.005, -0.01);
       vidro = new THREE.Mesh(geo, mat(lente));
+    } else if (formato === 'estrela') {
+      // Estrela gordinha de pontas redondas (o bevel arredonda), com um
+      // brilho próprio: é a lente que se vê de longe.
+      const s = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI / 2 + (i / 10) * Math.PI * 2;
+        const r = i % 2 ? 0.058 : 0.125;
+        i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      const geo = new THREE.ExtrudeGeometry(s, {
+        depth: 0.02, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.014, bevelSegments: 2,
+      });
+      geo.translate(0, 0, -0.01);
+      vidro = new THREE.Mesh(geo, mat(lente, { emissive: new THREE.Color(lente).multiplyScalar(0.3) }));
+    } else if (formato === 'leitura') {
+      // Meia-lua de vovó: retângulo de cantos redondos, mais largo que
+      // alto, aro fino de ouro e o vidro quase sem cor.
+      const retangulo = (l, a, r) => {
+        const s = new THREE.Shape();
+        s.moveTo(-l + r, -a);
+        s.lineTo(l - r, -a); s.quadraticCurveTo(l, -a, l, -a + r);
+        s.lineTo(l, a - r); s.quadraticCurveTo(l, a, l - r, a);
+        s.lineTo(-l + r, a); s.quadraticCurveTo(-l, a, -l, a - r);
+        s.lineTo(-l, -a + r); s.quadraticCurveTo(-l, -a, -l + r, -a);
+        return s;
+      };
+      const moldura = retangulo(0.11, 0.072, 0.04);
+      moldura.holes.push(retangulo(0.094, 0.056, 0.032));
+      const geo = new THREE.ExtrudeGeometry(moldura, {
+        depth: 0.014, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 1,
+      });
+      geo.translate(0, -0.01, -0.007);
+      vidro = new THREE.Mesh(geo, materialAro);
+      const vidrinho = new THREE.ShapeGeometry(retangulo(0.09, 0.052, 0.03));
+      vidrinho.translate(0, -0.01, 0);
+      vidro.add(new THREE.Mesh(vidrinho, mat(lente, { transparent: true, opacity: opacidade, side: THREE.DoubleSide })));
     } else {
       const geo = new THREE.CylinderGeometry(0.095, 0.095, 0.022, 14);
       geo.rotateX(Math.PI / 2);    // o disco fica de frente para +z
@@ -185,6 +221,123 @@ function oculos({ lente, aro, formato = 'redondo' }) {
     pontas[1],
   ]), 10, 0.016, 5);
   g.add(new THREE.Mesh(ponte, materialAro));
+  return g;
+}
+
+// Onde fica a lente de cada olho e para onde ela olha: o mesmo cálculo de
+// `oculos`, para as peças de um olho só (monóculo, óculos de natação).
+function naFrenteDoOlho(lado) {
+  const olho = OLHO(lado);
+  return {
+    centro: olho.clone().add(new THREE.Vector3(lado * 0.035, 0.005, -0.075)),
+    fora: olho.clone().normalize().add(new THREE.Vector3(0, 0, -0.9)).normalize(),
+  };
+}
+
+// Óculos de natação: duas conchas fundas de vidro azul com borda de
+// borracha, uma pontezinha e a tira larga que dá a volta pela nuca (o
+// crânio é uma esfera de raio 0,33 — ver createUnicorn).
+function oculosDeNatacao(borracha, vidro) {
+  const g = new THREE.Group();
+  const materialBorracha = mat(borracha);
+  const pontas = [];
+  for (const lado of [-1, 1]) {
+    const { centro, fora } = naFrenteDoOlho(lado);
+    const concha = new THREE.Group();
+    const geo = new THREE.CylinderGeometry(0.075, 0.092, 0.06, 16);
+    geo.rotateX(Math.PI / 2);
+    const lente = new THREE.Mesh(geo, mat(vidro, { emissive: new THREE.Color(vidro).multiplyScalar(0.25), transparent: true, opacity: 0.85 }));
+    lente.position.z = 0.015;
+    const borda = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.024, 6, 18), materialBorracha);
+    const reflexo = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), mat(0xffffff, { emissive: 0x888888 }));
+    reflexo.scale.z = 0.4;
+    reflexo.position.set(-0.03, 0.03, 0.048);
+    concha.add(lente, borda, reflexo);
+    concha.position.copy(centro);
+    concha.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fora);
+    g.add(concha);
+    pontas.push(new THREE.Vector3(lado * 0.17, 0.08, -0.33));
+  }
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    pontas[0], new THREE.Vector3(0, 0.11, -0.37), pontas[1],
+  ]), 10, 0.018, 5), materialBorracha));
+  // A tira: um arco deitado que sai de trás de uma concha, passa pela nuca
+  // e volta pela outra. Achatada em y, para ler como elástico e não cano.
+  const inicio = Math.atan2(-0.17, 0.3);
+  const tira = new THREE.Mesh(new THREE.TorusGeometry(0.345, 0.024, 5, 30, Math.PI - 2 * inicio), materialBorracha);
+  tira.rotation.x = Math.PI / 2;
+  tira.rotation.z = inicio;
+  tira.scale.z = 1.7;     // depois do giro, o z do toro é a altura da tira
+  tira.position.y = 0.08;
+  g.add(tira);
+  return g;
+}
+
+// Visor futurista: uma faixa de vidro curva só, de um olho ao outro, com
+// os frisos prateados em cima e embaixo e uma luzinha em cada ponta.
+// É um pedaço de cilindro aberto em volta da cabeça, esticado para a
+// frente (o focinho é comprido) e erguido para passar por cima dele.
+function visor(vidro, friso, luz) {
+  const g = new THREE.Group();
+  g.position.y = 0.09;
+  g.scale.z = 1.25;
+  const raio = 0.34, abre = 1.2;
+  const arco = (r, altura, material) => new THREE.Mesh(
+    new THREE.CylinderGeometry(r, r, altura, 24, 1, true, Math.PI - abre, abre * 2), material);
+  g.add(arco(raio, 0.12, mat(vidro, {
+    emissive: new THREE.Color(vidro).multiplyScalar(0.45), transparent: true, opacity: 0.82, side: THREE.DoubleSide,
+  })));
+  const prata = mat(friso, { side: THREE.DoubleSide });
+  for (const y of [-0.065, 0.065]) {
+    const f = arco(raio + 0.008, 0.018, prata);
+    f.position.y = y;
+    g.add(f);
+  }
+  // O brilho que corre pelo vidro: uma listrinha clara inclinada.
+  const risco = arco(raio + 0.004, 0.022, mat(0xffffff, { emissive: 0xaaaaaa, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+  risco.geometry = new THREE.CylinderGeometry(raio + 0.004, raio + 0.004, 0.022, 8, 1, true, Math.PI - 0.75, 0.35);
+  risco.position.y = 0.03;
+  g.add(risco);
+  for (const lado of [-1, 1]) {
+    const a = Math.PI + lado * abre;
+    const ponta = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), mat(luz, { emissive: new THREE.Color(luz).multiplyScalar(0.7) }));
+    ponta.position.set(Math.sin(a) * (raio + 0.01), 0, Math.cos(a) * (raio + 0.01));
+    g.add(ponta);
+  }
+  return g;
+}
+
+// Monóculo: uma lente só, no olho esquerdo (o lado do retrato de perfil),
+// com aro de ouro grosso e a correntinha caindo até a bochecha.
+function monoculo() {
+  const g = new THREE.Group();
+  const ouro = mat(0xffc53d, { emissive: 0x3a2500 });
+  const { centro, fora } = naFrenteDoOlho(-1);
+  const lente = new THREE.Group();
+  const geo = new THREE.CylinderGeometry(0.1, 0.1, 0.012, 18);
+  geo.rotateX(Math.PI / 2);
+  lente.add(new THREE.Mesh(geo, mat(0xd8f0ff, { transparent: true, opacity: 0.45 })));
+  lente.add(new THREE.Mesh(new THREE.TorusGeometry(0.102, 0.02, 8, 22), ouro));
+  const reflexo = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.008, 4, 10, 1.2), mat(0xffffff, { emissive: 0x999999 }));
+  reflexo.rotation.z = 1.9;
+  reflexo.position.z = 0.01;
+  lente.add(reflexo);
+  lente.position.copy(centro);
+  lente.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fora);
+  g.add(lente);
+  // A correntinha: de baixo do aro, descendo pela bochecha até o queixo.
+  const curva = new THREE.CatmullRomCurve3([
+    centro.clone().add(new THREE.Vector3(-0.03, -0.095, 0.01)),
+    new THREE.Vector3(-0.33, -0.12, -0.2),
+    new THREE.Vector3(-0.32, -0.22, -0.06),
+    new THREE.Vector3(-0.26, -0.2, 0.08),
+  ]);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 16, 0.009, 5), ouro));
+  for (let i = 1; i < 8; i++) {
+    const elo = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), ouro);
+    elo.position.copy(curva.getPoint(i / 8));
+    g.add(elo);
+  }
   return g;
 }
 
@@ -715,6 +868,16 @@ function caudaDePavao() {
     for (const p of penas) p.rotation.z = p.userData.a * abre;
     leque.rotation.y = Math.sin(tempo * 1.1) * 0.08;
   };
+  return g;
+}
+
+// Onde e como assentam os chapéus da leva 4: do lado esquerdo da cabeça e
+// um pouco tombados, com o chifre livre — as mesmas medidas da cartola e do
+// chapéu de bruxa.
+function chapeuDeLado() {
+  const g = new THREE.Group();
+  g.position.set(-0.15, 0.34, 0.07);
+  g.rotation.set(0.1, 0, 0.5);
   return g;
 }
 
@@ -1398,6 +1561,173 @@ export const ENFEITES = [
         return g;
       },
     }),
+  },
+
+  // --- Leva 4: chapéus -----------------------------------------------------
+  // Todos assentados de lado, como a cartola (posição e giro de CHAPEU_DE_LADO):
+  // o chifre fica livre, e o enfeite da frente do chapéu (flor, estrela,
+  // borla) vai em +z, a nuca, que é o lado que a câmera da corrida vê.
+  {
+    id: 'chapeuDePalha', vaga: 'cabeca', emoji: '👒', name: 'Chapéu de palha', preco: 150,
+    montar() {
+      const g = chapeuDeLado();
+      const palha = mat(0xf2cf7a);
+      const aba = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 22), palha);
+      const beira = anel(0.265, 0.014, 0xd9a94a);
+      const copa = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), palha);
+      copa.scale.y = 0.95;
+      const fita = new THREE.Mesh(new THREE.CylinderGeometry(0.127, 0.127, 0.045, 16), mat(0xff8fc6));
+      fita.position.y = 0.03;
+      const flor = florzinha(0xffffff, 0xffd166, 1.1);
+      flor.position.set(0.05, 0.035, 0.125);
+      // As duas pontas da fita caindo atrás, por cima da aba.
+      for (const lado of [-1, 1]) {
+        const ponta = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.008, 0.13), mat(0xff8fc6));
+        ponta.position.set(lado * 0.03, 0.02, 0.19);
+        ponta.rotation.set(-0.25, lado * 0.25, 0);
+        g.add(ponta);
+      }
+      g.add(aba, beira, copa, fita, flor);
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'bone', vaga: 'cabeca', emoji: '🧢', name: 'Boné', preco: 120,
+    montar() {
+      // De aba virada para trás, que é o jeito de criança — e a aba fica à
+      // vista da câmera da corrida.
+      const g = chapeuDeLado();
+      const azul = mat(0x4fb3ff);
+      const copa = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), azul);
+      const aba = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.016, 18, 1, false, -Math.PI / 2, Math.PI), mat(0x2f8fe0));
+      aba.position.y = 0.006;
+      aba.scale.z = 1.15;
+      const botao = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), mat(0xff5d6c));
+      botao.position.y = 0.135;
+      const estrela = estrelaGorda(0.045, 0xffd166);
+      estrela.position.set(0, 0.07, -0.12);
+      estrela.rotation.set(-0.5, Math.PI, 0);
+      g.add(copa, aba, botao, estrela);
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'chapeuDeCauboi', vaga: 'cabeca', emoji: '🤠', name: 'Chapéu de caubói', preco: 200,
+    montar() {
+      const g = chapeuDeLado();
+      const couro = mat(0xb5713a);
+      // A aba sobe nos lados: um perfil girado (Lathe) e achatado na frente
+      // e atrás, que é o que faz ler "caubói" e não "cartola baixa".
+      const perfil = [
+        new THREE.Vector2(0.09, 0), new THREE.Vector2(0.17, 0.004), new THREE.Vector2(0.23, 0.025),
+        new THREE.Vector2(0.27, 0.07), new THREE.Vector2(0.275, 0.085),
+      ];
+      const aba = new THREE.Mesh(new THREE.LatheGeometry(perfil, 22), mat(0xb5713a, { side: THREE.DoubleSide }));
+      aba.scale.z = 0.78;
+      const copa = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.12, 0.16, 14), couro);
+      copa.position.y = 0.08;
+      // O vinco no alto da copa.
+      const vinco = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.16), mat(0x8f552a));
+      vinco.position.y = 0.155;
+      const faixa = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.12, 0.035, 14), mat(0x5a3418));
+      faixa.position.y = 0.035;
+      const estrela = estrelaGorda(0.04, 0xffd166);
+      estrela.position.set(0, 0.04, 0.12);
+      g.add(aba, copa, vinco, faixa, estrela);
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'capelo', vaga: 'cabeca', emoji: '🎓', name: 'Capelo de formatura', preco: 180,
+    montar() {
+      const g = chapeuDeLado();
+      const preto = mat(0x2a2438);
+      const touca = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.09, 16), preto);
+      touca.position.y = 0.035;
+      const placa = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.022, 0.32), preto);
+      placa.position.y = 0.09;
+      placa.rotation.y = Math.PI / 4;
+      const ouro = mat(0xffc53d, { emissive: 0x3a2500 });
+      const botao = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), ouro);
+      botao.position.y = 0.105;
+      // O cordão vai do botão até a quina de trás e a borla cai dali.
+      const cordao = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.22, 5), ouro);
+      cordao.position.set(0, 0.105, 0.11);
+      cordao.rotation.x = Math.PI / 2;
+      const borla = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 8), ouro);
+      borla.position.set(0, 0.05, 0.225);
+      g.add(touca, placa, botao, cordao, borla);
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'gorroDeLa', vaga: 'cabeca', emoji: '🧶', name: 'Gorro de lã', preco: 130,
+    montar() {
+      const g = chapeuDeLado();
+      const copa = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x8c5fe6));
+      copa.scale.y = 1.2;
+      const listra = anel(0.122, 0.018, 0xff8fc6, 0.09);
+      const barra = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.065, 18), mat(0xff8fc6));
+      barra.position.y = 0.025;
+      // O canelado da barra: uns gomos em volta.
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const gomo = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.06, 0.012), mat(0xe8679f));
+        gomo.position.set(Math.sin(a) * 0.152, 0.025, Math.cos(a) * 0.152);
+        g.add(gomo);
+      }
+      const pompom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 1), mat(0xfff0f8));
+      pompom.position.y = 0.19;
+      g.add(copa, listra, barra, pompom);
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'chapeuDeCogumelo', vaga: 'cabeca', emoji: '🍄', name: 'Chapéu de cogumelo', preco: 170,
+    montar() {
+      const g = chapeuDeLado();
+      const raio = 0.2;
+      const copa = new THREE.Mesh(new THREE.SphereGeometry(raio, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xe5304a));
+      copa.scale.y = 0.7;
+      copa.position.y = 0.01;
+      const lamelas = new THREE.Mesh(new THREE.CylinderGeometry(raio * 0.98, 0.1, 0.03, 18), mat(0xfff3d6));
+      lamelas.position.y = 0.0;
+      g.add(copa, lamelas);
+      // As bolinhas brancas, achatadas sobre o chapéu.
+      const pintas = [[0, 0.25], [1.1, 0.7], [2.3, 0.55], [3.4, 0.75], [4.4, 0.5], [5.5, 0.7], [0.6, 1.15], [3, 1.2]];
+      for (const [giro, alt] of pintas) {
+        const normal = new THREE.Vector3(Math.sin(giro) * Math.sin(alt), Math.cos(alt), Math.cos(giro) * Math.sin(alt));
+        const pinta = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), mat(0xffffff));
+        pinta.scale.set(1, 0.35, 1);
+        pinta.position.set(normal.x * raio, normal.y * raio * 0.7 + 0.01, normal.z * raio);
+        pinta.lookAt(pinta.position.clone().add(normal));
+        pinta.rotateX(Math.PI / 2);
+        g.add(pinta);
+      }
+      return { cabeca: g };
+    },
+  },
+
+  // --- Leva 4: óculos ------------------------------------------------------
+  {
+    id: 'oculosDeNatacao', vaga: 'rosto', emoji: '🥽', name: 'Óculos de natação', preco: 130,
+    montar: () => ({ cabeca: oculosDeNatacao(0xff5fa2, 0x4fc9ff) }),
+  },
+  {
+    id: 'oculosDeLeitura', vaga: 'rosto', emoji: '👓', name: 'Óculos de leitura', preco: 110,
+    montar: () => ({ cabeca: oculos({ lente: 0xdff3ff, aro: 0xd9a020, formato: 'leitura', opacidade: 0.4 }) }),
+  },
+  {
+    id: 'oculosDeEstrela', vaga: 'rosto', emoji: '🤩', name: 'Óculos de estrela', preco: 190,
+    montar: () => ({ cabeca: oculos({ lente: 0xffd23d, aro: 0xff5fa2, formato: 'estrela' }) }),
+  },
+  {
+    id: 'visorFuturista', vaga: 'rosto', emoji: '🤖', name: 'Óculos futurista', preco: 260, vista: [-0.5, 0.25, -1],
+    montar: () => ({ cabeca: visor(0x3fe0ff, 0xdfe6f5, 0xff5fd2) }),
+  },
+  {
+    id: 'monoculo', vaga: 'rosto', emoji: '🧐', name: 'Monóculo', preco: 150, vista: [-1, 0.2, -0.6],
+    montar: () => ({ cabeca: monoculo() }),
   },
 
   // --- Natal ---------------------------------------------------------------
