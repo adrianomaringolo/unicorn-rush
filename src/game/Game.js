@@ -1602,6 +1602,7 @@ export class Game {
     // A tela dos enfeites troca o selo para corações; aqui ele volta a ser
     // de chaves, que é a moeda de todo o resto.
     this.ui.setWallet(this.wallet);
+    this.ui.setCoracoes(this.coracoes);
     this.reset();
 
     const retratos = this.retratosDosUnicornios();

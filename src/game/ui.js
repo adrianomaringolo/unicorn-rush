@@ -33,6 +33,7 @@ export function createUI() {
   const backButton = $('#overlay-back');
   const grownButton = $('#overlay-grown');
   const wallet = $('#wallet');
+  const walletCoracoes = $('#wallet-coracoes');
   const testBadge = $('#test-badge');
   const hud = $('#hud');
   const stage = $('#stage');
@@ -168,6 +169,12 @@ export function createUI() {
     setWallet: (total, sempre = false, icone = '🔑') => {
       wallet.innerHTML = withIcons(`${icone} ${total}`);
       wallet.hidden = !total && !sempre;
+    },
+    // Os corações (a moeda dos enfeites), ao lado das chaves. Só o lobby
+    // mostra (ver style.css): nas outras telas a marca não tem lugar.
+    setCoracoes: (total) => {
+      walletCoracoes.innerHTML = withIcons(`💗 ${total}`);
+      walletCoracoes.hidden = false;
     },
     // Selo do modo teste, ao lado do nome do jogo.
     setTestBadge: (on) => { testBadge.hidden = !on; },

@@ -2590,6 +2590,9 @@ html, body {
   opacity: 1;
 }
 #stage.lobby .card.home .brand-mark { display: none; }
+/* Os corações, ao lado das chaves: cor-de-rosa, e só no lobby. */
+.wallet.coracoes { display: none; background: #ffeef6; border-color: #ffc2dc; color: #d63c7c; }
+#stage.lobby .card.home .wallet.coracoes:not([hidden]) { display: inline; }
 
 .lobby {
   flex: 1;

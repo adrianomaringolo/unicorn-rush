@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { CHARACTERS } from './characters.js';
 import { asaDeFogo } from './fogo.js';
+import { animarCamaleao } from './camaleao.js';
 
 const mat = (color, opts = {}) =>
   new THREE.MeshLambertMaterial({ color, flatShading: true, ...opts });
@@ -684,6 +685,9 @@ export function makeWing(side, wing) {
     // Asa quase transparente não faz sombra de asa inteira no chão.
     if (extra.transparent && (extra.opacity ?? 1) < 0.5) obj.castShadow = false;
   });
+  // Asa camaleão (enfeite): as penas trocam de cor devagar, cada uma um
+  // pouco depois da outra, do ombro para a ponta (ver camaleao.js).
+  if (wing.camaleao) pivot.userData.animar = animarCamaleao(pivot, (o) => -(o.userData.t ?? 0) * 0.3);
   // `wing.scale` é o tamanho **do personagem** (a Lulu e o Limão têm asa
   // bem pequena; o Brasa e o Vovô, bem grande) — por cima do tamanho padrão
   // de qualquer asa, que é o `WING_SCALE`. Sem personagem nenhum pedindo

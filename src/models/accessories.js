@@ -23,6 +23,7 @@
 // um material dividido entre unicórnios acenderia em todos de uma vez.
 import * as THREE from 'three';
 import { trocarAsas, parDeAsas } from './unicorn.js';
+import { materialCamaleao, animarCamaleao } from './camaleao.js';
 import { linguaDeFogo, faiscas, chifreDeFogo } from './fogo.js';
 
 const mat = (color, opts = {}) =>
@@ -541,8 +542,9 @@ function sininho(tamanho = 1) {
 // Um cone com listras em espiral, de `cores` em sequência. A cor é por
 // triângulo (geometria não indexada), então a listra sai nítida, sem
 // degradê entre uma cor e a outra.
-function coneEspiral(altura, raio, cores, { voltas = 2.5, lados = 16, emissivo = 0 } = {}) {
-  const geo = new THREE.ConeGeometry(raio, altura, lados, 24).toNonIndexed();
+// `topo` maior que zero corta a ponta (vira um tronco de cone: a vela).
+function coneEspiral(altura, raio, cores, { voltas = 2.5, lados = 16, emissivo = 0, topo = 0 } = {}) {
+  const geo = new THREE.CylinderGeometry(topo, raio, altura, lados, 24).toNonIndexed();
   const pos = geo.attributes.position;
   const cor = new Float32Array(pos.count * 3);
   const tons = cores.map((c) => new THREE.Color(c));
@@ -682,6 +684,45 @@ function caudaDeFogo() {
   g.userData.animar = (tempo, vento = 0) => {
     for (const l of linguas) l.userData.animar(tempo, vento);
     brasas.userData.animar(tempo);
+  };
+  return g;
+}
+
+// Cauda camaleão: cinco mechas compridas abrindo em leque, que trocam de
+// cor devagar — cada mecha um pouco atrás da vizinha, então o leque é sempre
+// um pedaço de arco-íris andando (ver camaleao.js).
+function caudaCamaleao() {
+  const g = new THREE.Group();
+  const mechas = [];
+  for (let k = 0; k < 5; k++) {
+    const lado = (k - 2) / 2;
+    const curva = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(lado * 0.03, 0, 0),
+      new THREE.Vector3(lado * 0.07, -0.4, 0.05),
+      new THREE.Vector3(lado * 0.13, -0.8, 0.18),
+      new THREE.Vector3(lado * 0.19, -1.05, 0.4 - Math.abs(lado) * 0.08),
+    ]);
+    const mecha = new THREE.Group();
+    const material = materialCamaleao();
+    mecha.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 14, 0.065 - Math.abs(lado) * 0.012, 7), material));
+    const ponta = new THREE.Mesh(new THREE.ConeGeometry(0.06 - Math.abs(lado) * 0.012, 0.2, 7), material);
+    const fim = curva.getPoint(1);
+    ponta.position.copy(fim).addScaledVector(curva.getTangent(1), 0.08);
+    ponta.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curva.getTangent(1));
+    mecha.add(ponta);
+    mecha.userData.fase = k * 0.07;
+    mecha.userData.k = k;
+    g.add(mecha);
+    mechas.push(mecha);
+  }
+  const raiz = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), materialCamaleao());
+  raiz.userData.fase = 0.14;
+  g.add(raiz);
+  const cores = animarCamaleao(g, (o) => o.parent?.userData.fase ?? o.userData.fase ?? 0);
+  g.userData.animar = (tempo, vento = 0) => {
+    g.rotation.z = Math.sin(tempo * 2.4) * 0.14;
+    for (const m of mechas) m.rotation.x = Math.sin(tempo * 3 - m.userData.k * 0.6) * 0.08 - vento * 0.1;
+    cores(tempo);
   };
   return g;
 }
@@ -1220,6 +1261,191 @@ export const ENFEITES = [
     }),
   },
 
+  // --- Patas (leva 7) ------------------------------------------------------
+  {
+    id: 'pantufasDeCoelho', vaga: 'patas', emoji: '🐰', name: 'Pantufas de coelhinho', preco: 150,
+    montar: () => ({
+      perna(L) {
+        // Pantufa branca e fofa: carinha de coelho na biqueira (olhinhos,
+        // focinho rosa e as orelhas em pé) e o pompom do rabinho atrás,
+        // que é o lado que a câmera da corrida vê.
+        const { g, base, solaAlta, raio } = sapato(L, { cor: 0xffffff, sola: 0xffc4dc, cano: 1.1, solaAlta: 0.03 });
+        const topo = base + solaAlta;
+        g.add(anel(raio + 0.008, 0.028, 0xfff4fa, base + (CASCO.topo(L) - base) * 1.1 + 0.02));
+        const branco = mat(0xffffff);
+        const rosa = mat(0xffa6c9);
+        for (const lado of [-1, 1]) {
+          const orelha = new THREE.Group();
+          orelha.position.set(lado * 0.045, topo + 0.09, -0.15);
+          orelha.rotation.set(0.35, 0, -lado * 0.25);
+          const fora = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), branco);
+          fora.scale.set(0.8, 2.8, 0.5);
+          fora.position.y = 0.09;
+          const dentro = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 5), rosa);
+          dentro.scale.set(0.8, 3.1, 0.4);
+          dentro.position.set(0, 0.09, -0.014);
+          orelha.add(fora, dentro);
+          g.add(orelha);
+          const olho = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), mat(0x2a2438));
+          olho.position.set(lado * 0.04, topo + 0.075, -0.205);
+          g.add(olho);
+        }
+        const focinho = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), rosa);
+        focinho.position.set(0, topo + 0.045, -0.245);
+        g.add(focinho);
+        const pompom = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), mat(0xfff4fa));
+        pompom.position.set(0, base + 0.1, raio + 0.025);
+        g.add(pompom);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'chinelos', vaga: 'patas', emoji: '🩴', name: 'Chinelos', preco: 90,
+    montar: () => ({
+      perna(L) {
+        // Chinelo de praia: a sola azul com a palmilha amarela, a tira rosa
+        // abraçando a frente do casco e uma florzinha onde ela se prende.
+        const g = new THREE.Group();
+        const base = CASCO.base(L);
+        const sola = new THREE.Mesh(new THREE.CylinderGeometry(CASCO.raio * 1.25, CASCO.raio * 1.25, 0.03, 14), mat(0x4fb3ff));
+        sola.scale.z = 1.45;
+        sola.position.set(0, base + 0.01, -0.04);
+        const palmilha = new THREE.Mesh(new THREE.CylinderGeometry(CASCO.raio * 1.16, CASCO.raio * 1.16, 0.012, 14), mat(0xffd23d));
+        palmilha.scale.z = 1.45;
+        palmilha.position.set(0, base + 0.03, -0.04);
+        g.add(sola, palmilha);
+        const tira = new THREE.Mesh(new THREE.TorusGeometry(CASCO.raio + 0.012, 0.018, 6, 14, Math.PI), mat(0xff5d8f));
+        tira.rotation.x = -Math.PI / 2;    // o meio arco fica na frente (-z)
+        const prende = new THREE.Group();
+        prende.position.y = base + 0.07;
+        prende.rotation.x = 0.35;          // a frente desce até a sola
+        prende.add(tira);
+        g.add(prende);
+        const flor = florzinha(0xffffff, 0xffd166, 1.9);
+        flor.position.set(0, base + 0.06, -CASCO.raio - 0.035);
+        flor.rotation.set(-0.4, Math.PI, 0);
+        g.add(flor);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'botinhasDeNuvem', vaga: 'patas', emoji: '☁️', name: 'Botinhas de nuvem', preco: 170,
+    montar: () => ({
+      perna(L) {
+        // Cada casco pisa numa nuvenzinha: uma roda de bolotas brancas em
+        // volta dele e outras menores por cima, com um brilho azulado.
+        const g = new THREE.Group();
+        const base = CASCO.base(L);
+        const nuvem = mat(0xffffff, { emissive: 0x2a3550 });
+        const bola = new THREE.SphereGeometry(1, 8, 6);
+        const pufe = (r, x, y, z) => {
+          const m = new THREE.Mesh(bola, nuvem);
+          m.scale.setScalar(r);
+          m.position.set(x, y, z);
+          g.add(m);
+        };
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          pufe(i % 2 ? 0.07 : 0.085, Math.cos(a) * 0.13, base + 0.04, Math.sin(a) * 0.13);
+        }
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2 + 0.3;
+          pufe(0.055, Math.cos(a) * 0.11, base + 0.12, Math.sin(a) * 0.11);
+        }
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'asinhasNosPes', vaga: 'patas', emoji: '🪽', name: 'Asinhas nos pés', preco: 210,
+    montar: () => ({
+      perna(L) {
+        // Uma tornozeleira dourada com uma asinha branca de cada lado,
+        // três penas abertas em leque para trás e para cima.
+        const g = new THREE.Group();
+        g.position.y = acimaDoCasco(L) + 0.02;
+        g.add(anel(0.11, 0.022, 0xffc83d));
+        const pena = new THREE.SphereGeometry(0.04, 8, 6);
+        const cores = [0xffffff, 0xf3eeff, 0xe4f3ff];
+        for (const lado of [-1, 1]) {
+          const asa = new THREE.Group();
+          asa.position.set(lado * 0.12, 0, 0.02);
+          asa.rotation.y = lado * 0.35;
+          cores.forEach((cor, i) => {
+            const p = new THREE.Mesh(pena, mat(cor, { emissive: 0x4a4462 }));
+            p.scale.set(0.35, 0.65, 2.7 - i * 0.5);
+            p.position.set(0, i * 0.03, 0.075 - i * 0.012);
+            p.rotation.x = -0.25 - i * 0.35;
+            asa.add(p);
+          });
+          g.add(asa);
+        }
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'sapatinhosDeMorango', vaga: 'patas', emoji: '🍓', name: 'Sapatinhos de morango', preco: 160,
+    montar: () => ({
+      perna(L) {
+        // Vermelhos de sementinhas amarelas, com a coroa de folhas verdes
+        // caindo da boca do sapato e o cabinho atrás.
+        const { g, base, solaAlta, altura, raio } = sapato(L, { cor: 0xff3d5a, sola: 0xc9223f, cano: 1.25 });
+        const boca = base + solaAlta + altura;
+        const semente = new THREE.SphereGeometry(0.011, 5, 4);
+        const amarelo = mat(0xffe066);
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * Math.PI * 2 + (i % 2) * 0.3;
+          const m = new THREE.Mesh(semente, amarelo);
+          m.scale.y = 1.6;
+          m.position.set(Math.cos(a) * (raio + 0.004), base + solaAlta + altura * (i % 2 ? 0.35 : 0.65), Math.sin(a) * (raio + 0.004));
+          g.add(m);
+        }
+        const verde = mat(0x4caf50);
+        const folha = new THREE.ConeGeometry(0.035, 0.09, 4);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const f = new THREE.Mesh(folha, verde);
+          f.scale.z = 0.35;
+          f.position.set(Math.cos(a) * (raio + 0.02), boca - 0.02, Math.sin(a) * (raio + 0.02));
+          // ponta para fora e para baixo
+          f.rotation.set(0, -a + Math.PI / 2, 0);
+          f.rotateX(Math.PI * 0.65);
+          g.add(f);
+        }
+        const cabo = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.07, 5), verde);
+        cabo.position.set(0, boca + 0.02, raio * 0.5);
+        cabo.rotation.x = 0.5;
+        g.add(cabo);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'tornozeleiraDeEstrelas', vaga: 'patas', emoji: '🌟', name: 'Tornozeleira de estrelinhas', preco: 130,
+    montar: () => ({
+      perna(L) {
+        // Corrente dourada fininha com estrelinhas penduradas que brilham.
+        const g = new THREE.Group();
+        g.position.y = acimaDoCasco(L) + 0.01;
+        g.add(anel(0.108, 0.012, 0xffc83d));
+        const cores = [0xffd23d, 0xffffff, 0xffd23d, 0xffb3e0, 0xffd23d];
+        cores.forEach((cor, i) => {
+          // Duas ficam nas diagonais de trás, viradas para a câmera da corrida.
+          const a = (i / cores.length) * Math.PI * 2 + Math.PI / 2 - 0.6;
+          const estrela = estrelaGorda(0.045, cor, 0x8a6a10);
+          const onde = new THREE.Vector3(Math.cos(a) * 0.13, -0.035, Math.sin(a) * 0.13);
+          estrela.position.copy(onde);
+          estrela.lookAt(onde.clone().setY(onde.y).multiplyScalar(3));
+          g.add(estrela);
+        });
+        return g;
+      },
+    }),
+  },
+
   // --- Cauda ---------------------------------------------------------------
   {
     id: 'florNaCauda', vaga: 'cauda', emoji: '🌺', name: 'Flor na cauda', preco: 90, vista: [0.35, 0.3, 1],
@@ -1283,6 +1509,11 @@ export const ENFEITES = [
   {
     id: 'caudaDeFogo', vaga: 'cauda', emoji: '🔥', name: 'Cauda de fogo', preco: 340, vista: [0.9, 0.2, 0.6],
     montar: () => ({ rabo: caudaDeFogo() }),
+  },
+  {
+    id: 'caudaCamaleao', vaga: 'cauda', emoji: '🦎', name: 'Cauda camaleão', preco: 330, vista: [0.9, 0.2, 0.6],
+    // Do conjunto camaleão, com o chifre e as asas: vai trocando de cor.
+    montar: () => ({ rabo: caudaCamaleao() }),
   },
 
   // --- Chifre --------------------------------------------------------------
@@ -1563,6 +1794,245 @@ export const ENFEITES = [
     // Do conjunto de fogo, com as asas e a cauda: as mesmas línguas de
     // fogo (fogo.js), em pé, tremulando.
     montar: () => ({ chifre: ({ length, radius }) => chifreDeFogo(length, radius) }),
+  },
+
+  // --- Chifres (leva 8) ----------------------------------------------------
+  // O chifre nasce em pé, de -length/2 (na testa) a +length/2 (a ponta).
+  {
+    id: 'chifreInvisivel', vaga: 'chifre', emoji: '🫥', name: 'Chifre invisível', preco: 350,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Quase não dá para ver: um vidro clarinho, e só as cintilâncias
+        // piscando em volta contam que tem um chifre ali.
+        const g = new THREE.Group();
+        g.add(new THREE.Mesh(new THREE.ConeGeometry(radius * 1.1, length, 12),
+          mat(0xffffff, { emissive: 0xbfe6ff, emissiveIntensity: 0.5, transparent: true, opacity: 0.16, depthWrite: false })));
+        const brilho = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+        const pontos = [[0.15, 0.4], [0.4, 2.5], [0.62, 4.4], [0.85, 1.4]].map(([h, a], i) => {
+          const p = new THREE.Mesh(new THREE.OctahedronGeometry(radius * 0.28, 0), brilho);
+          p.position.copy(naSuperficie(length, radius * 1.25, h, a));
+          p.userData.ownGlow = true;
+          p.userData.fase = i * 1.7;
+          g.add(p);
+          return p;
+        });
+        g.userData.animar = (tempo) => {
+          for (const p of pontos) {
+            const s = Math.max(0, Math.sin(tempo * 3 + p.userData.fase));
+            p.scale.set(s * 0.8, s * 1.6, s * 0.8);
+          }
+        };
+        g.userData.animar(0.5);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'chifreDeSorvete', vaga: 'chifre', emoji: '🍦', name: 'Chifre de sorvete', preco: 210,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Sorvete de máquina em espiral, morango com baunilha, saindo de
+        // uma borda de casquinha, com granulado e a cereja na ponta.
+        const g = new THREE.Group();
+        const casquinha = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.5, radius * 1.25, length * 0.12, 10), mat(0xe0a35a));
+        casquinha.position.y = -length / 2 + length * 0.06;
+        g.add(casquinha);
+        const creme = coneEspiral(length * 0.9, radius * 1.45, [0xffb3d1, 0xfff4e6], { voltas: 3.5 });
+        creme.position.y = length * 0.05;
+        g.add(creme);
+        const cores = [0xff5d8f, 0x4fb3ff, 0xffd23d, 0x5fd38a, 0xa77bff];
+        const pedaco = new THREE.BoxGeometry(radius * 0.14, radius * 0.4, radius * 0.14);
+        for (let i = 0; i < 10; i++) {
+          const m = new THREE.Mesh(pedaco, mat(cores[i % cores.length]));
+          const onde = naSuperficie(length * 0.9, radius * 1.45, 0.12 + (i / 10) * 0.7, i * 2.2);
+          m.position.copy(onde).add(new THREE.Vector3(0, length * 0.05, 0));
+          m.rotation.set(i * 0.9, i * 1.3, i * 0.7);
+          g.add(m);
+        }
+        const cereja = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.5, 10, 8), mat(0xe5304a, { emissive: 0x3a0010 }));
+        cereja.position.y = length / 2 + radius * 0.3;
+        const cabo = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.06, radius * 0.06, radius * 0.8, 4), mat(0x5fae4a));
+        cabo.position.set(radius * 0.15, length / 2 + radius * 0.95, 0);
+        cabo.rotation.z = -0.4;
+        g.add(cereja, cabo);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'chifreDeLapis', vaga: 'chifre', emoji: '✏️', name: 'Chifre de lápis', preco: 160,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Lápis amarelo de seis faces, de ponta feita: a cinta de metal na
+        // testa, a madeira apontada e o grafite.
+        const g = new THREE.Group();
+        const L = length;
+        const r = radius * 1.05;
+        const peca = (geo, cor, de, ate) => {
+          const m = new THREE.Mesh(geo, mat(cor));
+          m.position.y = -L / 2 + ((de + ate) / 2) * L;
+          g.add(m);
+          return m;
+        };
+        peca(new THREE.CylinderGeometry(r * 1.06, r * 1.06, L * 0.1, 12), 0xc9ccd6, 0, 0.1);
+        peca(new THREE.CylinderGeometry(r * 1.08, r * 1.08, L * 0.025, 12), 0x9aa0b4, 0.03, 0.055);
+        peca(new THREE.CylinderGeometry(r, r, L * 0.55, 6), 0xffc83d, 0.1, 0.65);
+        peca(new THREE.CylinderGeometry(r * 0.28, r, L * 0.25, 6), 0xf1c58f, 0.65, 0.9);
+        peca(new THREE.ConeGeometry(r * 0.28, L * 0.1, 6), 0x3a3550, 0.9, 1);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'chifreDeCenoura', vaga: 'chifre', emoji: '🥕', name: 'Chifre de cenoura', preco: 140,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Cenoura laranja com as ranhuras em volta e o tufo de folhas na
+        // base, saindo da testa.
+        const g = new THREE.Group();
+        const R = radius * 1.25;
+        g.add(new THREE.Mesh(new THREE.ConeGeometry(R, length, 9), mat(0xff8a1f)));
+        const ranhura = mat(0xe0650a);
+        for (let i = 0; i < 4; i++) {
+          const h = 0.18 + i * 0.17;
+          const anelzinho = new THREE.Mesh(new THREE.TorusGeometry(R * (1 - h), radius * 0.07, 4, 14), ranhura);
+          anelzinho.rotation.set(Math.PI / 2 + (i % 2 ? 0.12 : -0.12), 0, 0);
+          anelzinho.position.y = -length / 2 + h * length;
+          g.add(anelzinho);
+        }
+        const verde = mat(0x4caf50);
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          const folha = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.3, length * 0.4, 4), verde);
+          folha.scale.z = 0.4;
+          folha.position.set(Math.cos(a) * R * 0.9, -length / 2 + length * 0.12, Math.sin(a) * R * 0.9);
+          folha.rotation.set(Math.sin(a) * 1.0, 0, -Math.cos(a) * 1.0);
+          g.add(folha);
+        }
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'chifreDeVela', vaga: 'chifre', emoji: '🕯️', name: 'Chifre de vela de aniversário', preco: 190,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Vela de bolo listrada em espiral, com o pavio e a chaminha
+        // tremendo na ponta. A chama acende sozinha, sem luz da pista.
+        const g = new THREE.Group();
+        const alta = length * 0.72;
+        const vela = coneEspiral(alta, radius * 0.85, [0xfff4f8, 0xff7fb0], { voltas: 3, topo: radius * 0.75 });
+        vela.position.y = -length / 2 + alta / 2;
+        g.add(vela);
+        const topo = -length / 2 + alta;
+        const pavio = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.06, radius * 0.06, length * 0.06, 4), mat(0x3a3550));
+        pavio.position.y = topo + length * 0.03;
+        g.add(pavio);
+        const chama = new THREE.Group();
+        chama.position.y = topo + length * 0.05;
+        const fora = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.5, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffa21a }));
+        fora.scale.set(1, 2, 1);
+        fora.position.y = radius * 0.85;
+        const dentro = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.28, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff4b0 }));
+        dentro.scale.set(1, 1.8, 1);
+        dentro.position.set(0, radius * 0.7, radius * 0.2);
+        fora.userData.ownGlow = dentro.userData.ownGlow = true;
+        chama.add(fora, dentro);
+        g.add(chama);
+        g.userData.animar = (tempo) => {
+          chama.scale.y = 1 + Math.sin(tempo * 11) * 0.08 + Math.sin(tempo * 17) * 0.05;
+          chama.rotation.z = Math.sin(tempo * 7) * 0.12;
+        };
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'chifreDeRaio', vaga: 'chifre', emoji: '⚡', name: 'Chifre de raio', preco: 250,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Um raio amarelo em zigue-zague, aceso, com a ponta para cima.
+        const r = radius;
+        const s = new THREE.Shape();
+        const pts = [[-1.1, -0.5], [1.1, -0.5], [0.55, -0.08], [1.3, -0.08], [-0.15, 0.55], [0.15, 0.08], [-0.65, 0.08]];
+        pts.forEach(([x, y], i) => (i ? s.lineTo(x * r, y * length) : s.moveTo(x * r, y * length)));
+        const geo = new THREE.ExtrudeGeometry(s, {
+          depth: r * 0.7, bevelEnabled: true, bevelThickness: r * 0.15, bevelSize: r * 0.12, bevelSegments: 1,
+        });
+        geo.translate(0, 0, -r * 0.35);
+        const raio = new THREE.Mesh(geo, mat(0xffd23d, { emissive: 0xff9f00, emissiveIntensity: 0.6 }));
+        // Meio de lado: assim a câmera de trás e a de lado veem o zigue-zague.
+        raio.rotation.y = 0.5;
+        return raio;
+      },
+    }),
+  },
+  {
+    id: 'chifreDeCacto', vaga: 'chifre', emoji: '🌵', name: 'Chifre de cacto', preco: 170,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Cacto verde de gomos, com dois bracinhos e uma flor rosa no alto.
+        const g = new THREE.Group();
+        const verde = mat(0x7bd66f);
+        const R = radius * 0.85;
+        const alto = length * 0.85;
+        const tronco = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.1, alto, 8), verde);
+        tronco.position.y = -length / 2 + alto / 2;
+        const cume = new THREE.Mesh(new THREE.SphereGeometry(R, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), verde);
+        cume.position.y = -length / 2 + alto;
+        g.add(tronco, cume);
+        for (const [lado, h, tam] of [[1, 0.3, 1], [-1, 0.48, 0.8]]) {
+          const braco = new THREE.Group();
+          braco.position.set(lado * R * 0.9, -length / 2 + h * length, 0);
+          const sai = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.45, R * 0.45, R * 0.9, 7), verde);
+          sai.rotation.z = Math.PI / 2;
+          sai.position.x = lado * R * 0.45;
+          const sobe = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.45, R * 0.45, length * 0.2 * tam, 7), verde);
+          sobe.position.set(lado * R * 0.9, length * 0.1 * tam, 0);
+          const ponta = new THREE.Mesh(new THREE.SphereGeometry(R * 0.45, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), verde);
+          ponta.position.set(lado * R * 0.9, length * 0.2 * tam, 0);
+          braco.add(sai, sobe, ponta);
+          g.add(braco);
+        }
+        const espinho = mat(0xfff4d6);
+        const ponto = new THREE.OctahedronGeometry(radius * 0.08, 0);
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 6) * Math.PI * 2 + (i % 2) * 0.5;
+          const e = new THREE.Mesh(ponto, espinho);
+          e.position.set(Math.cos(a) * R * 1.03, -length / 2 + (0.2 + (i % 6) * 0.11) * length, Math.sin(a) * R * 1.03);
+          g.add(e);
+        }
+        const flor = florzinha(0xff6fa6, 0xffd166, radius * 13);
+        flor.rotation.x = -Math.PI / 2;
+        flor.position.y = -length / 2 + alto + R * 0.9;
+        g.add(flor);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'chifreCamaleao', vaga: 'chifre', emoji: '🦎', name: 'Chifre camaleão', preco: 300,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Seis gomos empilhados, cada um um pouco atrás do de baixo na roda
+        // das cores: o arco-íris sobe devagar pelo chifre (ver camaleao.js).
+        const g = new THREE.Group();
+        const N = 6;
+        const R = radius * 1.12;
+        for (let i = 0; i < N; i++) {
+          const h0 = i / N, h1 = (i + 1) / N;
+          const geo = i === N - 1
+            ? new THREE.ConeGeometry(R * (1 - h0), length / N, 12)
+            : new THREE.CylinderGeometry(R * (1 - h1), R * (1 - h0), length / N, 12);
+          const gomo = new THREE.Mesh(geo, materialCamaleao());
+          gomo.position.y = -length / 2 + ((h0 + h1) / 2) * length;
+          gomo.userData.fase = -i * 0.05;
+          g.add(gomo);
+        }
+        g.userData.animar = animarCamaleao(g, (o) => o.userData.fase);
+        return g;
+      },
+    }),
   },
 
   // --- Leva 4: chapéus -----------------------------------------------------
@@ -2257,6 +2727,11 @@ export const ENFEITES = [
         material: { transparent: true, opacity: 0.22, depthWrite: false }, brilho: 0.4,
       },
     }),
+  },
+  {
+    // Do conjunto camaleão: as penas vão trocando de cor (ver camaleao.js).
+    id: 'asasCamaleao', vaga: 'asas', emoji: '🦎', name: 'Asas camaleão', preco: 340, vista: [0, 0.8, 1],
+    montar: () => ({ asa: { style: 'feather', colors: [0xffffff], camaleao: true, scale: 1.1 } }),
   },
   // --- Halloween ----------------------------------------------------------
   // `halloween` junta estes numa seção própria na tela dos enfeites (as

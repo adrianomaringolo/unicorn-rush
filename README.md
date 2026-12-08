@@ -1272,10 +1272,10 @@ patas, da cauda e do chifre.
 | cabeça | 🎀 Laço 60 · 🪶 Pena no cabelo 70 · 🌸 Coroa de flores 100 · 🧢 Boné 120 · 🧶 Gorro de lã 130 · 🎉 Chapéu de festa 140 · 👒 Chapéu de palha 150 · 🎧 Fones de ouvido 160 · 🍄 Chapéu de cogumelo 170 · 🎓 Capelo de formatura 180 · 🤠 Chapéu de caubói 200 · 🎩 Cartola 250 · 👑 Coroa 400 · 🎅 Gorro de Papai Noel 200 · 🦌 Chifres de rena 250 · 🧙 Chapéu de bruxa 220 |
 | rosto | 😊 Bochechas coradas 80 · 🍒 Brincos de cereja 90 · 🤡 Nariz de palhaço 90 · 💍 Brincos de argola 100 · 👓 Óculos de leitura 110 · 🥸 Bigode 110 · 🕶️ Óculos escuros 120 · 💕 Brincos de coração 120 · 🥽 Óculos de natação 130 · 🧐 Monóculo 150 · 🫧 Bola de chiclete 150 · 😍 Óculos de coração 180 · 🤩 Óculos de estrela 190 · 🤖 Óculos futurista 260 · 🎭 Máscara de fantasia 160 |
 | pescoço | 🦋 Gravatinha 80 · 👔 Gravata 130 · 🌺 Colar havaiano 140 · 📿 Colar de pérolas 150 · 🧣 Cachecol 150 · 🎪 Gola de palhaço 160 · 🔮 Colar de cristal 170 · 🏅 Medalha 200 · 📷 Câmera fotográfica 210 · 🔑 Colar da chave mágica 230 · 🎄 Guirlanda 180 · 🎃 Colar de abóboras 190 |
-| asas | 🦇 Asas de morcego 180 · 🦋 Asas de borboleta 220 · 🍭 Asas de doce 230 · ☁️ Asas de nuvem 240 · 🧊 Asas de gelo 260 · 🌈 Asas de arco-íris 280 · ⭐ Asas de estrela 290 · 🛡️ Asas de ferro 300 · 🔥 Asas de fogo 320 · 🐉 Asas de dragão 340 · 🫧 Asas invisíveis 350 |
-| patas | 🌼 Tornozeleira de flores 90 · 🐚 Pulseiras de concha 100 · 🧦 Polainas 120 · 🔔 Sininhos 150 · 👢 Galochas 140 · 🩰 Sapatilhas de balé 150 · 👟 Tênis 160 · 🛼 Patins 220 · 🕷️ Aranhinhas 140 |
-| cauda | 🌺 Flor na cauda 90 · 💖 Coração na cauda 100 · ⭐ Estrela na cauda 110 · 🎈 Balão na cauda 120 · 🎁 Laço de presente 130 · 🦊 Cauda de raposa 240 · 🦁 Cauda de leão 250 · 🪢 Cauda trançada 260 · 🦚 Cauda de pavão 320 · 🔥 Cauda de fogo 340 · 👻 Fantasminha na cauda 170 |
-| chifre | 🌈 Chifre arco-íris 220 · 💎 Chifre de cristal 260 · ✨ Chifre de ouro 300 · 🌙 Chifre de noite estrelada 200 · 🧊 Chifre de gelo 240 · 🔥 Chifre de fogo 280 · 🍭 Chifre de bengala doce 180 · 🍬 Chifre de bala de milho 200 |
+| asas | 🦇 Asas de morcego 180 · 🦋 Asas de borboleta 220 · 🍭 Asas de doce 230 · ☁️ Asas de nuvem 240 · 🧊 Asas de gelo 260 · 🌈 Asas de arco-íris 280 · ⭐ Asas de estrela 290 · 🛡️ Asas de ferro 300 · 🔥 Asas de fogo 320 · 🐉 Asas de dragão 340 · 🦎 Asas camaleão 340 · 🫧 Asas invisíveis 350 |
+| patas | 🌼 Tornozeleira de flores 90 · 🩴 Chinelos 90 · 🐚 Pulseiras de concha 100 · 🧦 Polainas 120 · 🌟 Tornozeleira de estrelinhas 130 · 🐰 Pantufas de coelhinho 150 · 🔔 Sininhos 150 · 👢 Galochas 140 · 🩰 Sapatilhas de balé 150 · 👟 Tênis 160 · 🍓 Sapatinhos de morango 160 · ☁️ Botinhas de nuvem 170 · 🪽 Asinhas nos pés 210 · 🛼 Patins 220 · 🕷️ Aranhinhas 140 |
+| cauda | 🌺 Flor na cauda 90 · 💖 Coração na cauda 100 · ⭐ Estrela na cauda 110 · 🎈 Balão na cauda 120 · 🎁 Laço de presente 130 · 🦊 Cauda de raposa 240 · 🦁 Cauda de leão 250 · 🪢 Cauda trançada 260 · 🦚 Cauda de pavão 320 · 🔥 Cauda de fogo 340 · 🦎 Cauda camaleão 330 · 👻 Fantasminha na cauda 170 |
+| chifre | 🌈 Chifre arco-íris 220 · 💎 Chifre de cristal 260 · ✨ Chifre de ouro 300 · 🌙 Chifre de noite estrelada 200 · 🧊 Chifre de gelo 240 · 🔥 Chifre de fogo 280 · 🥕 Chifre de cenoura 140 · ✏️ Chifre de lápis 160 · 🌵 Chifre de cacto 170 · 🕯️ Chifre de vela de aniversário 190 · 🍦 Chifre de sorvete 210 · ⚡ Chifre de raio 250 · 🫥 Chifre invisível 350 · 🦎 Chifre camaleão 300 · 🍭 Chifre de bengala doce 180 · 🍬 Chifre de bala de milho 200 |
 
 - **Patas e cauda** são o que a câmera da corrida mais vê, de trás. Os das
   patas vão nas quatro pernas, logo acima do casco (presos ao joelho, então
@@ -1309,7 +1309,14 @@ patas, da cauda e do chifre.
   - **trançada**: três mechas cruzadas nas **cores da crina de quem veste**,
     com elástico e lacinho no fim;
   - **raposa**: fofa, laranja com a ponta branca, ondulando;
-  - **pavão**: o leque de penas com olhos abre em pé atrás do unicórnio.
+  - **pavão**: o leque de penas com olhos abre em pé atrás do unicórnio;
+  - **camaleão**: cinco mechas em leque que **vão trocando de cor**, devagar,
+    pelo arco-íris. É um conjunto com o **chifre camaleão** (seis gomos
+    empilhados) e as **asas camaleão** (`camaleao: true` na asa): todos usam
+    `src/models/camaleao.js`, que gira a matiz de cada peça com uma `fase`
+    um pouco diferente da vizinha — é isso que faz a cor *correr* pelo
+    chifre, pelas penas e pelas mechas, em vez de piscar tudo junto.
+    Uma volta inteira leva 12 s. As peças são `ownGlow`.
 - **Chifres** trocam o chifre do unicórnio: a peça é montada nas medidas
   do chifre de quem veste (o da Lulu é curtinho, o do Brasa comprido), no
   mesmo lugar, e o original fica escondido enquanto ela estiver vestida.
@@ -1715,6 +1722,10 @@ Quem quer jogar joga com um toque, na mesma combinação de ontem; quem quer
 trocar alguma coisa toca na figurinha daquilo. O placar e os botões de toque,
 que antes ficavam apagados atrás do cartão, somem do lobby (a classe
 `lobby` no `#stage`, ligada pelo `ui.js` só no hub).
+
+No alto, ao lado da coroa, ficam os dois saldos: as **🔑 chaves** e os
+**💗 corações** dos enfeites (`ui.setCoracoes`; o selo rosa só aparece no
+lobby, ver `.wallet.coracoes` no `style.css`).
 
 Em pé, as figurinhas ficam lado a lado embaixo; deitado, descem em coluna à
 esquerda e as bolhas vão para a direita, com o unicórnio no meio. Numa tela
