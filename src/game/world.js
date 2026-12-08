@@ -6,9 +6,10 @@
 import * as THREE from 'three';
 import { LANES, LANES_PONTE, SPAWN_DISTANCE, DESPAWN_DISTANCE, COLORS, MODES, DEFAULT_MODE, BARRIER, OVERHEAD } from './config.js';
 import { TRACKS, DEFAULT_TRACK } from './tracks.js';
-import { createHeart, createStar, createKey } from '../models/collectibles.js';
+import { createHeart, createStar, createKey, createGlow } from '../models/collectibles.js';
 import { createStickerCard, FIGURINHA } from '../models/stickers.js';
 import { createPowerup, createRainbowWave, POWERUP_LIST, ARCO_IRIS } from '../models/powerups.js';
+import { createRainbowChest } from '../models/chest.js';
 import {
   createGround, createDecoration, createObstacle, createOverhead, createBarrier, createCloud, createWaveCrest,
   createRainbow, createRainbowArch, createRainbowFloor, createMountains, createMoon, createStars, createSun, createLightningBolt,
@@ -76,13 +77,14 @@ const STICKER = { chance: 0.4, primeira: 12, ultima: 80, ALTURA: 1.2, pular: 0 }
 //     lê para mover o unicórnio) e duas trilhas de estrelas serpenteiam e
 //     se cruzam. As primeiras e as últimas linhas ficam nas três faixas de
 //     sempre, para a entrada e a saída serem suaves. É um respiro e um
-//     prêmio no meio da corrida.
+//     prêmio no meio da corrida — e em metade das pontes (`bau`) vem um
+//     baú arco-íris no meio do caminho, para pegar (ver Game.collectBau).
 //
 // Quem entra e sai avisa o Game (`onTrecho`), que mostra o nome e toca o
 // som. Na saída, duas linhas sem obstáculo, para ninguém sair do túnel de
 // cara num tronco.
 const sortearEntre = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1));
-const TRECHO = { chance: 0.5, primeira: [20, 42], linhas: 24, respiro: 2 };
+const TRECHO = { chance: 0.5, primeira: [20, 42], linhas: 24, respiro: 2, bau: 0.5 };
 // A trilha de estrelas: a faixa de cada linha, indo e voltando — nas três
 // faixas de sempre e nas cinco da ponte larga. A segunda trilha é o espelho
 // da primeira, e as duas se cruzam no meio.
@@ -804,7 +806,11 @@ export class World {
   // entrada; a última, a saída.
   spawnTrechoRow() {
     if (!this.trecho) {
-      this.trecho = { tipo: 'ponte', linha: 0 };
+      // O baú, quando vem, fica numa linha do miolo da ponte larga.
+      const bauLinha = Math.random() < TRECHO.bau
+        ? PONTE_ESTREITA + 3 + Math.floor(Math.random() * (TRECHO.linhas - 2 * PONTE_ESTREITA - 6))
+        : -1;
+      this.trecho = { tipo: 'ponte', linha: 0, bauLinha };
       this.onTrecho?.('ponte', true);
     }
     const tr = this.trecho;
@@ -831,8 +837,21 @@ export class World {
         ocupadas.add(SERPENTE[tr.linha % SERPENTE.length]);
       }
       for (const f of ocupadas) this.addEntityX(createStar(), faixas[f], 1.15);
-      if (Math.random() < 0.4) {
-        const livres = faixas.map((_, i) => i).filter((i) => !ocupadas.has(i));
+      const livres = faixas.map((_, i) => i).filter((i) => !ocupadas.has(i));
+      if (tr.linha === tr.bauLinha) {
+        // Na faixa livre mais perto do meio, apoiado no chão da ponte.
+        const faixa = livres.sort((a, b) => Math.abs(a - 2) - Math.abs(b - 2))[0];
+        const bau = createRainbowChest();
+        bau.scale.setScalar(1.05);
+        // O brilho que respira, como o dos outros prêmios (ver `glow` em
+        // `update`): o baú tem de se destacar da trilha de estrelas.
+        const brilho = createGlow(0xffd166, 1.9, 0.34);
+        brilho.position.y = 0.55;
+        bau.add(brilho);
+        bau.userData.glow = brilho;
+        bau.userData.kind = 'bau';
+        this.addEntityX(bau, faixas[faixa], 0.25);
+      } else if (Math.random() < 0.4) {
         this.addEntityX(createHeart(), faixas[livres[Math.floor(Math.random() * livres.length)]], 1.15);
       }
     }
@@ -888,8 +907,10 @@ export class World {
   placeNuvemDoMar(nuvem, z, i = Math.floor(Math.random() * 3)) {
     const lado = Math.random() < 0.5 ? -1 : 1;
     const embaixo = i % 3 === 0;
-    const x = embaixo ? (Math.random() - 0.5) * 9 : lado * (5 + Math.random() * 42);
-    const y = embaixo ? -4.5 - Math.random() * 2 : -1.6 - Math.random() * 2.2 - Math.abs(x) * 0.04;
+    // As de baixo bem fundas, e as dos lados longe da ponte larga (que vai
+    // até x = 6): grandes como são, rentes elas furavam o chão de arco-íris.
+    const x = embaixo ? (Math.random() - 0.5) * 9 : lado * (8.5 + Math.random() * 40);
+    const y = embaixo ? -8 - Math.random() * 3 : -2.4 - Math.random() * 2.2 - Math.abs(x) * 0.04;
     nuvem.position.set(x, y, z);
     nuvem.scale.setScalar(embaixo ? 2 + Math.random() * 1.5 : 1.6 + Math.random() * 2);
   }

@@ -2960,7 +2960,9 @@ ao que deixa a corrida mais viva:
   `faixas()`), com duas trilhas de estrelas espelhadas que se cruzam, e a
   câmera acompanha mais de perto o lado. Entrando, a faixa do unicórnio é
   renumerada (o meio continua o meio); saindo de uma ponta, ele escorrega
-  para a faixa de fora das três; o nome aparece na
+  para a faixa de fora das três. Em metade das pontes (`TRECHO.bau`) vem um
+  **baú arco-íris** brilhando numa faixa livre do miolo: pegar soma um baú
+  em `save.baus`, o mesmo da missão, que abre na bolha 🎯 (`collectBau`); o nome aparece na
   tela ao entrar. Quando o chão da ponte chega ao unicórnio, a **terra
   afunda** (o chão, a serra, o cenário, os bichinhos e as placas ficam no
   grupo `world.terra`) e sobe um **mar de nuvens** em volta: ele corre pela

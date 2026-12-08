@@ -382,6 +382,7 @@ export const EN = {
   'Trilha': 'Trail',
   '🌈 Ponte de arco-íris!': '🌈 Rainbow bridge!',
   'Ponte de arco-íris': 'Rainbow bridge',
+  '🌈 Um baú arco-íris! Abra na Missão 🎯': '🌈 A rainbow chest! Open it in Missions 🎯',
   'Grade': 'Grid',
   'Fase {n}': 'Level {n}',
   'Fase {n} completa! 🎉': 'Level {n} done! 🎉',

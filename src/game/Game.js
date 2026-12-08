@@ -26,7 +26,7 @@ import {
 } from './missao.js';
 import { World } from './world.js';
 import { createRainbowTrail, updateRainbowTrail, resetRainbowTrail } from '../models/rainbowTrail.js';
-import { POWERUPS, POWERUP_LIST, powerLevelMultiplier, powerLevelCost, createPowerup } from '../models/powerups.js';
+import { POWERUPS, POWERUP_LIST, powerLevelMultiplier, powerLevelCost, createPowerup, ARCO_IRIS } from '../models/powerups.js';
 import { createGlow, createKey, createHeart } from '../models/collectibles.js';
 import { createRainbowChest, colocarPremio, animarAbertura } from '../models/chest.js';
 import { createHeartsToKey, updateHeartsToKey, disposeHeartsToKey } from '../models/keyReward.js';
@@ -4030,6 +4030,8 @@ export class Game {
         this.takePower(e, i);
       } else if (e.userData.kind === 'key') {
         this.collectKey(e, i);
+      } else if (e.userData.kind === 'bau') {
+        this.collectBau(e, i);
       } else if (e.userData.kind === 'sticker') {
         // Pega-se como os outros itens: no chão ou pulando.
         this.collectSticker(e, i);
@@ -4122,6 +4124,21 @@ export class Game {
 
     // Só nas Fases a chave é meta; no Desafio ela é só a moeda.
     if (this.mode.id === 'levels' && this.keys >= this.mode.keys) this.levelComplete();
+  }
+
+  // Pegou o baú arco-íris da ponte (ver TRECHO, em world.js): ele vai para
+  // a pilha de baús guardados, o mesmo da missão, e abre na bolha 🎯.
+  collectBau(entity, index) {
+    for (const cor of ARCO_IRIS) this.world.burst(entity.position.clone().setY(1), cor);
+    this.world.group.remove(entity);
+    this.world.entities.splice(index, 1);
+    sfx.key();
+    setTimeout(() => sfx.power(), 120);
+    haptics.power();
+    this.ui.pop();
+    update((save) => { save.baus = (save.baus || 0) + 1; });
+    this.save = getSave();
+    this.ui.toast(t('🌈 Um baú arco-íris! Abra na Missão 🎯'));
   }
 
   // Pegou o cartão dourado: a figurinha vai para o álbum. Se ela fechou a
