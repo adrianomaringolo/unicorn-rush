@@ -1259,9 +1259,25 @@ e um toque sem querer na grade — que rola com o mesmo dedo — gastava tudo
 de uma vez, sem volta. Agora o toque num enfeite que dá para comprar abre a
 confirmação (`Game.confirmarEnfeite`): o enfeite já aparece **vestido** no
 unicórnio do palco enquanto a criança decide (o mesmo provador da ficha dos
-unicórnios), com o preço e quantos corações ela tem. **💗 Trocar** compra e
-já deixa vestido; **Agora não** tira e volta para a grade no mesmo lugar.
+unicórnios), com a pergunta "Tem certeza que quer gastar 💗 60 corações
+para comprar este enfeite?" e quantos corações ela tem. **💗 Sim, gastar 60**
+compra e já deixa vestido; **Agora não** tira e volta para a grade no mesmo lugar.
 Quando faltam corações, o toque chacoalha o enfeite e diz quantos faltam.
+
+**A tela não pode pesar no celular.** São mais de cem cartões com foto, e
+dois jeitos de travar foram tirados:
+
+- as miniaturas não são mais tiradas todas antes de a tela abrir (levava
+  alguns segundos no celular). A tela abre com os cartões vazios, e
+  `pedirMiniaturas` (em `portraits.js`) fotografa na ordem da grade, uns
+  ~10 ms por quadro, e põe cada foto no lugar quando chega. Cada foto é
+  um Blob com endereço curto (não um data: de 20 KB dentro do HTML) e fica
+  no Cache Storage, no cache da versão: na próxima vez a grade abre pronta,
+  e ao subir a versão o service worker apaga as velhas. Em localhost e na
+  rede local não guarda, porque lá o enfeite muda sem a versão mudar;
+- vestir ou tirar não refaz mais a tela: só troca qual cartão está aceso
+  (`Game.marcarEnfeitesVestidos`). Refazer a grade a cada toque fazia o
+  celular decodificar todas as fotos de novo.
 
 São cinquenta e quatro, em sete **vagas**: um por vaga, como vestir boneca. A
 coroa tira a cartola, mas fica junto dos óculos, do colar, das asas, das

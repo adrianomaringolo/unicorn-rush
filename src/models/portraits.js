@@ -11,6 +11,7 @@ import { modeloDaFigurinha, unicornioDaFigurinha, cenaDaFigurinha, ceuDaPista } 
 import { TRACKS } from '../game/tracks.js';
 import { createRainbowChest } from './chest.js';
 import { createAmbience, animateAmbience } from './scenery.js';
+import { VERSION } from '../game/version.js';
 
 // Um retrato por unicórnio, com a assinatura do que ele vestia na foto:
 // trocou o enfeite, só aquele retrato é tirado de novo.
@@ -75,24 +76,90 @@ export function getPortraits(personagens, tamanho = 220, enfeitesDe = null) {
 
 // A miniatura de cada enfeite, para a grade da loja: a peça sozinha, de
 // três quartos, enquadrada pelo tamanho dela.
-let miniaturas = null;
-export function getAccessoryPortraits(tamanho = 160) {
-  if (miniaturas) return miniaturas;
-  const renderer = new THREE.WebGLRenderer({
-    antialias: true, alpha: true, preserveDrawingBuffer: true,
+//
+// São mais de cem, e fotografar todas antes de abrir a tela levava alguns
+// segundos no celular. Então:
+//   - a tela abre na hora, com os cartões vazios, e as fotos chegam aos
+//     poucos, na ordem pedida (a da grade), algumas por quadro, sem
+//     segurar a tela por mais de ~10 ms de cada vez;
+//   - cada foto vira um Blob (`toBlob`) com um endereço curto, em vez de
+//     um data: de 20 KB dentro do HTML;
+//   - e fica guardada no Cache Storage do aparelho, no cache da versão do
+//     jogo (o mesmo nome do sw.js): na próxima vez a grade abre pronta, e
+//     ao subir a versão o service worker apaga as velhas junto com o resto.
+//     No computador de quem desenvolve (localhost e rede local) não guarda:
+//     lá o enfeite muda sem a versão mudar.
+const TAMANHO_MINIATURA = 160;
+const miniaturas = {};          // id -> endereço da foto
+let filaMiniaturas = [];
+let avisarMiniatura = null;
+let tirandoMiniaturas = false;
+let guardadasLidas = null;
+
+const CACHE_MINIATURAS = `unicornrush-v${VERSION}`;
+const guardaMiniaturas = () => typeof caches !== 'undefined'
+  && typeof location !== 'undefined'
+  && !/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+const enderecoGuardado = (id) => `./__miniaturas/${encodeURIComponent(id)}.png`;
+
+// A foto que já existe, ou null (ainda vai chegar por pedirMiniaturas).
+export function miniaturaDeEnfeite(id) {
+  return miniaturas[id] || null;
+}
+
+// Pede as fotos de `ids`, nesta ordem. `avisar(id, url)` é chamado a cada
+// uma que fica pronta; um pedido novo troca a fila e o aviso do anterior
+// (a tela que pediu antes já foi embora).
+export function pedirMiniaturas(ids, avisar) {
+  avisarMiniatura = avisar;
+  filaMiniaturas = ids.filter((id) => !miniaturas[id]);
+  for (const id of ids) if (miniaturas[id]) avisar(id, miniaturas[id]);
+  if (!tirandoMiniaturas && filaMiniaturas.length) tirarMiniaturas();
+}
+
+async function lerGuardadas() {
+  if (!guardaMiniaturas()) return;
+  try {
+    const cache = await caches.open(CACHE_MINIATURAS);
+    await Promise.all(ENFEITES.map(async ({ id }) => {
+      if (miniaturas[id]) return;
+      const resposta = await cache.match(enderecoGuardado(id));
+      if (resposta) miniaturas[id] = URL.createObjectURL(await resposta.blob());
+    }));
+  } catch { /* sem cache: fotografa */ }
+}
+
+function guardar(id, blob) {
+  if (!guardaMiniaturas()) return;
+  caches.open(CACHE_MINIATURAS)
+    .then((cache) => cache.put(enderecoGuardado(id), new Response(blob, { headers: { 'Content-Type': 'image/png' } })))
+    .catch(() => {});
+}
+
+async function tirarMiniaturas() {
+  tirandoMiniaturas = true;
+  guardadasLidas ??= lerGuardadas();
+  await guardadasLidas;
+  // As que vieram do cache já avisam agora.
+  filaMiniaturas = filaMiniaturas.filter((id) => {
+    if (!miniaturas[id]) return true;
+    avisarMiniatura?.(id, miniaturas[id]);
+    return false;
   });
-  renderer.setSize(tamanho, tamanho);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(TAMANHO_MINIATURA, TAMANHO_MINIATURA);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0xffc3e6, 1.3));
   const sol = new THREE.DirectionalLight(0xfff3d6, 1.4);
-  sol.position.set(-3, 5, -6);
   scene.add(sol);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 30);
 
-  miniaturas = {};
-  for (const enfeite of ENFEITES) {
-    const peca = montarEnfeiteSozinho(enfeite.id);
+  const fotografar = (id) => {
+    const enfeite = ENFEITES.find((e) => e.id === id);
+    if (!enfeite) return Promise.resolve();
+    const peca = montarEnfeiteSozinho(id);
     scene.add(peca);
     const caixa = new THREE.Box3().setFromObject(peca);
     const centro = caixa.getCenter(new THREE.Vector3());
@@ -100,19 +167,39 @@ export function getAccessoryPortraits(tamanho = 160) {
     // De frente e um pouco de cima, puxado para o lado esquerdo — o lado
     // em que o laço e a cartola ficam.
     const dir = new THREE.Vector3(...(enfeite.vista || [-0.55, 0.45, -1])).normalize();
-    const distancia = raio / Math.sin(THREE.MathUtils.degToRad(15)) * 1.05;
-    camera.position.copy(centro).addScaledVector(dir, distancia);
+    camera.position.copy(centro).addScaledVector(dir, raio / Math.sin(THREE.MathUtils.degToRad(15)) * 1.05);
     camera.lookAt(centro);
     // A luz vem do lado da câmera: os da cauda são fotografados de trás, e
     // com a luz fixa na frente saíam no escuro.
     sol.position.set(dir.x * 6 - 2, 5, dir.z * 6);
     renderer.render(scene, camera);
-    miniaturas[enfeite.id] = renderer.domElement.toDataURL('image/png');
     scene.remove(peca);
     descartar(peca);
+    // O toBlob copia a imagem na hora e codifica fora do quadro.
+    return new Promise((pronto) => renderer.domElement.toBlob((blob) => {
+      if (blob && !miniaturas[id]) {
+        miniaturas[id] = URL.createObjectURL(blob);
+        guardar(id, blob);
+      }
+      if (miniaturas[id]) avisarMiniatura?.(id, miniaturas[id]);
+      pronto();
+    }, 'image/png'));
+  };
+
+  const quadro = () => new Promise((r) => requestAnimationFrame(() => r()));
+  while (filaMiniaturas.length) {
+    await quadro();
+    const inicio = performance.now();
+    const pendentes = [];
+    do {
+      const id = filaMiniaturas.shift();
+      if (!miniaturas[id]) pendentes.push(fotografar(id));
+    } while (filaMiniaturas.length && performance.now() - inicio < 10);
+    await Promise.all(pendentes);
   }
   renderer.dispose();
-  return miniaturas;
+  renderer.forceContextLoss?.();
+  tirandoMiniaturas = false;
 }
 
 // As fotos das figurinhas, para o álbum. São tiradas na hora em que a

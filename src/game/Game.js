@@ -12,7 +12,7 @@ import {
   CHARACTERS, CHARACTER_LIST, DEFAULT_CHARACTER, characterPrice, CHARACTER_SLOTS, isFastOn,
 } from '../models/characters.js';
 import {
-  getPortraits, getAccessoryPortraits, getStickerPortraits, getChestPortrait, getModelPhotos, getAmbiencePhotos,
+  getPortraits, miniaturaDeEnfeite, pedirMiniaturas, getStickerPortraits, getChestPortrait, getModelPhotos, getAmbiencePhotos,
 } from '../models/portraits.js';
 import {
   FIGURINHAS, FIGURINHA, figurinhasDaPista, FIGURINHAS_PRATEADAS, colecaoDe, PREMIO, STICKERS_PER_PAGE, createStickerCard,
@@ -3312,7 +3312,9 @@ export class Game {
     this.ui.showPause(false);
     this.ui.setWallet(this.coracoes, true, '💗');
 
-    const miniaturas = getAccessoryPortraits();
+    // As fotos chegam aos poucos (ver pedirMiniaturas): até lá, o cartão
+    // fica com um quadradinho transparente do mesmo tamanho.
+    const VAZIO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
     const vestindo = this.vestindoDe(this.character.id);
     const cartao = (enfeite) => {
       const meu = this.temEnfeite(enfeite.id);
@@ -3322,7 +3324,7 @@ export class Game {
         ? enfeite.name
         : `<span class="cast-price${this.coracoes < enfeite.preco ? ' falta' : ''}">💗 ${enfeite.preco}</span>`;
       return `<button class="${classes}" data-pick="${enfeite.id}" aria-pressed="${usando}" aria-label="${enfeite.name}">`
-        + `<img class="cast-face" src="${miniaturas[enfeite.id]}" alt="" />`
+        + `<img class="cast-face" data-enfeite="${enfeite.id}" src="${miniaturaDeEnfeite(enfeite.id) || VAZIO}" alt="" />`
         + `${meu ? '' : '<span class="cast-lock">🔒</span>'}`
         + `<span class="cast-name">${rodape}</span></button>`;
     };
@@ -3353,6 +3355,33 @@ export class Game {
       back: () => this.showHome(),
     });
     this.ui.bindExtra((id, el) => this.tocarEnfeite(id, el));
+    this.pedirFotosDosEnfeites();
+  }
+
+  // Pede as fotos dos enfeites na ordem em que estão na tela, e põe cada
+  // uma no lugar quando chega (se a tela ainda for a mesma).
+  pedirFotosDosEnfeites(primeiro = null) {
+    const ids = [...document.querySelectorAll('#overlay-extra img[data-enfeite]')].map((img) => img.dataset.enfeite);
+    if (primeiro) ids.unshift(primeiro);
+    pedirMiniaturas([...new Set(ids)], (id, url) => {
+      for (const img of document.querySelectorAll(`#overlay-extra img[data-enfeite="${id}"]`)) {
+        if (img.getAttribute('src') !== url) img.src = url;
+      }
+    });
+  }
+
+  // Depois de vestir ou tirar, a grade continua a mesma: só muda qual
+  // cartão está aceso. Refazer a tela inteira a cada toque (mais de cem
+  // cartões com foto) é o que travava no celular.
+  marcarEnfeitesVestidos() {
+    const vestindo = this.vestindoDe(this.character.id);
+    for (const cartao of document.querySelectorAll('#overlay-extra [data-pick]')) {
+      const enfeite = ENFEITE[cartao.dataset.pick];
+      if (!enfeite) continue;
+      const usando = vestindo[enfeite.vaga] === enfeite.id;
+      cartao.classList.toggle('escolhido', usando);
+      cartao.setAttribute('aria-pressed', String(usando));
+    }
   }
 
   // Um toque num enfeite da grade:
@@ -3407,15 +3436,15 @@ export class Game {
       html: `
         <div class="shop">
           <span class="shop-retrato">
-            <img class="shop-face" src="${getAccessoryPortraits()[id]}" alt="" />
+            <img class="shop-face" data-enfeite="${id}" src="${miniaturaDeEnfeite(id) || ''}" alt="" />
           </span>
-          <p class="shop-story">${t('Quer trocar os corações por este enfeite?')}</p>
+          <p class="shop-story">${t('Tem certeza que quer gastar 💗 {preco} corações para comprar este enfeite?', { preco })}</p>
           <p class="shop-price">${t('Custa <b>💗 {preco}</b> · você tem <b>💗 {tenho}</b>', { preco, tenho: this.coracoes })}</p>
         </div>
       `,
       buttons: [
         {
-          label: t('💗 Trocar {preco} corações', { preco }),
+          label: t('💗 Sim, gastar {preco}', { preco }),
           hint: t('ele fica seu para sempre, para todos os unicórnios'),
           huge: true,
           onClick: () => this.comprarEnfeite(id, scroll),
@@ -3424,6 +3453,7 @@ export class Game {
       ],
       back: voltar,
     });
+    this.pedirFotosDosEnfeites(id);
   }
 
   comprarEnfeite(id, scroll) {
@@ -3461,7 +3491,10 @@ export class Game {
       this.world.burst(this.unicorn.position.clone().setY(2.2), 0xff8fc6);
       speak(enfeite.name);
     }
-    this.showEnfeites({ scroll });
+    // Na grade, só troca o cartão aceso; vindo da compra, a tela é outra e
+    // a grade volta inteira (o cartão comprado perde o cadeado e o preço).
+    if (this.screen === 'enfeites' && document.querySelector('#overlay-extra .cast-grid.enfeites')) this.marcarEnfeitesVestidos();
+    else this.showEnfeites({ scroll });
   }
 
   // Toca em um power-up na tela de evoluir: sobe de nível se der, ou avisa
