@@ -7,11 +7,11 @@
 import * as THREE from 'three';
 import { createUnicorn, animateUnicorn } from './unicorn.js';
 import { ENFEITES, vestirEnfeites, montarEnfeiteSozinho } from './accessories.js';
-import { modeloDaFigurinha, unicornioDaFigurinha, cenaDaFigurinha, ceuDaPista } from './stickers.js';
+import { modeloDaFigurinha, unicornioDaFigurinha, cenaDaFigurinha, ceuDaPista, FIGURINHAS, FIGURINHA } from './stickers.js';
 import { TRACKS } from '../game/tracks.js';
 import { createRainbowChest } from './chest.js';
 import { createAmbience, animateAmbience } from './scenery.js';
-import { VERSION } from '../game/version.js';
+import { lerFotos, guardarFoto } from './fotosGuardadas.js';
 
 // Um retrato por unicórnio, com a assinatura do que ele vestia na foto:
 // trocou o enfeite, só aquele retrato é tirado de novo.
@@ -25,6 +25,17 @@ function descartar(objeto) {
     const material = o.material;
     Array.isArray(material) ? material.forEach((m) => m.dispose()) : material.dispose();
   });
+}
+
+// Os retratos guardados no aparelho (ver fotosGuardadas.js), lidos antes da
+// primeira tela: com eles, a abertura não fotografa os 22 de novo. Cada um
+// vem com a assinatura do que vestia; se mudou, getPortraits tira outro.
+export async function carregarRetratosGuardados(personagens) {
+  const achados = await lerFotos('retrato', personagens.map((p) => p.id));
+  for (const [id, { url, extra }] of Object.entries(achados)) {
+    if (!cache[id]) cache[id] = { assinatura: extra, url };
+  }
+  retratos = Object.fromEntries(Object.entries(cache).map(([id, r]) => [id, r.url]));
 }
 
 // `enfeitesDe(id)` diz o que cada um está vestindo (ver accessories.js):
@@ -62,6 +73,7 @@ export function getPortraits(personagens, tamanho = 220, enfeitesDe = null) {
       assinatura: assinatura(personagem.id),
       url: renderer.domElement.toDataURL('image/png'),
     };
+    guardarFoto('retrato', personagem.id, cache[personagem.id].url, cache[personagem.id].assinatura);
 
     scene.remove(unicornio);
     descartar(unicornio);
@@ -74,91 +86,119 @@ export function getPortraits(personagens, tamanho = 220, enfeitesDe = null) {
   return retratos;
 }
 
+// --- Fotos que chegam aos poucos ------------------------------------------
+//
+// As telas com muitas fotos (os enfeites, o álbum) não podem fotografar
+// tudo antes de abrir: são centenas de cenas 3D, e no celular isso segurava
+// a tela por segundos. Cada tipo de foto tem uma fila (`filaDeFotos`):
+//   - a tela abre com os lugares vazios e pede as fotos (`pedir`), na
+//     ordem em que quer; o pedido mais novo passa na frente (no álbum, a
+//     seção que acabou de aparecer);
+//   - a fila tira algumas por quadro, sem segurar a tela por mais de ~10 ms
+//     de cada vez, e avisa a tela a cada uma que fica pronta;
+//   - cada foto vira um Blob (`toBlob`) com um endereço curto, em vez de um
+//     data: de dezenas de KB dentro do HTML;
+//   - e fica guardada no aparelho (ver fotosGuardadas.js).
+// `pararFotos()` esvazia todas as filas (a corrida começou: o quadro é dela).
+const filas = [];
+
+// `estudio(renderer)` monta o que for reaproveitado entre as fotos (cena,
+// luz, câmera); `fotografar(renderer, estudio, id)` desenha uma no
+// renderer. `ids()` são todas as que existem (para ler as guardadas).
+function filaDeFotos({ tipo, tamanho, ids, estudio = () => ({}), fotografar }) {
+  const fotos = {};
+  let fila = [];
+  let avisar = null;
+  let rodando = false;
+  let guardadas = null;
+  async function lerGuardadas() {
+    const achadas = await lerFotos(tipo, ids().filter((id) => !fotos[id]));
+    for (const [id, { url }] of Object.entries(achadas)) fotos[id] ??= url;
+  }
+
+  async function rodar() {
+    rodando = true;
+    guardadas ??= lerGuardadas();
+    await guardadas;
+    fila = fila.filter((id) => {
+      if (!fotos[id]) return true;
+      avisar?.(id, fotos[id]);
+      return false;
+    });
+    if (!fila.length) { rodando = false; return; }
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setSize(tamanho, tamanho);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const est = estudio(renderer);
+    const uma = (id) => {
+      try { fotografar(renderer, est, id); } catch (erro) { console.warn('foto', tipo, id, erro); return Promise.resolve(); }
+      // O toBlob copia a imagem na hora e codifica fora do quadro.
+      return new Promise((pronto) => renderer.domElement.toBlob((blob) => {
+        if (blob && !fotos[id]) {
+          fotos[id] = URL.createObjectURL(blob);
+          guardarFoto(tipo, id, blob);
+        }
+        if (fotos[id]) avisar?.(id, fotos[id]);
+        pronto();
+      }, 'image/png'));
+    };
+    const quadro = () => new Promise((r) => requestAnimationFrame(() => r()));
+    while (fila.length) {
+      await quadro();
+      const inicio = performance.now();
+      const pendentes = [];
+      do {
+        const id = fila.shift();
+        if (!fotos[id]) pendentes.push(uma(id));
+      } while (fila.length && performance.now() - inicio < 10);
+      await Promise.all(pendentes);
+    }
+    renderer.dispose();
+    renderer.forceContextLoss?.();
+    rodando = false;
+  }
+
+  const api = {
+    // A foto que já existe, ou null (ainda vai chegar).
+    foto: (id) => fotos[id] || null,
+    // Pede as fotos de `lista`, na frente das que já estavam na fila.
+    // `avisar(id, url)` é chamado a cada uma que fica pronta (e na hora,
+    // para as que já existem). `limpar` joga fora o que a tela de antes
+    // tinha pedido.
+    pedir(lista, aviso, { limpar = false } = {}) {
+      avisar = aviso;
+      const novas = [...new Set(lista)].filter((id) => !fotos[id]);
+      fila = [...novas, ...(limpar ? [] : fila.filter((id) => !novas.includes(id)))];
+      for (const id of lista) if (fotos[id]) aviso(id, fotos[id]);
+      if (!rodando && fila.length) rodar();
+    },
+    parar() { fila = []; avisar = null; },
+  };
+  filas.push(api);
+  return api;
+}
+
+export function pararFotos() {
+  for (const fila of filas) fila.parar();
+}
+
 // A miniatura de cada enfeite, para a grade da loja: a peça sozinha, de
 // três quartos, enquadrada pelo tamanho dela.
-//
-// São mais de cem, e fotografar todas antes de abrir a tela levava alguns
-// segundos no celular. Então:
-//   - a tela abre na hora, com os cartões vazios, e as fotos chegam aos
-//     poucos, na ordem pedida (a da grade), algumas por quadro, sem
-//     segurar a tela por mais de ~10 ms de cada vez;
-//   - cada foto vira um Blob (`toBlob`) com um endereço curto, em vez de
-//     um data: de 20 KB dentro do HTML;
-//   - e fica guardada no Cache Storage do aparelho, no cache da versão do
-//     jogo (o mesmo nome do sw.js): na próxima vez a grade abre pronta, e
-//     ao subir a versão o service worker apaga as velhas junto com o resto.
-//     No computador de quem desenvolve (localhost e rede local) não guarda:
-//     lá o enfeite muda sem a versão mudar.
-const TAMANHO_MINIATURA = 160;
-const miniaturas = {};          // id -> endereço da foto
-let filaMiniaturas = [];
-let avisarMiniatura = null;
-let tirandoMiniaturas = false;
-let guardadasLidas = null;
-
-const CACHE_MINIATURAS = `unicornrush-v${VERSION}`;
-const guardaMiniaturas = () => typeof caches !== 'undefined'
-  && typeof location !== 'undefined'
-  && !/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
-const enderecoGuardado = (id) => `./__miniaturas/${encodeURIComponent(id)}.png`;
-
-// A foto que já existe, ou null (ainda vai chegar por pedirMiniaturas).
-export function miniaturaDeEnfeite(id) {
-  return miniaturas[id] || null;
-}
-
-// Pede as fotos de `ids`, nesta ordem. `avisar(id, url)` é chamado a cada
-// uma que fica pronta; um pedido novo troca a fila e o aviso do anterior
-// (a tela que pediu antes já foi embora).
-export function pedirMiniaturas(ids, avisar) {
-  avisarMiniatura = avisar;
-  filaMiniaturas = ids.filter((id) => !miniaturas[id]);
-  for (const id of ids) if (miniaturas[id]) avisar(id, miniaturas[id]);
-  if (!tirandoMiniaturas && filaMiniaturas.length) tirarMiniaturas();
-}
-
-async function lerGuardadas() {
-  if (!guardaMiniaturas()) return;
-  try {
-    const cache = await caches.open(CACHE_MINIATURAS);
-    await Promise.all(ENFEITES.map(async ({ id }) => {
-      if (miniaturas[id]) return;
-      const resposta = await cache.match(enderecoGuardado(id));
-      if (resposta) miniaturas[id] = URL.createObjectURL(await resposta.blob());
-    }));
-  } catch { /* sem cache: fotografa */ }
-}
-
-function guardar(id, blob) {
-  if (!guardaMiniaturas()) return;
-  caches.open(CACHE_MINIATURAS)
-    .then((cache) => cache.put(enderecoGuardado(id), new Response(blob, { headers: { 'Content-Type': 'image/png' } })))
-    .catch(() => {});
-}
-
-async function tirarMiniaturas() {
-  tirandoMiniaturas = true;
-  guardadasLidas ??= lerGuardadas();
-  await guardadasLidas;
-  // As que vieram do cache já avisam agora.
-  filaMiniaturas = filaMiniaturas.filter((id) => {
-    if (!miniaturas[id]) return true;
-    avisarMiniatura?.(id, miniaturas[id]);
-    return false;
-  });
-
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  renderer.setSize(TAMANHO_MINIATURA, TAMANHO_MINIATURA);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xffc3e6, 1.3));
-  const sol = new THREE.DirectionalLight(0xfff3d6, 1.4);
-  scene.add(sol);
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 30);
-
-  const fotografar = (id) => {
+const fotosDeEnfeite = filaDeFotos({
+  tipo: 'enfeite',
+  tamanho: 160,
+  ids: () => ENFEITES.map((e) => e.id),
+  estudio() {
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xffc3e6, 1.3));
+    const sol = new THREE.DirectionalLight(0xfff3d6, 1.4);
+    scene.add(sol);
+    return { scene, sol, camera: new THREE.PerspectiveCamera(30, 1, 0.01, 30) };
+  },
+  fotografar(renderer, { scene, sol, camera }, id) {
     const enfeite = ENFEITES.find((e) => e.id === id);
-    if (!enfeite) return Promise.resolve();
+    if (!enfeite) return;
     const peca = montarEnfeiteSozinho(id);
     scene.add(peca);
     const caixa = new THREE.Box3().setFromObject(peca);
@@ -175,49 +215,23 @@ async function tirarMiniaturas() {
     renderer.render(scene, camera);
     scene.remove(peca);
     descartar(peca);
-    // O toBlob copia a imagem na hora e codifica fora do quadro.
-    return new Promise((pronto) => renderer.domElement.toBlob((blob) => {
-      if (blob && !miniaturas[id]) {
-        miniaturas[id] = URL.createObjectURL(blob);
-        guardar(id, blob);
-      }
-      if (miniaturas[id]) avisarMiniatura?.(id, miniaturas[id]);
-      pronto();
-    }, 'image/png'));
-  };
+  },
+});
+export const miniaturaDeEnfeite = (id) => fotosDeEnfeite.foto(id);
+export const pedirMiniaturas = (ids, avisar, opcoes) => fotosDeEnfeite.pedir(ids, avisar, opcoes);
 
-  const quadro = () => new Promise((r) => requestAnimationFrame(() => r()));
-  while (filaMiniaturas.length) {
-    await quadro();
-    const inicio = performance.now();
-    const pendentes = [];
-    do {
-      const id = filaMiniaturas.shift();
-      if (!miniaturas[id]) pendentes.push(fotografar(id));
-    } while (filaMiniaturas.length && performance.now() - inicio < 10);
-    await Promise.all(pendentes);
-  }
-  renderer.dispose();
-  renderer.forceContextLoss?.();
-  tirandoMiniaturas = false;
-}
-
-// As fotos das figurinhas, para o álbum. São tiradas na hora em que a
-// página abre (quatro de cada vez, não as 68 de uma vez só) e ficam
-// guardadas. A que ainda falta usa a mesma foto, apagada pelo CSS numa
-// sombra: a criança vê o contorno do que está procurando.
+// As fotos das figurinhas, para o álbum: a dourada é o modelo sozinho; a
+// prateada, o unicórnio posado; a arco-íris, a cena da pista. A que ainda
+// falta usa a mesma foto, apagada pelo CSS numa sombra: a criança vê o
+// contorno do que está procurando.
 //
-// O modelo não é descartado: os do cenário dividem geometria e material
-// entre si (ver createModelo, em scenery.js).
-const fotosDeFigurinha = {};
-export function getStickerPortraits(figurinhas, tamanho = 200) {
-  const faltam = figurinhas.filter((f) => !fotosDeFigurinha[f.id]);
-  if (faltam.length) {
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true, alpha: true, preserveDrawingBuffer: true,
-    });
-    renderer.setSize(tamanho, tamanho);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// O modelo da dourada não é descartado: os do cenário dividem geometria e
+// material entre si (ver createModelo, em scenery.js).
+const fotosDeFigurinha = filaDeFotos({
+  tipo: 'figurinha',
+  tamanho: 200,
+  ids: () => FIGURINHAS.map((f) => f.id),
+  estudio() {
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight(0xffffff, 0xc9b8ff, 1.5));
     const sol = new THREE.DirectionalLight(0xfff3d6, 1.4);
@@ -226,26 +240,21 @@ export function getStickerPortraits(figurinhas, tamanho = 200) {
     const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 30);
     camera.position.set(1.15, 0.75, 1.85);
     camera.lookAt(0, 0, 0);
-
-    for (const figurinha of faltam) {
-      if (figurinha.tipo === 'arcoiris') {
-        fotosDeFigurinha[figurinha.id] = fotoDaCena(renderer, figurinha);
-        continue;
-      }
-      if (figurinha.tipo === 'prateada') {
-        fotosDeFigurinha[figurinha.id] = fotoPrateada(renderer, figurinha);
-        continue;
-      }
-      const modelo = modeloDaFigurinha(figurinha, 1);
-      scene.add(modelo);
-      renderer.render(scene, camera);
-      fotosDeFigurinha[figurinha.id] = renderer.domElement.toDataURL('image/png');
-      scene.remove(modelo);
-    }
-    renderer.dispose();
-  }
-  return fotosDeFigurinha;
-}
+    return { scene, camera };
+  },
+  fotografar(renderer, { scene, camera }, id) {
+    const figurinha = FIGURINHA[id];
+    if (!figurinha) return;
+    if (figurinha.tipo === 'arcoiris') return fotoDaCena(renderer, figurinha);
+    if (figurinha.tipo === 'prateada') return fotoPrateada(renderer, figurinha);
+    const modelo = modeloDaFigurinha(figurinha, 1);
+    scene.add(modelo);
+    renderer.render(scene, camera);
+    scene.remove(modelo);
+  },
+});
+export const fotoDeFigurinha = (id) => fotosDeFigurinha.foto(id);
+export const pedirFotosDeFigurinhas = (ids, avisar, opcoes) => fotosDeFigurinha.pedir(ids, avisar, opcoes);
 
 // A prateada: o unicórnio posado, de três-quartos de frente (pelo lado
 // esquerdo, como os retratos), enquadrado pela caixa da pose.
@@ -265,9 +274,7 @@ function fotoPrateada(renderer, figurinha) {
   camera.lookAt(centro);
   sol.position.copy(camera.position).add(new THREE.Vector3(0, 5, 0));
   renderer.render(scene, camera);
-  const url = renderer.domElement.toDataURL('image/png');
   descartar(u);
-  return url;
 }
 
 // A arco-íris: a cena inteira, com o céu, a luz e a névoa da pista.
@@ -296,11 +303,9 @@ function fotoDaCena(renderer, figurinha) {
   camera.position.set(0, 2.9, 6.1);
   camera.lookAt(0, 0.45, -0.6);
   renderer.render(scene, camera);
-  const url = renderer.domElement.toDataURL('image/png');
   ceu.dispose();
   // Só o unicórnio é descartado: os modelos do cenário dividem geometria.
   cena.traverse((o) => { if (o.userData.character) descartar(o); });
-  return url;
 }
 
 // A foto do baú arco-íris, para a fileira dos 7 dias da missão. Tirada uma
@@ -414,4 +419,64 @@ export function getAmbiencePhotos(tipos, tamanho = 112) {
   }
   renderer.dispose();
   return fotosDeBicho;
+}
+
+// A tela de "hora de brincar sem o celular" (o tempo do dia acabou, ver
+// telas/tempo.js): a Uni olhando para cima, de três-quartos, e uma bola de
+// praia — em duas fotos, para a bola pular por cima dela no CSS.
+let fotosDaBrincadeira = null;
+export function getFotosDaBrincadeira(tamanho = 300) {
+  if (fotosDaBrincadeira) return fotosDaBrincadeira;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(tamanho, tamanho);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xffc3e6, 1.25));
+  const sol = new THREE.DirectionalLight(0xfff3d6, 1.4);
+  scene.add(sol);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
+  const foto = (objeto, dir, folga) => {
+    scene.add(objeto);
+    objeto.updateMatrixWorld(true);
+    const caixa = new THREE.Box3().setFromObject(objeto);
+    const centro = caixa.getCenter(new THREE.Vector3());
+    const raio = caixa.getBoundingSphere(new THREE.Sphere()).radius;
+    camera.position.copy(centro).addScaledVector(dir.normalize(), (raio / Math.sin(THREE.MathUtils.degToRad(15))) * folga);
+    camera.lookAt(centro);
+    sol.position.copy(camera.position).add(new THREE.Vector3(2, 6, 0));
+    renderer.render(scene, camera);
+    const url = renderer.domElement.toDataURL('image/png');
+    scene.remove(objeto);
+    return url;
+  };
+  const uni = unicornioDaFigurinha({ unicornio: 'uni', pose: 'bola' });
+  const urlUni = foto(uni, new THREE.Vector3(-0.85, 0.2, -0.55), 0.82);
+  descartar(uni);
+  const bola = bolaDePraia();
+  bola.rotation.set(0.5, 0.6, 0.2);
+  const urlBola = foto(bola, new THREE.Vector3(0, 0.3, 1), 0.78);
+  descartar(bola);
+  renderer.dispose();
+  fotosDaBrincadeira = { uni: urlUni, bola: urlBola };
+  return fotosDaBrincadeira;
+}
+
+// A bola de praia: seis gomos coloridos e as tampinhas brancas.
+function bolaDePraia() {
+  const g = new THREE.Group();
+  const cores = [0xff5f7e, 0xffd24a, 0x4fb3ff, 0x5fd38a, 0xff9a3c, 0xb48cff];
+  cores.forEach((cor, i) => {
+    const gomo = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 12, 16, (i / cores.length) * Math.PI * 2, (Math.PI * 2) / cores.length),
+      new THREE.MeshLambertMaterial({ color: cor, flatShading: true }),
+    );
+    g.add(gomo);
+  });
+  for (const lado of [1, -1]) {
+    const tampa = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+    tampa.position.y = lado * 0.92;
+    tampa.scale.y = 0.5;
+    g.add(tampa);
+  }
+  return g;
 }

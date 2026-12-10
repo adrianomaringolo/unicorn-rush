@@ -28,6 +28,7 @@ export const POSES = {
   coice: 'Dando um coice',
   borboleta: 'Brincando com a borboleta',
   olhando: 'Olhando para trás',
+  bola: 'Brincando de bola',
 };
 
 // Deixa a perna dobrada por baixo do corpo, como quem deita: a coxa vai
@@ -150,11 +151,20 @@ export function posar(u, pose) {
 
     case 'sentado': {
       parado();
-      // A frente fica no alto e a garupa no chão, como cachorrinho.
+      // A frente fica no alto e a garupa no chão, e as patas de trás
+      // esticadas para a frente, como bicho de pelúcia sentado. Dobradas por
+      // baixo (como cachorrinho) elas sumiam dentro da garupa e o unicórnio
+      // parecia não ter pata de trás; por isso também saem um pouco para os
+      // lados, por fora da barriga.
       u.rotation.x = 0.5;
       u.position.y = -0.2;
       u.position.z = 0.25;
-      for (const i of TRAS) dobrar(legs[i], 1.9, -2.6);
+      for (const i of TRAS) {
+        const lado = Math.sign(legs[i].position.x);
+        legs[i].position.x = lado * 0.4;
+        legs[i].rotation.z = lado * 0.3;
+        dobrar(legs[i], 1.05, -0.2);
+      }
       for (const i of FRENTE) dobrar(legs[i], -0.5, 0);
       head.rotation.x = -0.35;
       head.rotation.y = -0.3;
@@ -220,6 +230,18 @@ export function posar(u, pose) {
       for (const perna of legs) dobrar(perna, 0, 0);
       dobrar(legs[2], 0.15, -0.5);
       head.rotation.set(-0.1, -1.05, 0.25);
+      break;
+    }
+
+    case 'bola': {
+      parado();
+      for (const perna of legs) dobrar(perna, 0, 0);
+      // Olhando para cima, para a bola que vem caindo, com uma pata da
+      // frente levantada para cabecear junto (a tela do tempo esgotado).
+      u.rotation.x = 0.12;
+      head.rotation.set(0.6, 0, 0);
+      dobrar(legs[1], 1.0, -1.3);
+      dobrar(legs[3], 0.25, -0.5);
       break;
     }
 

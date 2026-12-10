@@ -4398,3 +4398,74 @@ html, body {
    ali a bandeja rola, mas sem mostrar a barra. */
 #overlay-extra:has(.figurinha-palco) { scrollbar-width: none; }
 #overlay-extra:has(.figurinha-palco)::-webkit-scrollbar { display: none; }
+
+/* Figurinha nova no álbum: a fitinha "Nova!" no canto, até ela voltar ao
+   lobby. E o número de novas no selo da bolha 📒. */
+.album-slot.nova { position: relative; }
+.album-nova {
+  position: absolute; top: -7px; right: -6px; z-index: 2;
+  padding: 2px 7px; border-radius: 999px;
+  background: #ff5fa2; color: #fff; font-weight: 700; font-size: 11px;
+  box-shadow: 0 2px 0 #c23d7a; transform: rotate(8deg);
+  animation: album-nova 1.4s ease-in-out infinite;
+}
+@keyframes album-nova { 50% { transform: rotate(8deg) scale(1.1); } }
+.bolha.album .bolha-selo {
+  min-width: 1.5em; padding: 3px 5px; border-radius: 999px;
+  background: #ff5fa2; color: #fff; font-weight: 700; font-family: inherit;
+}
+/* O botão de ler a história completa, ao lado do "🌈 A história". */
+.album-ler {
+  margin-left: 8px; padding: 3px 10px; border: 0; border-radius: 999px;
+  background: linear-gradient(90deg, #ff8fc6, #b48cff); color: #fff;
+  font: inherit; font-weight: 700; font-size: .85em; cursor: pointer;
+  box-shadow: 0 2px 0 #8a5fd6;
+}
+@media (prefers-reduced-motion: reduce) { .album-nova { animation: none; } }
+
+/* O tempo do dia acabou (telas/tempo.js): a Uni olhando para cima e a bola
+   de praia pulando por cima do focinho, com a sombra no chão encolhendo
+   quando a bola sobe. */
+.hora-de-brincar { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.hdb-palco {
+  position: relative; width: min(70vw, 260px); aspect-ratio: 1;
+  border-radius: 24px; overflow: hidden;
+  background: linear-gradient(#bfe9ff, #ffe3f4 62%, #9de8a4 62%);
+}
+.hdb-uni { position: absolute; inset: 8% 0 0 6%; width: 94%; }
+.hdb-bola {
+  position: absolute; width: 22%; left: 12%; top: 14%;
+  animation: hdb-pulo 1.1s cubic-bezier(.4, 0, .6, 1) infinite;
+}
+.hdb-sombra {
+  position: absolute; left: 14%; top: 66%; width: 18%; height: 4%;
+  border-radius: 50%; background: rgba(69, 39, 106, .18);
+  animation: hdb-sombra 1.1s cubic-bezier(.4, 0, .6, 1) infinite;
+}
+@keyframes hdb-pulo {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-58%) rotate(160deg); }
+}
+@keyframes hdb-sombra { 50% { transform: scale(.6); opacity: .5; } }
+.hdb-titulo { margin: 4px 0 0; font-size: 1.35em; font-weight: 700; color: #7a4ec7; }
+.hdb-texto { margin: 0; color: #6b4a96; }
+@media (prefers-reduced-motion: reduce) { .hdb-bola, .hdb-sombra { animation: none; } }
+
+/* O portão dos adultos: três números grandes para tocar. */
+.portao-opcoes { display: flex; justify-content: center; gap: 12px; margin: 8px 0; }
+.portao-opcao, .tempo-opcao {
+  border: 3px solid #d8c7f5; border-radius: 16px; background: #fff;
+  font: inherit; font-weight: 700; color: #6b3fc0; cursor: pointer;
+  box-shadow: 0 3px 0 #d8c7f5;
+}
+.portao-opcao { min-width: 74px; padding: 14px 10px; font-size: 1.5em; }
+
+/* O limite de um perfil: as opções de minutos, a escolhida acesa. */
+.tempo-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0; }
+.tempo-opcao { padding: 12px 6px; font-size: 1.05em; }
+.tempo-opcao.escolhido { background: linear-gradient(#ffb8d2, #ff7fb0); border-color: #ff5f9e; color: #fff; box-shadow: 0 3px 0 #c23d7a; }
+.ajuste-sub { display: block; font-size: .78em; font-weight: 500; opacity: .75; }
+
+/* Quem vem na cópia de segurança. */
+.copia-perfis { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0; }
+.copia-perfil { padding: 6px 12px; border-radius: 999px; background: #fff; border: 2px solid #e3d6fa; font-weight: 600; color: #6b3fc0; }

@@ -7,6 +7,26 @@ const seta = '<path d="M30 64 L60 36 L60 52 L96 52 L96 76 L60 76 L60 92 Z" fill=
 const branco = (d, w = 10) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 export const INTERFACE = {
+  // Guardar a cópia de segurança: o disquete azul, com a etiqueta branca e
+  // a janelinha de metal.
+  floppy_disk: {
+    emoji: '💾',
+    desenho: (c) => `<path d="M22 24 Q22 16 30 16 H90 L110 36 V100 Q110 110 100 110 H30 Q22 110 22 102 Z" fill="${c.g('azul', 16, 110)}" ${st()}/>`
+      + `<rect x="40" y="16" width="44" height="30" rx="4" fill="${c.g('cinza', 16, 46)}" ${st(5)}/>`
+      + `<rect x="68" y="22" width="9" height="18" rx="2" fill="${O}"/>`
+      + `<rect x="36" y="62" width="58" height="40" rx="6" fill="${c.g('branco', 62, 102)}" ${st(5)}/>`
+      + `<path d="M46 76 H84 M46 88 H74" stroke="#c6b8e6" stroke-width="5" stroke-linecap="round"/>`
+      + brilho(32, 30, 7, 4, -30, 0.55),
+  },
+  // Restaurar a cópia: a pasta aberta, com uma folha saindo de dentro.
+  open_file_folder: {
+    emoji: '📂',
+    desenho: (c) => `<path d="M14 34 Q14 26 22 26 H48 L56 36 H98 Q106 36 106 44 V98 Q106 106 98 106 H22 Q14 106 14 98 Z" fill="${c.g('laranja', 26, 106)}" ${st()}/>`
+      + `<rect x="34" y="22" width="52" height="52" rx="6" fill="${c.g('branco', 22, 74)}" ${st(5)} transform="rotate(-8 60 48)"/>`
+      + `<path d="M44 38 H74 M44 50 H68" stroke="#c6b8e6" stroke-width="5" stroke-linecap="round" transform="rotate(-8 60 48)"/>`
+      + `<path d="M10 58 Q8 52 16 52 H110 Q118 52 116 58 L106 100 Q104 106 98 106 H22 Q16 106 14 100 Z" fill="${c.g('ouro', 52, 106)}" ${st()}/>`
+      + brilho(34, 64, 10, 4, -10, 0.55),
+  },
   left_arrow: { emoji: '⬅️', desenho: (c) => botao(c, 'azul', seta) },
   right_arrow: { emoji: '➡️', desenho: (c) => botao(c, 'azul', `<g transform="matrix(-1 0 0 1 128 0)">${seta}</g>`) },
   up_arrow: { emoji: '⬆️', desenho: (c) => botao(c, 'azul', `<g transform="rotate(90 64 64)">${seta}</g>`) },

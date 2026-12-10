@@ -5,7 +5,7 @@
 //
 // O nome do cache carrega a versão do jogo: ao subi-la (com `npm run bump`),
 // o cache velho é apagado sozinho no aparelho de quem já jogou.
-const VERSION = 'unicornrush-v0.68.1';
+const VERSION = 'unicornrush-v0.69.0';
 
 const SHELL = [
   './',
@@ -28,6 +28,14 @@ const SHELL = [
   './vendor/vercel-analytics.js',
   './src/main.js',
   './src/game/Game.js',
+  './src/game/telas/album.js',
+  './src/game/telas/bau.js',
+  './src/game/telas/enfeites.js',
+  './src/game/telas/loja.js',
+  './src/game/telas/pintar.js',
+  './src/game/telas/tempo.js',
+  './src/game/telas/copia.js',
+  './src/game/tempo.js',
   './src/game/falas.js',
   './src/game/haptics.js',
   './src/game/audio.js',
@@ -59,6 +67,7 @@ const SHELL = [
   './src/models/collectibles.js',
   './src/models/powerups.js',
   './src/models/portraits.js',
+  './src/models/fotosGuardadas.js',
   './src/models/keyReward.js',
   './src/models/rainbowTrail.js',
   './src/models/trackPortraits.js',
@@ -139,6 +148,8 @@ const SHELL = [
   './assets/icones/sun_with_face.svg',
   './assets/icones/trophy.svg',
   './assets/icones/stopwatch.svg',
+  './assets/icones/floppy_disk.svg',
+  './assets/icones/open_file_folder.svg',
   './assets/icones/artist_palette.svg',
   './assets/icones/crayon.svg',
   './assets/icones/input_numbers.svg',

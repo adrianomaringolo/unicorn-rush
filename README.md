@@ -1268,13 +1268,9 @@ Quando faltam corações, o toque chacoalha o enfeite e diz quantos faltam.
 dois jeitos de travar foram tirados:
 
 - as miniaturas não são mais tiradas todas antes de a tela abrir (levava
-  alguns segundos no celular). A tela abre com os cartões vazios, e
-  `pedirMiniaturas` (em `portraits.js`) fotografa na ordem da grade, uns
-  ~10 ms por quadro, e põe cada foto no lugar quando chega. Cada foto é
-  um Blob com endereço curto (não um data: de 20 KB dentro do HTML) e fica
-  no Cache Storage, no cache da versão: na próxima vez a grade abre pronta,
-  e ao subir a versão o service worker apaga as velhas. Em localhost e na
-  rede local não guarda, porque lá o enfeite muda sem a versão mudar;
+  alguns segundos no celular). A tela abre com os cartões vazios e pede as
+  fotos a uma fila (ver "Fotos dos modelos", abaixo), que as entrega aos
+  poucos, na ordem da grade;
 - vestir ou tirar não refaz mais a tela: só troca qual cartão está aceso
   (`Game.marcarEnfeitesVestidos`). Refazer a grade a cada toque fazia o
   celular decodificar todas as fotos de novo.
@@ -1443,6 +1439,16 @@ abaixo).
   prateada, holográfico na arco-íris (`Game.inclinarFigurinha` e o
   `::after` de `.figurinha-grande`). Com "reduzir movimento" no aparelho,
   ela fica parada.
+- **Figurinha nova avisa.** Cada uma que chega (da corrida ou do baú) entra
+  em `figurinhasNovas` no save, e a bolha 📒 do lobby mostra **quantas**
+  num selo rosa. Ao abrir, o álbum vai direto para a seção da primeira
+  nova, e cada nova ganha a fitinha **"Nova!"**. O selo some na hora em que
+  o álbum abre; a fitinha fica até ela voltar ao lobby (`novasNoAlbum`),
+  para continuar valendo depois de abrir uma figurinha e voltar.
+- **A história completa vira livrinho.** Com os quatro capítulos arco-íris
+  de uma pista, aparece **📖 Ler** ao lado do "🌈 A história". Ele abre os
+  capítulos em sequência (`Game.lerHistoria`), na figurinha grande, cada um
+  lido em voz alta, com **➡️ Continuar**, **⬅️ Página anterior** e **✅ Fim**.
 - No **modo teste**, o álbum mostra todas as figurinhas como coladas
   (`Game.figurinhaAMostra`), para conferir fotos e textos. O sorteio da
   corrida continua olhando o que foi colado de verdade, então os cartões
@@ -1453,7 +1459,9 @@ abaixo).
   e a prateada que faltam aparecem como **sombra** (dá para ver o
   contorno); a arco-íris que falta aparece **cinza e borrada** — numa foto
   com céu, a sombra virava um quadrado. As fotos de cada seção só são
-  tiradas quando ela chega perto da tela (um `IntersectionObserver`).
+  pedidas quando ela chega perto da tela (um `IntersectionObserver`), e
+  chegam aos poucos pela fila de fotos (ver "Fotos dos modelos"): a seção
+  que acabou de aparecer passa na frente.
 
 **Onde mora cada coisa:**
 
@@ -1487,6 +1495,38 @@ O `npm run check` confere que toda pista tem as quatro douradas e os
 quatro capítulos, que todo unicórnio tem a prateada e que todo cartão sai
 com o desenho dentro. Modelo que é só um brilho (o vaga-lume) não serve,
 porque a foto vira uma mancha.
+
+## Fotos dos modelos
+
+O jogo não tem imagem pronta dos unicórnios, das pistas, dos enfeites nem
+das figurinhas: tudo é **fotografado dos próprios modelos 3D**, na hora
+(`src/models/portraits.js` e `trackPortraits.js`). São centenas de cenas,
+e no celular isso custava segundos, então:
+
+- **as telas com muitas fotos não esperam por elas.** A de enfeites e o
+  álbum abrem com os lugares vazios e pedem as fotos a uma **fila**
+  (`filaDeFotos`): ela tira algumas por quadro, sem segurar a tela mais
+  de ~10 ms de cada vez, e avisa cada uma que fica pronta. O pedido mais
+  novo passa na frente. Ao começar uma corrida, `pararFotos()` esvazia as
+  filas: o quadro é da corrida;
+- **cada foto é um Blob** com endereço curto, e não um data: de dezenas de
+  KB dentro do HTML;
+- **e fica guardada no aparelho** (`src/models/fotosGuardadas.js`), no
+  Cache Storage, no cache da versão do jogo — o mesmo do `sw.js`. Na
+  próxima visita ela é lida de lá, e ao subir a versão o service worker
+  apaga as velhas junto com o resto. Os retratos dos unicórnios e das
+  pistas, que saem na abertura, são lidos **antes da primeira tela**
+  (`main.js`, no máximo 1,2 s de espera); o retrato guarda junto o que o
+  unicórnio vestia, e se mudou, é tirado outro.
+
+Medido com a CPU 4× mais lenta (perto de um celular simples): a abertura
+caiu de ~6,5 s para ~1,5 s na segunda visita, e uma seção do álbum de
+2,6 s para 0,4 s.
+
+Em **localhost e na rede local nada é guardado**: lá o modelo muda sem a
+versão mudar, e a foto velha enganaria. Para testar o cache no computador,
+abra por um nome que não seja local (ver `--host-resolver-rules` do
+Chrome) com `--unsafely-treat-insecure-origin-as-secure`.
 
 ## Missão do dia e baú arco-íris
 
@@ -1682,6 +1722,55 @@ um recarregamento de verdade, como qualquer troca de perfil; apagar o
 **último** que existia não deixa o jogo sem ninguém — no carregamento
 seguinte, o mesmo perfil padrão que nasce sozinho num aparelho novo nasce de
 novo (ver acima).
+
+### Tempo de jogo por dia
+
+Em **"👑 Dos adultos" → "⏱️ Tempo por dia"** o adulto escolhe, para cada
+perfil, um limite diário: sem limite, 15, 30 ou 45 min, 1 h, 1 h 30 ou 2 h.
+A lista mostra quanto cada criança já jogou hoje, e dentro de cada perfil dá
+para **zerar o tempo de hoje**.
+
+- **O que conta** (`src/game/tempo.js`): todo o tempo com o jogo aberto e à
+  vista, em qualquer tela (correr, pintar, olhar o álbum). Com o jogo
+  escondido (outra aba, tela bloqueada) não conta, nem no modo teste. O
+  relógio soma de 5 em 5 s, nunca mais de 15 s de uma vez: se o aparelho
+  dormiu, o buraco não vira tempo jogado.
+- **Onde fica**: no registro de perfis, não no save (`limite` e `uso` em
+  `storage.js`, "Tempo de jogo por dia"). "Recomeçar do zero" apaga o
+  progresso, não a regra dos pais. O dia é o do relógio do aparelho; virou o
+  dia, o uso começa do zero.
+- **Faltando 2 minutos**, o jogo avisa uma vez ("⏱️ Faltam 2 minutos!") e
+  **fala** "vá terminando o que está fazendo", mesmo com a voz desligada
+  (`falarSempre`, em `speech.js`): quem ainda não lê precisa ouvir.
+- **Acabou**: a corrida para onde está e aparece a tela da **Uni brincando de
+  bola** (pose `bola`, foto em `getFotosDaBrincadeira`, a bola pulando no
+  CSS), falando que é hora de brincar sem o celular. O lobby e a coroa não
+  abrem mais; recarregar a página volta direto para ela.
+- **Sair dela** só pelo adulto: "👑 Sou adulto" pede uma conta de vezes (6 a
+  9 × 6 a 9, três respostas; errou, volta). Acertou: mais 15 ou 30 minutos
+  só hoje, ou mudar o limite. Virando o dia ou aumentando o limite, ela sai
+  sozinha.
+
+### Cópia de segurança
+
+Tudo o que o jogo lembra mora no navegador do aparelho; trocar de celular ou
+limpar os dados do site perdia tudo. Em **"👑 Dos adultos"**:
+
+- **"💾 Guardar cópia"** gera `unicornrush-copia-AAAA-MM-DD.json` com **todos
+  os perfis** (o registro, com os limites de tempo, e o save de cada um). No
+  celular abre o "compartilhar" (Drive, WhatsApp, Arquivos); no computador,
+  ou se o compartilhar recusar, baixa o arquivo.
+- **"📂 Restaurar cópia"** lê o arquivo, mostra a data e os perfis que vêm
+  nele e pergunta antes: restaurar **troca tudo** o que está no aparelho
+  (perfis que não estão na cópia são apagados) e recarrega a página. O modo
+  teste não viaja na cópia.
+
+As regras ficam em `storage.js` ("Cópia de segurança": `exportarCopia`,
+`problemaDaCopia`, `importarCopia`); as telas, em `src/game/telas/copia.js`.
+
+O aviso de **versão nova** ("✨ Chegou versão nova!", `maybeOfferUpdate`) já
+existia: quando o service worker acha uma versão nova, o jogo oferece
+atualizar.
 
 ## Partida, distância e recorde na pista
 
@@ -2888,6 +2977,16 @@ src/
     music.js          as músicas tema, uma por pista
     storage.js        o save: escolhas, nível, recordes e estatísticas
     Game.js           cena, câmera, estado do jogador, laço principal
+    telas/            telas que vivem sozinhas, tiradas do Game.js (métodos
+                      do Game, acoplados com Object.assign(Game.prototype…))
+      album.js        álbum de figurinhas, figurinha aberta, cartão na pista
+      enfeites.js     enfeitar o unicórnio, provador e compra
+      bau.js          missão do dia e baú arco-íris
+      loja.js         loja de poderes e compra com chaves
+      pintar.js       escolha do modo e grade de desenhos de pintar
+      tempo.js        limite de tempo por dia: aviso, Uni da bola, portão
+      copia.js        guardar e restaurar a cópia de segurança
+    tempo.js          o relógio do tempo de jogo (só com o jogo à vista)
     world.js          pista rolando, spawn de itens e obstáculos, partículas
     input.js          teclado, arrastar e botões de toque
     install.js        o convite de instalar o PWA (e o passo a passo no iPhone)
@@ -2901,7 +3000,9 @@ src/
   models/
     characters.js     os quatro personagens (cores, asas, marca, rastro, história)
     unicorn.js        monta o modelo 3D a partir de um personagem + galope
-    portraits.js      retratos de perfil dos personagens, tirados dos modelos
+    portraits.js      retratos de perfil dos personagens, tirados dos modelos,
+                      e a fila de fotos (enfeites, figurinhas)
+    fotosGuardadas.js as fotos tiradas, guardadas no aparelho por versão
     trackPortraits.js miniatura de cada pista, montada com o cenário dela
     powerups.js       escudo, ímã, turbo e vida extra (modelo + efeito)
     auras.js          o efeito visual de cada power-up no personagem

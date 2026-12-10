@@ -146,6 +146,8 @@ export function aplicarPremio(save, premio) {
     save.enfeites = save.enfeites || { coracoes: 0, meus: [], vestindo: {} };
     if (!save.enfeites.meus.includes(premio.id)) save.enfeites.meus = [...save.enfeites.meus, premio.id];
   } else if (premio.tipo === 'figurinha') {
+    // Nova: ganha o selo na bolha do álbum até ela abrir o álbum.
+    if (!save.figurinhas?.[premio.id]) save.figurinhasNovas = [...(save.figurinhasNovas || []), premio.id];
     save.figurinhas = { ...(save.figurinhas || {}), [premio.id]: (save.figurinhas?.[premio.id] || 0) + 1 };
   } else if (premio.tipo === 'poder') {
     save.powerLevels = { ...(save.powerLevels || {}), [premio.id]: (save.powerLevels?.[premio.id] || 0) + 1 };

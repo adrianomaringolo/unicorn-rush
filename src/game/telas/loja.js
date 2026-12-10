@@ -1,0 +1,141 @@
+// As lojas: a de poderes (subir o nível de um power-up com chaves) e a
+// compra de unicórnio e de pista com chaves.
+//
+// Estes métodos são do Game (`this` é o jogo): ficam aqui só para o
+// Game.js não ser um arquivo só de milhares de linhas. O Game.js os acopla
+// à classe com Object.assign(Game.prototype, …).
+import { MODES, COLORS } from '../config.js';
+import { POWERUPS, POWERUP_LIST, powerLevelMultiplier, powerLevelCost } from '../../models/powerups.js';
+import { sfx } from '../audio.js';
+import { getSave, update } from '../storage.js';
+import { falaEhSua } from '../falas.js';
+import { STORY_END } from '../story.js';
+import { t } from '../i18n.js';
+import { STATE, formatSegundos } from '../Game.js';
+
+export const metodosDaLoja = {
+  // Evoluir os power-ups: para onde as chaves continuam servindo depois de
+  // já ter todo mundo — todos os unicórnios, todas as pistas. Cada um tem o
+  // próprio nível, guardado em `save.powerLevels`, e não tem teto: sempre
+  // existe o próximo, custando mais um pouco (ver POWER_LEVEL_PERCENT e
+  // `powerLevelCost` em models/powerups.js).
+  //
+  // A Vida extra fica de fora: não dura (o efeito é na hora, e já é só um
+  // reforço — devolve uma vida ou vira ponto) e não tem um "mais forte" que
+  // não distorça o jogo, diferente dos outros cinco.
+  //
+  // Uma lista, como o cantinho dos adultos — aqui não se joga, se evolui —,
+  // mas fica no hub, não atrás da coroa: gastar chave é brincadeira da
+  // criança, não ajuste de adulto.
+  showPowerShop() {
+    this.state = STATE.READY;
+    this.screen = 'powers';
+    this.ui.showPause(false);
+    this.ui.setWallet(this.wallet, true);
+
+    const linhas = POWERUP_LIST.filter((power) => power.id !== 'life').map((power) => {
+      const nivel = this.save.powerLevels?.[power.id] ?? 0;
+      const custo = powerLevelCost(nivel);
+      // Segundos e linhas, não porcentagem: "dura 9s" é o que uma criança
+      // sente na corrida — "+12% de duração" pede conta que ela não faz. A
+      // Bomba não dura (o efeito é na hora): o nível soma linhas livres de
+      // obstáculo, e só aparece a partir do nível 1 (no zero não há bônus
+      // nenhum para mostrar).
+      const efeito = power.id === 'bomb'
+        ? nivel === 0 ? '' : ` · ${t('+{n} linhas limpas', { n: Math.round(power.graceRowsPerLevel * nivel) })}`
+        : ` · ${t('dura {s}s', { s: formatSegundos(power.duration * powerLevelMultiplier(nivel)) })}`;
+      return {
+        id: power.id,
+        icone: power.emoji,
+        nome: `${power.name} · ${t('nível {n}', { n: nivel })}${efeito}`,
+        valor: `🔑 ${custo}`,
+        aviso: this.wallet < custo,
+      };
+    });
+
+    const html = `<div class="ajustes">${linhas.map((l) => `
+      <button class="ajuste${l.aviso ? ' aviso' : ''}" data-pick="${l.id}">
+        <span class="ajuste-icone">${l.icone}</span>
+        <span class="ajuste-nome">${l.nome}</span>
+        <span class="ajuste-valor">${l.valor}</span>
+      </button>`).join('')}</div>`;
+
+    this.ui.showOverlay({
+      title: t('⬆️ Evoluir poderes'),
+      text: t('Cada nível deixa o power-up mais forte para sempre — e sempre existe o próximo.'),
+      html,
+      buttons: [{ label: t('⬅️ Voltar'), onClick: () => this.showHome() }],
+      back: () => this.showHome(),
+    });
+    this.ui.bindExtra((qual, el) => this.levelUpPower(qual, el));
+  },
+
+  // Toca em um power-up na tela de evoluir: sobe de nível se der, ou avisa
+  // que faltam chaves — mesma resposta do resto do jogo para um toque que
+  // não pode fazer o que pediu (a fase trancada, o item sem chave: "toque
+  // que não faz nada parece defeito").
+  levelUpPower(id, el) {
+    if (!POWERUPS[id]) return;
+    const nivel = this.save.powerLevels?.[id] ?? 0;
+    const custo = powerLevelCost(nivel);
+    if (this.wallet < custo) {
+      sfx.deny();
+      this.ui.shakeElement(el);
+      this.ui.toast(t('🔑 Faltam {n} chaves', { n: custo - this.wallet }));
+      return;
+    }
+
+    sfx.power();
+    update((save) => {
+      save.stats.keys = (save.stats.keys || 0) - custo;
+      save.powerLevels = { ...(save.powerLevels || {}), [id]: nivel + 1 };
+    });
+    this.save = getSave();
+    this.world.burst(this.unicorn.position.clone().setY(1.4), POWERUPS[id].color);
+    this.ui.toast(`${POWERUPS[id].emoji} ${t('Subiu de nível!')}`);
+    this.showPowerShop();
+  },
+
+  buyItem(kind, id) {
+    const loja = this.shopOf(kind);
+    const item = loja.obter(id);
+    const preco = loja.preco(item);
+    // Guardado *antes* da compra: é o que diz se foi esta que libertou o
+    // último amigo.
+    const faltavaAlguem = !this.storyEndUnlocked;
+    // Confere de novo na hora de debitar: a tela pode ter ficado aberta.
+    if (!item || this.isOwned(kind, id) || this.wallet < preco) {
+      sfx.deny();
+      return this.showItemSheet(kind, id);
+    }
+
+    update((save) => {
+      save.stats.keys = (save.stats.keys || 0) - preco;
+      save.shop[loja.guardados] = [...(save.shop[loja.guardados] || []), id];
+    });
+    this.ui.setWallet(this.wallet, true);
+
+    // Festa: o que foi comprado já entra em cena, atrás do portal que abre.
+    loja.aplicar(id);
+    this.world.burst(this.unicorn.position.clone().setY(1.6), COLORS.star);
+    // Esta compra fechou o elenco? Então a história ganhou o fim, e ele se
+    // conta sozinho: o livro abre na página nova assim que o portal deste
+    // fechar, e o Eco aparece quando o livro fechar.
+    const fechouOElenco = faltavaAlguem && this.storyEndUnlocked;
+
+    this.revealUnlock(kind, item, () => {
+      this.ui.toast(`${item.emoji} ${falaEhSua(item, kind)}`);
+      if (!fechouOElenco) return loja.voltar();
+      this.aposLivro = () => this.revealEco();
+      return this.showStory(this.storyBook.length - STORY_END.length);
+    });
+  },
+
+  // Faltou chave: em vez de um beco sem saída, leva direto para onde elas
+  // nascem.
+  goFindKeys() {
+    this.mode = MODES.levels;
+    update((save) => { save.choices.mode = 'levels'; });
+    this.showLevels();
+  },
+};

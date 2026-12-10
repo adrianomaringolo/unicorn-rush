@@ -1,36 +1,26 @@
 // Núcleo do jogo: cena, câmera, estado do jogador e laço principal.
 import * as THREE from 'three';
 import {
-  LANES, LANES_PONTE, LANE_CHANGE_SPEED, MODES, DEFAULT_MODE, TUTORIAL_MODE,
-  DIFFICULTIES, DIFFICULTY_LIST, DEFAULT_DIFFICULTY,
-  JUMP_VELOCITY, DOUBLE_JUMP_VELOCITY, MAX_JUMPS, FLIP_TIME, RUSH_SPEED,
-  GRAVITY, FLY_HEIGHT, START_LIVES, INVULNERABLE_TIME, HEART_POINTS,
-  HEARTS_PER_KEY, COLORS,
+  LANES, LANES_PONTE, LANE_CHANGE_SPEED, MODES, DEFAULT_MODE, TUTORIAL_MODE, DIFFICULTIES,
+  DIFFICULTY_LIST, DEFAULT_DIFFICULTY, JUMP_VELOCITY, DOUBLE_JUMP_VELOCITY, MAX_JUMPS, FLIP_TIME,
+  RUSH_SPEED, GRAVITY, FLY_HEIGHT, START_LIVES, INVULNERABLE_TIME, HEART_POINTS, HEARTS_PER_KEY,
+  COLORS,
 } from './config.js';
 import { createUnicorn, animateUnicorn, WING_SCALE } from '../models/unicorn.js';
 import {
   CHARACTERS, CHARACTER_LIST, DEFAULT_CHARACTER, characterPrice, CHARACTER_SLOTS, isFastOn,
 } from '../models/characters.js';
-import {
-  getPortraits, miniaturaDeEnfeite, pedirMiniaturas, getStickerPortraits, getChestPortrait, getModelPhotos, getAmbiencePhotos,
-} from '../models/portraits.js';
-import {
-  FIGURINHAS, FIGURINHA, figurinhasDaPista, FIGURINHAS_PRATEADAS, colecaoDe, PREMIO, STICKERS_PER_PAGE, createStickerCard,
-} from '../models/stickers.js';
-import { ENFEITES, ENFEITE, vestirEnfeites, VAGAS, montarEnfeiteSozinho } from '../models/accessories.js';
+import { getPortraits, getModelPhotos, getAmbiencePhotos, pararFotos } from '../models/portraits.js';
+import { vestirEnfeites } from '../models/accessories.js';
 import { createViewer3d } from '../models/viewer3d.js';
 import { getTrackPortraits } from '../models/trackPortraits.js';
 import { ALTO_LIVRE, ALTO_BATE, ALTO_POR_CIMA } from '../models/scenery.js';
 import { TRACKS, TRACK_LIST, DEFAULT_TRACK, trackPrice, TRACK_SLOTS } from './tracks.js';
 import { LEVEL_COUNT, levelData } from './levels.js';
-import {
-  missaoDeHoje, diasSeguidos, contarNaMissao, sortearPremio, aplicarPremio, DIAS_PARA_O_BAU,
-} from './missao.js';
 import { World } from './world.js';
 import { createRainbowTrail, updateRainbowTrail, resetRainbowTrail } from '../models/rainbowTrail.js';
-import { POWERUPS, POWERUP_LIST, powerLevelMultiplier, powerLevelCost, createPowerup, ARCO_IRIS } from '../models/powerups.js';
-import { createGlow, createKey, createHeart } from '../models/collectibles.js';
-import { createRainbowChest, colocarPremio, animarAbertura } from '../models/chest.js';
+import { POWERUPS, POWERUP_LIST, powerLevelMultiplier } from '../models/powerups.js';
+import { createGlow } from '../models/collectibles.js';
 import { createHeartsToKey, updateHeartsToKey, disposeHeartsToKey } from '../models/keyReward.js';
 import { createAuras, updateAuras, FLASH_TIME } from '../models/auras.js';
 import { createCharacterAura, updateCharacterAura } from '../models/characterAura.js';
@@ -38,28 +28,34 @@ import { createInput } from './input.js';
 import { sfx } from './audio.js';
 import { haptics } from './haptics.js';
 import {
-  getSave, update, resetSave, isTestMode, setTestMode,
-  listProfiles, activeProfile, createProfile, updateProfile, switchProfile, deleteProfile, MAX_PROFILES, resumoDoPerfil,
+  getSave, update, resetSave, isTestMode, setTestMode, listProfiles, activeProfile, createProfile,
+  updateProfile, switchProfile, deleteProfile, MAX_PROFILES, resumoDoPerfil,
 } from './storage.js';
 import * as music from './music.js';
 import {
   falaHistoria as montarFalaHistoria, falaPoder as montarFalaPoder,
-  rapidasDaPista as rapidasDaPistaHtml, rapidasDoUnicornio,
-  falaVitoria, falaEhSua, falaApresentacao, falaLigou, falaPagina,
+  rapidasDaPista as rapidasDaPistaHtml, rapidasDoUnicornio, falaVitoria, falaEhSua,
+  falaApresentacao, falaLigou, falaPagina,
 } from './falas.js';
 import { canInstall, needsManualInstall, promptInstall, watchInstall } from './install.js';
 import {
-  speak, canSpeak, isOn as speechOn, setOn as setSpeech, stop as stopSpeech,
-  vozesDoIdioma, nomeDaVoz, escolherVoz, restaurarVozes,
+  speak, canSpeak, isOn as speechOn, setOn as setSpeech, stop as stopSpeech, vozesDoIdioma,
+  nomeDaVoz, escolherVoz, restaurarVozes,
 } from './speech.js';
 import { withIcons, iconUrl } from './icons.js';
-import { storyPages, STORY_END } from './story.js';
+import { storyPages } from './story.js';
 import { IDIOMAS, idioma, idiomaInfo, idiomaSugerido, setIdioma, t } from './i18n.js';
 import { lessonsFor } from './tutorial.js';
-import { DESENHOS, DESENHO } from './pintura.js';
-import { criarTelaPintura, miniatura, amostraDoModo } from './telaPintura.js';
+import { criarTelaPintura } from './telaPintura.js';
 import { VERSION } from './version.js';
 import { hasUpdate, applyUpdate, onUpdate, updateVersion } from './update.js';
+import { metodosDoAlbum } from './telas/album.js';
+import { metodosDosEnfeites } from './telas/enfeites.js';
+import { metodosDaMissao } from './telas/bau.js';
+import { metodosDaLoja } from './telas/loja.js';
+import { metodosDaPintura } from './telas/pintar.js';
+import { metodosDoTempo } from './telas/tempo.js';
+import { metodosDaCopia } from './telas/copia.js';
 
 const STATE = { READY: 'ready', PLAYING: 'playing', PAUSED: 'paused', OVER: 'over' };
 
@@ -564,15 +560,6 @@ export class Game {
   // A carteira dos enfeites: corações (ver storage.js, `enfeites`).
   get coracoes() {
     return this.save.enfeites?.coracoes || 0;
-  }
-
-  // O que um unicórnio está vestindo: { cabeca, rosto, pescoco }.
-  vestindoDe(id) {
-    return this.save.enfeites?.vestindo?.[id] || {};
-  }
-
-  temEnfeite(id) {
-    return isTestMode() || (this.save.enfeites?.meus || []).includes(id);
   }
 
   // Os retratos de perfil, cada um com os enfeites que está usando. Só o
@@ -1300,186 +1287,6 @@ export class Game {
     return `<div class="chaves-presente">${chaves}</div>`;
   }
 
-  // ---- Missão do dia e baú arco-íris (ver missao.js) ---------------------
-
-  // Conta um acontecimento para a missão de hoje. A lição do Aprender não
-  // conta: ela é o caminho até as brincadeiras, não uma delas.
-  contarMissao(evento, quanto = 1) {
-    if (this.mode?.scripted || this.mode?.id === 'tutorial') return;
-    let resultado = null;
-    update((save) => { resultado = contarNaMissao(save, evento, quanto); });
-    if (!resultado?.cumpriu) return;
-    sfx.correct();
-    this.ui.toast(resultado.bau
-      ? t('🌈 {n} dias seguidos! Você ganhou um baú arco-íris', { n: resultado.dias })
-      : t('🎯 Missão do dia cumprida!'));
-  }
-
-  // A bolha do lobby: o selo diz se há baú para abrir (🌈) ou se a missão
-  // de hoje já foi (✅). Com baú guardado ela pulsa, como a da história nova.
-  bolhaDaMissao(bolha) {
-    const baus = this.save.baus || 0;
-    const cumprida = missaoDeHoje(this.save).cumprida;
-    const selo = baus ? '🌈' : cumprida ? '✅' : '';
-    return bolha('missao', '🎯', t('Missão'), `mini missao${baus ? ' nova' : ''}`, selo);
-  }
-
-  // A tela da missão: a de hoje com o quanto falta, e a fileira dos 7 dias
-  // até o baú. Quem tem baú guardado abre daqui.
-  showMissao() {
-    this.fecharViewer();
-    this.state = STATE.READY;
-    this.screen = 'missao';
-    this.ui.showPause(false);
-
-    const hoje = missaoDeHoje(this.save);
-    const { missao } = hoje;
-    const texto = t(missao.texto, { n: missao.n });
-    const dias = diasSeguidos(this.save);
-    const baus = this.save.baus || 0;
-    const porcento = Math.round((100 * hoje.feito) / missao.n);
-    // Uma casa por dia; a sétima é o baú. As cumpridas ganham estrela.
-    const casas = Array.from({ length: DIAS_PARA_O_BAU }, (_, i) => {
-      const bau = i === DIAS_PARA_O_BAU - 1;
-      const feita = i < dias;
-      const miolo = bau ? `<img class="bau" src="${getChestPortrait()}" alt="" />` : feita ? '⭐' : String(i + 1);
-      return `<span class="missao-dia${feita ? ' feita' : ''}${bau ? ' bau' : ''}">${miolo}</span>`;
-    }).join('');
-    const avisoBaus = baus === 1 ? t('Você tem um baú arco-íris para abrir!')
-      : baus > 1 ? t('Você tem {n} baús arco-íris para abrir!', { n: baus }) : '';
-
-    this.ui.showOverlay({
-      title: t('🎯 Missão do dia'),
-      html: `
-        <div class="missao">
-          <div class="missao-cartao${hoje.cumprida ? ' cumprida' : ''}">
-            <span class="missao-emoji">${missao.emoji}</span>
-            <p class="missao-texto">${texto}</p>
-            <div class="missao-barra"><i style="width:${porcento}%"></i></div>
-            <p class="missao-conta">${hoje.cumprida
-              ? t('✅ Cumprida! Amanhã tem outra.')
-              : `${hoje.feito} / ${missao.n}`}</p>
-          </div>
-          <p class="missao-sequencia">${t('Cumpra a missão {n} dias seguidos e ganhe um baú arco-íris!', { n: DIAS_PARA_O_BAU })}</p>
-          <div class="missao-dias">${casas}</div>
-          ${avisoBaus ? `<p class="missao-baus">${avisoBaus}</p>` : ''}
-        </div>`,
-      buttons: baus
-        ? [{ label: t('🌈 Abrir o baú'), huge: true, arcoiris: true, onClick: () => this.abrirBau() }]
-        : [{ label: t('▶️ JOGAR'), huge: true, onClick: () => this.playNow() }],
-      back: () => this.showHome(),
-    });
-    // O nome da tela primeiro, depois qual é a missão de hoje.
-    speak(`${t('🎯 Missão do dia')}. ${hoje.cumprida ? t('Missão cumprida!') : texto}`);
-  }
-
-  // Abre um baú guardado: sorteia o prêmio e entrega na hora. Quem mostra
-  // é o palco: o baú 3D toma o lugar do unicórnio, chacoalha, abre a tampa
-  // e o prêmio sobe de dentro dele, girando (ver animarBau). A bandeja de
-  // baixo só traz o nome do prêmio e os botões.
-  abrirBau() {
-    if (!(this.save.baus > 0)) return this.showMissao();
-    this.fecharViewer();
-    this.state = STATE.READY;
-    this.screen = 'bau';
-    this.ui.showPause(false);
-
-    const premio = sortearPremio(this.save, { enfeites: ENFEITES, poderes: POWERUP_LIST, figurinhas: this.figurinhasParaOBau() });
-    update((save) => {
-      save.baus -= 1;
-      aplicarPremio(save, premio);
-    });
-    this.save = getSave();
-    this.ui.setWallet(this.wallet, premio.tipo === 'chaves');
-    // Figurinha que fecha uma coleção dá as chaves dela também.
-    const chavesDaColecao = premio.tipo === 'figurinha' ? this.premiarColecao(FIGURINHA[premio.id], true) : 0;
-    if (chavesDaColecao) this.ui.toast(this.fraseDeColecaoCompleta(FIGURINHA[premio.id], chavesDaColecao));
-    const { modelo, nome } = this.descreverPremio(premio);
-    this.montarBau(modelo, nome);
-    sfx.power();
-
-    const restam = this.save.baus || 0;
-    this.ui.showOverlay({
-      title: t('🌈 Baú arco-íris!'),
-      html: `<p class="bau-premio-nome">${nome}</p>`,
-      buttons: [
-        ...(restam ? [{ label: t('🌈 Outro baú ({n})', { n: restam }), huge: true, arcoiris: true, onClick: () => this.abrirBau() }] : []),
-        ...(premio.tipo === 'enfeite' ? [{ label: t('🎀 Ver os enfeites'), huge: !restam, onClick: () => this.showEnfeites() }] : []),
-        ...(premio.tipo === 'poder' ? [{ label: t('⬆️ Ver os poderes'), huge: !restam, onClick: () => this.showPowerShop() }] : []),
-        ...(premio.tipo === 'figurinha' ? [{ label: t('📒 Ver o álbum'), huge: !restam, onClick: () => this.showAlbum() }] : []),
-        { label: t('🏠 Início'), secondary: true, onClick: () => this.showHome() },
-      ],
-      back: () => this.showMissao(),
-    });
-  }
-
-  // O modelo 3D e a frase de cada prêmio.
-  descreverPremio(premio) {
-    if (premio.tipo === 'enfeite') {
-      const enfeite = ENFEITE[premio.id];
-      return {
-        modelo: montarEnfeiteSozinho(premio.id),
-        nome: t('{emoji} Ganhou: {nome}!', { emoji: enfeite.emoji, nome: enfeite.name }),
-      };
-    }
-    if (premio.tipo === 'poder') {
-      const poder = POWERUPS[premio.id];
-      return {
-        // Só o objeto do power-up, sem o halo e o brilho que ele tem na pista.
-        modelo: createPowerup(premio.id).children[0],
-        nome: t('{nome} subiu para o nível {n}!', { nome: poder.name, n: this.save.powerLevels?.[premio.id] ?? 1 }),
-      };
-    }
-    if (premio.tipo === 'figurinha') {
-      const figurinha = FIGURINHA[premio.id];
-      return { modelo: createStickerCard(figurinha), nome: t('📒 Ganhou a figurinha: {nome}!', { nome: figurinha.name }) };
-    }
-    if (premio.tipo === 'chaves') {
-      return { modelo: createKey(), nome: t('+{n} chaves mágicas!', { n: premio.quantos }) };
-    }
-    return { modelo: createHeart(), nome: t('+{n} corações para os enfeites!', { n: premio.quantos }) };
-  }
-
-  // Põe o baú no palco, com o prêmio escondido dentro dele.
-  montarBau(modelo, nome) {
-    this.tirarBau();
-    const bau = createRainbowChest();
-    bau.scale.setScalar(BAU.escala);
-    colocarPremio(bau, modelo);
-    this.scene.add(bau);
-    this.bau = { modelo: bau, t: 0, nome };
-  }
-
-  tirarBau() {
-    if (!this.bau) return;
-    // Só a geometria do baú é dele; os materiais são do módulo, e o prêmio
-    // (coração, chave, power-up) divide geometria com os itens da pista.
-    const { modelo } = this.bau;
-    this.scene.remove(modelo);
-    modelo.userData.balanco.traverse((o) => { if (o.isMesh && o !== modelo.userData.luz) o.geometry.dispose(); });
-    this.bau = null;
-  }
-
-  // A cena do baú, quadro a quadro (a abertura em si é animarAbertura, em
-  // models/chest.js, a mesma da página de modelos). Saiu da tela do baú,
-  // ele sai do palco.
-  animarBau(dt) {
-    if (!this.bau) return;
-    if (this.screen !== 'bau') { this.tirarBau(); return; }
-    const b = this.bau;
-    const antes = b.t;
-    b.t += dt;
-    const x = this.player.x;
-    b.modelo.position.set(x, 0, 0);
-    b.modelo.rotation.y = Math.sin(this.elapsed * 0.8) * 0.25 - 0.15;
-    if (animarAbertura(b.modelo, b.t, this.elapsed, antes)) {
-      const topo = new THREE.Vector3(x, b.modelo.userData.altura * BAU.escala + 0.3, 0);
-      this.world.burst(topo, 0xffd166);
-      this.world.burst(topo, COLORS.heart);
-      sfx.win();
-      speak(b.nome);
-    }
-  }
 
   // Para quem ainda não lê: todo botão tocado nos menus (e na tela de
   // pintar) diz o próprio nome — "Pintar", depois "Livre" ou "Por números",
@@ -1593,6 +1400,8 @@ export class Game {
 
   // O cantinho de onde tudo sai e para onde tudo volta.
   showHome() {
+    // O tempo do dia acabou: o lobby não abre (ver telas/tempo.js).
+    if (this.bloqueado) return this.bloquearPorTempo();
     this.fecharViewer();
     this.pararContagem();
     this.state = STATE.READY;
@@ -1632,6 +1441,11 @@ export class Game {
     const brilhos = [[8, 14, 0], [86, 8, 0.7], [16, 62, 1.3], [90, 54, 0.4], [30, 30, 1.8], [74, 76, 1]]
       .map(([x, y, d]) => `<i class="lobby-brilho" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`)
       .join('');
+    // Quantas figurinhas chegaram desde a última vez que ela abriu o álbum:
+    // vira o número no selo da bolha 📒. A fitinha "Nova!" de dentro do
+    // álbum vale só até ela voltar para cá.
+    const novasNoAlbum = (this.save.figurinhasNovas || []).length;
+    this.novasNoAlbum = null;
     const bolha = (pick, emoji, nome, extra = '', selo = '') => (
       `<button class="bolha ${extra}" data-pick="${pick}">`
       + `<span class="bolha-icone">${emoji}${selo ? `<span class="bolha-selo">${selo}</span>` : ''}</span>`
@@ -1657,7 +1471,7 @@ export class Game {
             ${bolha('story', '📖', t('A história'), `historia${this.storyEndNew ? ' nova' : ''}`, this.storyEndNew ? '✨' : '')}
             ${bolha('powers', '⬆️', t('Poderes'), 'poderes')}
             ${bolha('enfeites', '🎀', t('Enfeites'), 'mini enfeites')}
-            ${bolha('album', '📒', t('Álbum'), 'mini album')}
+            ${bolha('album', '📒', t('Álbum'), `mini album${novasNoAlbum ? ' nova' : ''}`, novasNoAlbum ? String(novasNoAlbum) : '')}
           </div>
           <div class="lobby-palco">
             ${brilhos}
@@ -1858,6 +1672,9 @@ export class Game {
   // de botões, um que apaga o progresso inteiro. Aqui atrás do toque longo na
   // coroa, ninguém chega sem querer.
   showGrownUps({ confirmandoApagar = false } = {}) {
+    // Com o tempo do dia esgotado, a coroa sozinha não basta: segurar ela a
+    // criança aprende vendo. Pede a conta do portão (telas/tempo.js).
+    if (this.bloqueado && !this.portaoAberto) return this.portaoDoTempo();
     this.state = STATE.READY;
     this.screen = 'grown';
     this.ui.showPause(false);
@@ -1894,6 +1711,9 @@ export class Game {
         valor: idiomaInfo().nome,
       },
       canInstall() && { id: 'instalar', icone: '📲', nome: t('Instalar'), valor: '' },
+      { id: 'tempo', icone: '⏱️', nome: t('Tempo por dia'), valor: '' },
+      { id: 'copia', icone: '💾', nome: t('Guardar cópia'), valor: '' },
+      { id: 'restaurar', icone: '📂', nome: t('Restaurar cópia'), valor: '' },
       {
         id: 'teste',
         icone: '🧪',
@@ -1927,6 +1747,9 @@ export class Game {
       if (qual === 'trocar-voz') return this.showVoicePicker();
       if (qual === 'idioma') return this.showLanguagePicker({ voltarPara: 'grown' });
       if (qual === 'instalar') return this.installApp();
+      if (qual === 'tempo') return this.showLimitesDeTempo();
+      if (qual === 'copia') return this.guardarCopia();
+      if (qual === 'restaurar') return this.restaurarCopia();
       if (qual === 'teste') return this.toggleTestMode();
       if (qual === 'apagar-perfil') return this.showDeleteProfile();
       if (qual === 'apagar') return this.showGrownUps({ confirmandoApagar: true });
@@ -2490,49 +2313,6 @@ export class Game {
   // Quantos unicórnios ainda faltam libertar (para a ficha do Eco).
   get missingFriends() {
     return CHARACTER_LIST.filter((c) => !c.earned && !this.isOwned('character', c.id)).length;
-  }
-
-  // Faltou chave: em vez de um beco sem saída, leva direto para onde elas
-  // nascem.
-  goFindKeys() {
-    this.mode = MODES.levels;
-    update((save) => { save.choices.mode = 'levels'; });
-    this.showLevels();
-  }
-
-  buyItem(kind, id) {
-    const loja = this.shopOf(kind);
-    const item = loja.obter(id);
-    const preco = loja.preco(item);
-    // Guardado *antes* da compra: é o que diz se foi esta que libertou o
-    // último amigo.
-    const faltavaAlguem = !this.storyEndUnlocked;
-    // Confere de novo na hora de debitar: a tela pode ter ficado aberta.
-    if (!item || this.isOwned(kind, id) || this.wallet < preco) {
-      sfx.deny();
-      return this.showItemSheet(kind, id);
-    }
-
-    update((save) => {
-      save.stats.keys = (save.stats.keys || 0) - preco;
-      save.shop[loja.guardados] = [...(save.shop[loja.guardados] || []), id];
-    });
-    this.ui.setWallet(this.wallet, true);
-
-    // Festa: o que foi comprado já entra em cena, atrás do portal que abre.
-    loja.aplicar(id);
-    this.world.burst(this.unicorn.position.clone().setY(1.6), COLORS.star);
-    // Esta compra fechou o elenco? Então a história ganhou o fim, e ele se
-    // conta sozinho: o livro abre na página nova assim que o portal deste
-    // fechar, e o Eco aparece quando o livro fechar.
-    const fechouOElenco = faltavaAlguem && this.storyEndUnlocked;
-
-    this.revealUnlock(kind, item, () => {
-      this.ui.toast(`${item.emoji} ${falaEhSua(item, kind)}`);
-      if (!fechouOElenco) return loja.voltar();
-      this.aposLivro = () => this.revealEco();
-      return this.showStory(this.storyBook.length - STORY_END.length);
-    });
   }
 
   // O Eco chegando: o mesmo portal das outras conquistas, mas com confete —
@@ -3242,287 +3022,6 @@ export class Game {
     });
   }
 
-  // Evoluir os power-ups: para onde as chaves continuam servindo depois de
-  // já ter todo mundo — todos os unicórnios, todas as pistas. Cada um tem o
-  // próprio nível, guardado em `save.powerLevels`, e não tem teto: sempre
-  // existe o próximo, custando mais um pouco (ver POWER_LEVEL_PERCENT e
-  // `powerLevelCost` em models/powerups.js).
-  //
-  // A Vida extra fica de fora: não dura (o efeito é na hora, e já é só um
-  // reforço — devolve uma vida ou vira ponto) e não tem um "mais forte" que
-  // não distorça o jogo, diferente dos outros cinco.
-  //
-  // Uma lista, como o cantinho dos adultos — aqui não se joga, se evolui —,
-  // mas fica no hub, não atrás da coroa: gastar chave é brincadeira da
-  // criança, não ajuste de adulto.
-  showPowerShop() {
-    this.state = STATE.READY;
-    this.screen = 'powers';
-    this.ui.showPause(false);
-    this.ui.setWallet(this.wallet, true);
-
-    const linhas = POWERUP_LIST.filter((power) => power.id !== 'life').map((power) => {
-      const nivel = this.save.powerLevels?.[power.id] ?? 0;
-      const custo = powerLevelCost(nivel);
-      // Segundos e linhas, não porcentagem: "dura 9s" é o que uma criança
-      // sente na corrida — "+12% de duração" pede conta que ela não faz. A
-      // Bomba não dura (o efeito é na hora): o nível soma linhas livres de
-      // obstáculo, e só aparece a partir do nível 1 (no zero não há bônus
-      // nenhum para mostrar).
-      const efeito = power.id === 'bomb'
-        ? nivel === 0 ? '' : ` · ${t('+{n} linhas limpas', { n: Math.round(power.graceRowsPerLevel * nivel) })}`
-        : ` · ${t('dura {s}s', { s: formatSegundos(power.duration * powerLevelMultiplier(nivel)) })}`;
-      return {
-        id: power.id,
-        icone: power.emoji,
-        nome: `${power.name} · ${t('nível {n}', { n: nivel })}${efeito}`,
-        valor: `🔑 ${custo}`,
-        aviso: this.wallet < custo,
-      };
-    });
-
-    const html = `<div class="ajustes">${linhas.map((l) => `
-      <button class="ajuste${l.aviso ? ' aviso' : ''}" data-pick="${l.id}">
-        <span class="ajuste-icone">${l.icone}</span>
-        <span class="ajuste-nome">${l.nome}</span>
-        <span class="ajuste-valor">${l.valor}</span>
-      </button>`).join('')}</div>`;
-
-    this.ui.showOverlay({
-      title: t('⬆️ Evoluir poderes'),
-      text: t('Cada nível deixa o power-up mais forte para sempre — e sempre existe o próximo.'),
-      html,
-      buttons: [{ label: t('⬅️ Voltar'), onClick: () => this.showHome() }],
-      back: () => this.showHome(),
-    });
-    this.ui.bindExtra((qual, el) => this.levelUpPower(qual, el));
-  }
-
-  // Enfeitar o unicórnio escolhido. É uma tela em bandeja, como a escolha
-  // de unicórnio: a grade embaixo e o próprio unicórnio 3D em cima, girando
-  // — cada toque veste ou tira na hora, e a criança vê nele, não num ícone.
-  //
-  // A grade é a mesma das figurinhas: o que já é seu mostra o nome; o que
-  // falta comprar mostra o preço em corações e o cadeado; o que ele está
-  // usando fica aceso.
-  showEnfeites({ scroll = null } = {}) {
-    this.fecharViewer();
-    this.state = STATE.READY;
-    this.screen = 'enfeites';
-    this.ui.showPause(false);
-    this.ui.setWallet(this.coracoes, true, '💗');
-
-    // As fotos chegam aos poucos (ver pedirMiniaturas): até lá, o cartão
-    // fica com um quadradinho transparente do mesmo tamanho.
-    const VAZIO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-    const vestindo = this.vestindoDe(this.character.id);
-    const cartao = (enfeite) => {
-      const meu = this.temEnfeite(enfeite.id);
-      const usando = vestindo[enfeite.vaga] === enfeite.id;
-      const classes = ['cast-card', usando ? 'escolhido' : '', meu ? '' : 'trancado'].filter(Boolean).join(' ');
-      const rodape = meu
-        ? enfeite.name
-        : `<span class="cast-price${this.coracoes < enfeite.preco ? ' falta' : ''}">💗 ${enfeite.preco}</span>`;
-      return `<button class="${classes}" data-pick="${enfeite.id}" aria-pressed="${usando}" aria-label="${enfeite.name}">`
-        + `<img class="cast-face" data-enfeite="${enfeite.id}" src="${miniaturaDeEnfeite(enfeite.id) || VAZIO}" alt="" />`
-        + `${meu ? '' : '<span class="cast-lock">🔒</span>'}`
-        + `<span class="cast-name">${rodape}</span></button>`;
-    };
-    // Uma seção por parte do corpo (cabeça, rosto, pescoço…), na ordem das
-    // VAGAS, e dentro dela do mais barato ao mais caro. Como cada vaga
-    // aceita um enfeite só, ver as vagas separadas também explica por que
-    // a coroa tira a cartola: os dois moram na mesma prateleira. Os de
-    // Halloween e os de Natal ficam em seções próprias no fim, que são
-    // coleções de época (na ordem do calendário).
-    const ordem = (x, y) => x.preco - y.preco;
-    const grade = (lista) => `<div class="cast-grid enfeites">${[...lista].sort(ordem).map(cartao).join('')}</div>`;
-    const secao = (titulo, lista, extra = '') => (lista.length
-      ? `<h3 class="enfeites-secao${extra}">${titulo}</h3>${grade(lista)}` : '');
-    const PARTES = {
-      cabeca: t('🎩 Cabeça'), rosto: t('🕶️ Rosto'), pescoco: t('📿 Pescoço'), asas: t('🪶 Asas'),
-      patas: t('🧦 Patas'), cauda: t('🎀 Cauda'), chifre: t('🦄 Chifre'),
-    };
-    const deSempre = ENFEITES.filter((e) => !e.natal && !e.halloween);
-
-    this.ui.showOverlay({
-      picker: true,
-      title: t('🎀 Enfeites de {nome}', { nome: this.character.name }),
-      html: VAGAS.map((vaga) => secao(PARTES[vaga] || vaga, deSempre.filter((e) => e.vaga === vaga))).join('')
-        + secao(t('🎃 Halloween'), ENFEITES.filter((e) => e.halloween), ' halloween')
-        + secao(t('🎄 Natal'), ENFEITES.filter((e) => e.natal), ' natal'),
-      scroll,
-      buttons: [{ label: t('✅ Pronto'), huge: true, onClick: () => this.showHome() }],
-      back: () => this.showHome(),
-    });
-    this.ui.bindExtra((id, el) => this.tocarEnfeite(id, el));
-    this.pedirFotosDosEnfeites();
-  }
-
-  // Pede as fotos dos enfeites na ordem em que estão na tela, e põe cada
-  // uma no lugar quando chega (se a tela ainda for a mesma).
-  pedirFotosDosEnfeites(primeiro = null) {
-    const ids = [...document.querySelectorAll('#overlay-extra img[data-enfeite]')].map((img) => img.dataset.enfeite);
-    if (primeiro) ids.unshift(primeiro);
-    pedirMiniaturas([...new Set(ids)], (id, url) => {
-      for (const img of document.querySelectorAll(`#overlay-extra img[data-enfeite="${id}"]`)) {
-        if (img.getAttribute('src') !== url) img.src = url;
-      }
-    });
-  }
-
-  // Depois de vestir ou tirar, a grade continua a mesma: só muda qual
-  // cartão está aceso. Refazer a tela inteira a cada toque (mais de cem
-  // cartões com foto) é o que travava no celular.
-  marcarEnfeitesVestidos() {
-    const vestindo = this.vestindoDe(this.character.id);
-    for (const cartao of document.querySelectorAll('#overlay-extra [data-pick]')) {
-      const enfeite = ENFEITE[cartao.dataset.pick];
-      if (!enfeite) continue;
-      const usando = vestindo[enfeite.vaga] === enfeite.id;
-      cartao.classList.toggle('escolhido', usando);
-      cartao.setAttribute('aria-pressed', String(usando));
-    }
-  }
-
-  // Um toque num enfeite da grade:
-  //
-  //   está usando ......... tira
-  //   é seu ............... veste (e tira o que estava na mesma vaga)
-  //   dá para comprar ..... pergunta antes (ver confirmarEnfeite)
-  //   faltam corações ..... chacoalha e diz quantos faltam
-  tocarEnfeite(id, el) {
-    const enfeite = ENFEITE[id];
-    if (!enfeite) return;
-    if (this.temEnfeite(id)) {
-      sfx.tap();
-      this.vestirEnfeite(id);
-      return;
-    }
-    if (this.coracoes < enfeite.preco) {
-      sfx.deny();
-      this.ui.shakeElement(el);
-      this.ui.toast(t('💗 Faltam {n} corações', { n: enfeite.preco - this.coracoes }));
-      return;
-    }
-    sfx.tap();
-    this.confirmarEnfeite(id);
-  }
-
-  // Antes de gastar os corações, a pergunta. Eles custam muitas corridas para
-  // juntar, e um toque sem querer na grade — que rola com o mesmo dedo —
-  // gastava tudo de uma vez, sem volta.
-  //
-  // Enquanto a criança decide, o enfeite já aparece **vestido** no unicórnio
-  // do palco: é o provador, o mesmo da ficha dos unicórnios. "Agora não" tira
-  // e volta para a grade no mesmo lugar em que ela estava.
-  confirmarEnfeite(id) {
-    const enfeite = ENFEITE[id];
-    const personagem = this.character.id;
-    const scroll = this.ui.extraScroll();
-    this.screen = 'enfeite-compra';
-    vestirEnfeites(this.unicorn, { ...this.vestindoDe(personagem), [enfeite.vaga]: id });
-    this.applyTrackGlow();
-    this.world.burst(this.unicorn.position.clone().setY(2.2), 0xff8fc6);
-    speak(enfeite.name);
-
-    const voltar = () => {
-      vestirEnfeites(this.unicorn, this.vestindoDe(personagem));
-      this.applyTrackGlow();
-      this.showEnfeites({ scroll });
-    };
-    const preco = enfeite.preco;
-    this.ui.showOverlay({
-      title: `${enfeite.emoji} ${enfeite.name}`,
-      html: `
-        <div class="shop">
-          <span class="shop-retrato">
-            <img class="shop-face" data-enfeite="${id}" src="${miniaturaDeEnfeite(id) || ''}" alt="" />
-          </span>
-          <p class="shop-story">${t('Tem certeza que quer gastar 💗 {preco} corações para comprar este enfeite?', { preco })}</p>
-          <p class="shop-price">${t('Custa <b>💗 {preco}</b> · você tem <b>💗 {tenho}</b>', { preco, tenho: this.coracoes })}</p>
-        </div>
-      `,
-      buttons: [
-        {
-          label: t('💗 Sim, gastar {preco}', { preco }),
-          hint: t('ele fica seu para sempre, para todos os unicórnios'),
-          huge: true,
-          onClick: () => this.comprarEnfeite(id, scroll),
-        },
-        { label: t('Agora não'), secondary: true, onClick: voltar },
-      ],
-      back: voltar,
-    });
-    this.pedirFotosDosEnfeites(id);
-  }
-
-  comprarEnfeite(id, scroll) {
-    const enfeite = ENFEITE[id];
-    // Confere de novo na hora de debitar: a tela pode ter ficado aberta.
-    if (!enfeite || this.temEnfeite(id) || this.coracoes < enfeite.preco) {
-      sfx.deny();
-      return this.showEnfeites({ scroll });
-    }
-    update((save) => {
-      save.enfeites.coracoes = (save.enfeites.coracoes || 0) - enfeite.preco;
-      save.enfeites.meus = [...(save.enfeites.meus || []), id];
-    });
-    sfx.power();
-    this.ui.toast(t('{emoji} {nome} é seu!', { emoji: enfeite.emoji, nome: enfeite.name }));
-    // Comprou para vestir: já sai vestido, como estava no provador.
-    this.vestirEnfeite(id, { scroll, vestir: true });
-  }
-
-  // Veste ou tira um enfeite que já é seu. `vestir: true` força vestir (a
-  // compra recém-feita), em vez de alternar.
-  vestirEnfeite(id, { scroll = this.ui.extraScroll(), vestir = false } = {}) {
-    const enfeite = ENFEITE[id];
-    const personagem = this.character.id;
-    const usando = !vestir && this.vestindoDe(personagem)[enfeite.vaga] === id;
-    update((save) => {
-      const atual = { ...(save.enfeites.vestindo?.[personagem] || {}) };
-      atual[enfeite.vaga] = usando ? null : id;
-      save.enfeites.vestindo = { ...(save.enfeites.vestindo || {}), [personagem]: atual };
-    });
-    this.save = getSave();
-    vestirEnfeites(this.unicorn, this.vestindoDe(personagem));
-    this.applyTrackGlow();
-    if (!usando) {
-      this.world.burst(this.unicorn.position.clone().setY(2.2), 0xff8fc6);
-      speak(enfeite.name);
-    }
-    // Na grade, só troca o cartão aceso; vindo da compra, a tela é outra e
-    // a grade volta inteira (o cartão comprado perde o cadeado e o preço).
-    if (this.screen === 'enfeites' && document.querySelector('#overlay-extra .cast-grid.enfeites')) this.marcarEnfeitesVestidos();
-    else this.showEnfeites({ scroll });
-  }
-
-  // Toca em um power-up na tela de evoluir: sobe de nível se der, ou avisa
-  // que faltam chaves — mesma resposta do resto do jogo para um toque que
-  // não pode fazer o que pediu (a fase trancada, o item sem chave: "toque
-  // que não faz nada parece defeito").
-  levelUpPower(id, el) {
-    if (!POWERUPS[id]) return;
-    const nivel = this.save.powerLevels?.[id] ?? 0;
-    const custo = powerLevelCost(nivel);
-    if (this.wallet < custo) {
-      sfx.deny();
-      this.ui.shakeElement(el);
-      this.ui.toast(t('🔑 Faltam {n} chaves', { n: custo - this.wallet }));
-      return;
-    }
-
-    sfx.power();
-    update((save) => {
-      save.stats.keys = (save.stats.keys || 0) - custo;
-      save.powerLevels = { ...(save.powerLevels || {}), [id]: nivel + 1 };
-    });
-    this.save = getSave();
-    this.world.burst(this.unicorn.position.clone().setY(1.4), POWERUPS[id].color);
-    this.ui.toast(`${POWERUPS[id].emoji} ${t('Subiu de nível!')}`);
-    this.showPowerShop();
-  }
-
   // Pausa: congela a pista e abre as opções. Volta com o mesmo botão, com
   // Esc/P ou tocando em "Continuar".
   togglePause() {
@@ -3577,6 +3076,9 @@ export class Game {
   }
 
   start(modeId = this.mode.id, difficultyId = this.difficulty.id) {
+    // As fotos que alguma tela ainda estava tirando (álbum, enfeites) param:
+    // o quadro agora é da corrida.
+    pararFotos();
     sfx.resume();
     music.play(this.track.id);
     this.difficulty = DIFFICULTIES[difficultyId] || DIFFICULTIES[DEFAULT_DIFFICULTY];
@@ -4168,478 +3670,11 @@ export class Game {
     if (this.mode.id === 'levels' && this.keys >= this.mode.keys) this.levelComplete();
   }
 
-  // Pegou o baú arco-íris da ponte (ver TRECHO, em world.js): ele vai para
-  // a pilha de baús guardados, o mesmo da missão, e abre na bolha 🎯.
-  collectBau(entity, index) {
-    for (const cor of ARCO_IRIS) this.world.burst(entity.position.clone().setY(1), cor);
-    this.world.group.remove(entity);
-    this.world.entities.splice(index, 1);
-    sfx.key();
-    setTimeout(() => sfx.power(), 120);
-    haptics.power();
-    this.ui.pop();
-    update((save) => { save.baus = (save.baus || 0) + 1; });
-    this.save = getSave();
-    this.ui.toast(t('🌈 Um baú arco-íris! Abra na Missão 🎯'));
-  }
-
-  // Qual figurinha nasce nesta corrida. Três montes, cada um com o seu
-  // peso: a dourada desta pista, a arco-íris desta pista e a prateada (de
-  // qualquer unicórnio, que nasce em qualquer pista). Só entram os montes
-  // que ainda têm alguma faltando.
-  //
-  // A arco-íris vem **na ordem**: é sempre o próximo capítulo da história
-  // da pista, para ela ir sendo contada do começo.
-  sortearFigurinhaDaCorrida() {
-    const falta = (lista) => lista.filter((f) => !this.temFigurinha(f.id));
-    const sorteia = (lista) => lista[Math.floor(Math.random() * lista.length)];
-    const montes = [
-      [0.5, falta(figurinhasDaPista(this.track.id, 'dourada')), sorteia],
-      [0.3, falta(figurinhasDaPista(this.track.id, 'arcoiris')), (lista) => lista[0]],
-      [0.2, falta(FIGURINHAS_PRATEADAS), sorteia],
-    ].filter(([, lista]) => lista.length);
-    if (!montes.length) return null;
-    let sorte = Math.random() * montes.reduce((soma, [peso]) => soma + peso, 0);
-    for (const [peso, lista, escolhe] of montes) {
-      sorte -= peso;
-      if (sorte < 0) return escolhe(lista).id;
-    }
-    const [, lista, escolhe] = montes[montes.length - 1];
-    return escolhe(lista).id;
-  }
-
-  // As figurinhas que um baú pode dar: as que faltam das pistas abertas
-  // (da arco-íris, só o próximo capítulo de cada história) e as prateadas.
-  figurinhasParaOBau() {
-    const falta = (lista) => lista.filter((f) => !this.temFigurinha(f.id));
-    const abertas = TRACK_LIST.filter((p) => this.isOwned('track', p.id));
-    return [
-      ...abertas.flatMap((p) => falta(figurinhasDaPista(p.id, 'dourada'))),
-      ...abertas.map((p) => falta(figurinhasDaPista(p.id, 'arcoiris'))[0]).filter(Boolean),
-      ...falta(FIGURINHAS_PRATEADAS),
-    ];
-  }
-
-  // A figurinha acabou de ser colada (`nova`): se ela fechou a coleção dela
-  // — a página dourada da pista, a história arco-íris ou as prateadas —,
-  // vem o prêmio em chaves. Devolve quantas chaves deu (0 se não fechou).
-  premiarColecao(figurinha, nova) {
-    if (!nova || !colecaoDe(figurinha).every((f) => this.temFigurinha(f.id))) return 0;
-    const chaves = PREMIO[figurinha.tipo];
-    update((save) => { save.stats.keys = (save.stats.keys || 0) + chaves; });
-    this.save = getSave();
-    this.ui.setWallet(this.wallet, false);
-    return chaves;
-  }
-
-  // A frase de quando ela fecha a coleção.
-  fraseDeColecaoCompleta(figurinha, n) {
-    if (figurinha.tipo === 'arcoiris') return t('🌈 História completa! +{n} chaves', { n });
-    if (figurinha.tipo === 'prateada') return t('📒 Todos os unicórnios prateados! +{n} chaves', { n });
-    return t('📒 Página completa! +{n} chaves', { n });
-  }
-
-  // Pegou o cartão: a figurinha vai para o álbum. Se ela fechou a coleção
-  // dela, vem junto o prêmio em chaves.
-  collectSticker(entity, index) {
-    const figurinha = FIGURINHA[entity.userData.figurinha];
-    const cor = { prateada: 0xdfe8f7, arcoiris: 0xff9ad5 }[figurinha?.tipo] ?? 0xffd166;
-    this.world.burst(entity.position, cor);
-    this.world.group.remove(entity);
-    this.world.entities.splice(index, 1);
-    if (!figurinha) return;
-
-    const nova = !this.temFigurinha(figurinha.id);
-    update((save) => {
-      save.figurinhas = { ...(save.figurinhas || {}), [figurinha.id]: (save.figurinhas?.[figurinha.id] || 0) + 1 };
-    });
-    this.save = getSave();
-    this.ui.pop();
-
-    const chaves = this.premiarColecao(figurinha, nova);
-    if (chaves) {
-      sfx.key();
-      this.ui.toast(this.fraseDeColecaoCompleta(figurinha, chaves));
-    } else {
-      sfx.star();
-      this.ui.toast(figurinha.tipo === 'prateada'
-        ? t('📒 Figurinha prateada: {nome}!', { nome: figurinha.name })
-        : figurinha.tipo === 'arcoiris'
-          ? t('🌈 Figurinha arco-íris: {nome}!', { nome: figurinha.name })
-          : t('📒 Figurinha nova: {nome}!', { nome: figurinha.name }));
-    }
-    speak(figurinha.name);
-  }
-
-  // No álbum: a colada aparece, e no modo teste aparecem todas (para ver
-  // as fotos e os textos sem ter de achar uma por uma). O sorteio da
-  // corrida continua olhando só as coladas de verdade.
-  figurinhaAMostra(id) {
-    return isTestMode() || this.temFigurinha(id);
-  }
-
-  temFigurinha(id) {
-    return (this.save.figurinhas?.[id] || 0) > 0;
-  }
-
   // O álbum: uma página por pista, quatro figurinhas em cada. Abre na
   // página da pista escolhida, que é onde a próxima figurinha vai nascer.
   //
   // A que falta aparece como sombra, com um ?: dá para ver o contorno do
   // que procurar, mas não o que é.
-  // ---- Pintar (ver pintura.js e telaPintura.js) -------------------------
-
-  // Antes da grade, a escolha do modo: dois cartões grandes, cada um com a
-  // mesma Uni pintada do jeito do modo (ver amostraDoModo) e uma fileira de
-  // bolinhas como a paleta dele — de cores soltas no livre, numeradas no por
-  // números. Quem ainda não lê entende pela figura, e o toque fala o nome e
-  // o que se faz ali (guiarPelaVoz lê o aria-label).
-  showPinturaModos() {
-    music.silenciar();   // pintar é sossegado: só os efeitos e a comemoração
-    this.fecharViewer();
-    this.telaPintura.fechar();
-    this.state = STATE.READY;
-    this.screen = 'pinturaModos';
-    this.ui.showPause(false);
-
-    const modo = this.save.pinturaModo === 'numeros' ? 'numeros' : 'livre';
-    const amostra = DESENHO.uni.arquivo;
-    const bolinhas = (qual) => (qual === 'numeros'
-      ? ['#c9ecff', '#fff8e6', '#ff8fbf', '#ff9a3c'].map((c, i) => `<i style="background:${c}">${i + 1}</i>`)
-      : ['#ff5a5f', '#ff9a3c', '#fff07a', '#4fc46c', '#4f8ff0', '#a46cf0'].map((c) => `<i style="background:${c}"></i>`)).join('');
-    const cartao = (qual, nome, falado, dica) => `<button class="pintura-escolha-cartao${qual === modo ? ' ultimo' : ''}" data-pick="modo:${qual}" aria-label="${t(falado)}">`
-      + `<img class="pintura-escolha-foto" data-amostra="${qual}" src="${this.miniaturas[`amostra:${qual}`] || amostra}" alt="" />`
-      + `<span class="pintura-escolha-bolinhas ${qual}" aria-hidden="true">${bolinhas(qual)}</span>`
-      + `<span class="pintura-escolha-nome">${t(nome)}</span>`
-      + `<span class="pintura-escolha-dica">${t(dica)}</span></button>`;
-
-    this.ui.showOverlay({
-      title: t('🎨 Pintar'),
-      html: `<p class="pintura-escolha-pergunta">${t('Como você quer pintar?')}</p>`
-        + '<div class="pintura-escolha">'
-        + cartao('livre', '🖍️ Livre', 'Livre: pinte com as cores que você quiser.', 'Pinte com as cores que você quiser.')
-        + cartao('numeros', '🔢 Por números', 'Por números: cada número é uma cor. Siga os números!', 'Cada número é uma cor. Siga os números!')
-        + '</div>',
-      buttons: [{ label: t('⬅️ Voltar'), onClick: () => this.showHome() }],
-      back: () => this.showHome(),
-    });
-    this.ui.bindExtra((id) => {
-      if (!id.startsWith('modo:')) return;
-      sfx.tap();
-      update((save) => { save.pinturaModo = id.slice(5); });
-      this.save = getSave();
-      this.showPinturas();
-    });
-    this.gerarAmostras();
-  }
-
-  // As duas figuras da escolha do modo, feitas uma vez por sessão.
-  async gerarAmostras() {
-    for (const qual of ['livre', 'numeros']) {
-      const nome = `amostra:${qual}`;
-      if (!this.miniaturas[nome]) {
-        try {
-          this.miniaturas[nome] = (await amostraDoModo(qual))?.foto;
-        } catch { continue; }
-      }
-      if (this.screen !== 'pinturaModos') return;
-      const img = document.querySelector(`#overlay-extra [data-amostra="${qual}"]`);
-      if (img && this.miniaturas[nome]) img.src = this.miniaturas[nome];
-    }
-  }
-
-  // A grade das páginas de colorir. Em cima, os dois modos: pintura livre
-  // e por números (cada um é uma folha separada do mesmo desenho). As já
-  // pintadas aparecem com as cores (a miniatura sai do desenho pintado, uma
-  // de cada vez, depois que a grade já está na tela); as ligadas a um
-  // unicórnio que a criança ainda não tem ficam com cadeado.
-  showPinturas() {
-    music.silenciar();   // pintar é sossegado: só os efeitos e a comemoração
-    this.fecharViewer();
-    this.telaPintura.fechar();
-    this.state = STATE.READY;
-    this.screen = 'pinturas';
-    this.ui.showPause(false);
-
-    const modo = this.save.pinturaModo === 'numeros' ? 'numeros' : 'livre';
-    const aberto = (d) => !d.personagem || this.isOwned('character', d.personagem);
-    const tiles = DESENHOS.map((d) => {
-      const foto = this.miniaturas[`${modo}:${d.id}`] || d.arquivo;
-      return `<button class="pintura-tile${aberto(d) ? '' : ' fechada'}" data-pick="${d.id}" aria-label="${t(d.nome)}">`
-        + `<img class="pintura-tile-foto" src="${foto}" alt="" />`
-        + `<span class="pintura-tile-nome">${aberto(d) ? t(d.nome) : '🔒'}</span></button>`;
-    }).join('');
-    const botaoModo = (qual, rotulo) => `<button class="pintura-modo${qual === modo ? ' escolhido' : ''}" data-pick="modo:${qual}" aria-pressed="${qual === modo}">${t(rotulo)}</button>`;
-
-    this.ui.showOverlay({
-      title: t('🎨 Pintar'),
-      html: `<div class="pintura-modos">${botaoModo('livre', '🖍️ Livre')}${botaoModo('numeros', '🔢 Por números')}</div>`
-        + `<div class="pinturas-grade">${tiles}</div>`
-        + `<p class="pinturas-novidades">${t('✨ Desenhos novos estão sempre chegando. Volte para ver!')}</p>`,
-      buttons: [{ label: t('⬅️ Voltar'), onClick: () => this.showPinturaModos() }],
-      back: () => this.showPinturaModos(),
-    });
-    this.ui.bindExtra((id, el) => {
-      if (id.startsWith('modo:')) {
-        const qual = id.slice(5);
-        if (qual === modo) return;
-        sfx.tap();
-        update((save) => { save.pinturaModo = qual; });
-        this.save = getSave();
-        this.showPinturas();
-        return;
-      }
-      const d = DESENHO[id];
-      if (!d) return;
-      if (!aberto(d)) {
-        sfx.deny();
-        this.ui.shakeElement(el);
-        const aviso = t('🔒 Liberte {nome} para pintar este desenho', { nome: CHARACTERS[d.personagem]?.name || '' });
-        this.ui.toast(aviso);
-        speak(aviso);   // quem não lê também precisa saber por que não abriu
-        return;
-      }
-      sfx.tap();
-      this.abrirPintura(id, modo);
-    });
-    this.gerarMiniaturas(modo);
-  }
-
-  // As miniaturas das páginas pintadas que ainda não estão prontas, uma de
-  // cada vez (cada uma divide o desenho de novo). Se a criança sair da
-  // grade no meio, para.
-  async gerarMiniaturas(modo) {
-    const chave = modo === 'numeros' ? 'pinturasNumeros' : 'pinturas';
-    for (const d of DESENHOS) {
-      const guardado = this.save[chave]?.[d.id];
-      const nome = `${modo}:${d.id}`;
-      if (!guardado || this.miniaturas[nome]) continue;
-      // Parou se a criança saiu da grade ou trocou de modo no meio.
-      if (this.screen !== 'pinturas' || (this.save.pinturaModo === 'numeros' ? 'numeros' : 'livre') !== modo) return;
-      try {
-        this.miniaturas[nome] = await miniatura(d.id, guardado, modo);
-      } catch { continue; }
-      if (this.screen !== 'pinturas') return;
-      const img = document.querySelector(`#overlay-extra [data-pick="${d.id}"] .pintura-tile-foto`);
-      if (img && this.miniaturas[nome]) img.src = this.miniaturas[nome];
-    }
-  }
-
-  // Uma página aberta para pintar. Cada toque já fica guardado no save: sair
-  // no meio (ou o jogo fechar) não perde nada. Livre e por números guardam
-  // em lugares diferentes.
-  abrirPintura(id, modo = 'livre') {
-    music.silenciar();
-    const chave = modo === 'numeros' ? 'pinturasNumeros' : 'pinturas';
-    this.screen = 'pintura';
-    this.ui.hideOverlay();
-    this.ui.showPause(false);
-    this.telaPintura.abrir(id, this.save[chave]?.[id], {
-      aoMudar: (guardado) => {
-        update((save) => { save[chave] = { ...(save[chave] || {}), [id]: guardado }; });
-        this.save = getSave();
-        delete this.miniaturas[`${modo}:${id}`];
-      },
-      aoVoltar: () => this.showPinturas(),
-    }, modo);
-  }
-
-  // O álbum inteiro numa tela que rola. Em cima, os unicórnios prateados;
-  // depois uma seção por pista, com a página dourada (os quatro modelos) e a
-  // história arco-íris (os quatro capítulos). Abre na seção da pista
-  // escolhida agora; voltando de uma figurinha (`scroll`), volta para onde
-  // estava.
-  //
-  // As fotos são tiradas só quando a seção aparece na tela (um
-  // IntersectionObserver): fotografar todas de uma vez travava a abertura.
-  // Até lá a seção mostra os cartões vazios.
-  showAlbum(scroll = null) {
-    this.fecharViewer();
-    this.state = STATE.READY;
-    this.screen = 'album';
-    this.ui.showPause(false);
-    this.ui.setWallet(this.wallet, true);
-    this.albumObserver?.disconnect();
-
-    const total = FIGURINHAS.filter((f) => this.figurinhaAMostra(f.id)).length;
-    const VAZIO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-    const slot = (f) => {
-      const tem = this.figurinhaAMostra(f.id);
-      return `<button class="album-slot ${f.tipo}${tem ? ' tem' : ''}" data-pick="f:${f.id}" aria-label="${tem ? f.name : '?'}">`
-        + `<img class="album-foto" data-figurinha="${f.id}" src="${VAZIO}" alt="" />`
-        + `<span class="album-nome">${tem ? f.name : '?'}</span></button>`;
-    };
-    const contagem = (lista) => lista.filter((f) => this.figurinhaAMostra(f.id)).length;
-
-    const pratas = FIGURINHAS_PRATEADAS;
-    const nPratas = contagem(pratas);
-    const secaoPrata = `<section class="album-secao prateada${nPratas === pratas.length ? ' completa' : ''}" data-secao="prata">`
-      + `<h3 class="album-pista">${t('🦄 Unicórnios prateados')}`
-      + `<span class="album-quantas">${nPratas}/${pratas.length}</span></h3>`
-      + `<div class="album-grade">${pratas.map(slot).join('')}</div>`
-      + `<p class="album-conta">${nPratas === pratas.length ? t('✨ Coleção completa!') : t('Os cartões prateados aparecem correndo em qualquer pista')}</p></section>`;
-
-    const secoes = TRACK_LIST.map((pista) => {
-      const douradas = figurinhasDaPista(pista.id, 'dourada');
-      const historia = figurinhasDaPista(pista.id, 'arcoiris');
-      const nDouradas = contagem(douradas);
-      const nHistoria = contagem(historia);
-      const aberta = this.isOwned('track', pista.id);
-      const completa = nDouradas === douradas.length && nHistoria === historia.length;
-      const rodape = completa
-        ? t('✨ Página completa!')
-        : aberta
-          ? t('Os cartões dourados e arco-íris aparecem correndo nesta pista')
-          : t('🔒 Abra esta pista para achar as figurinhas dela');
-      return `<section class="album-secao${completa ? ' completa' : ''}" data-secao="${pista.id}">`
-        + `<h3 class="album-pista">${pista.emoji} ${pista.name}`
-        + `<span class="album-quantas">${nDouradas + nHistoria}/${douradas.length + historia.length}</span></h3>`
-        + `<div class="album-grade">${douradas.map(slot).join('')}</div>`
-        + `<h4 class="album-historia">${t('🌈 A história')} <span>${nHistoria}/${historia.length}</span></h4>`
-        + `<div class="album-grade">${historia.map(slot).join('')}</div>`
-        + `<p class="album-conta">${rodape}</p></section>`;
-    }).join('');
-
-    this.ui.showOverlay({
-      title: t('📒 Álbum · {n} de {total}', { n: total, total: FIGURINHAS.length }),
-      html: `<div class="album">${secaoPrata}${secoes}</div>`,
-      buttons: [{ label: t('⬅️ Voltar'), onClick: () => this.showHome() }],
-      back: () => this.showHome(),
-      scroll: scroll ?? 0,
-    });
-    if (scroll === null) {
-      document.querySelector(`.album-secao[data-secao="${this.track.id}"]`)?.scrollIntoView({ block: 'start' });
-    }
-
-    // A foto de cada seção, na hora em que ela chega perto da tela.
-    const revelar = (secao) => {
-      const imgs = [...secao.querySelectorAll('img[data-figurinha]')];
-      const fotos = getStickerPortraits(imgs.map((img) => FIGURINHA[img.dataset.figurinha]));
-      for (const img of imgs) img.src = fotos[img.dataset.figurinha];
-    };
-    const secoesNaTela = document.querySelectorAll('.album-secao');
-    if (typeof IntersectionObserver === 'undefined') {
-      secoesNaTela.forEach(revelar);
-    } else {
-      this.albumObserver = new IntersectionObserver((vistas, observador) => {
-        for (const vista of vistas) {
-          if (!vista.isIntersecting) continue;
-          revelar(vista.target);
-          observador.unobserve(vista.target);
-        }
-      }, { rootMargin: '200px 0px' });
-      secoesNaTela.forEach((secao) => this.albumObserver.observe(secao));
-    }
-
-    this.ui.bindExtra((qual, el) => {
-      if (!qual.startsWith('f:')) return;
-      const id = qual.slice(2);
-      if (this.figurinhaAMostra(id)) { sfx.tap(); this.showFigurinha(id, this.ui.extraScroll()); return; }
-      // A que falta não abre: chacoalha e diz onde ela se acha.
-      const f = FIGURINHA[id];
-      el.classList.remove('nao');
-      void el.offsetWidth;
-      el.classList.add('nao');
-      if (f.tipo === 'prateada') {
-        this.ui.toast(t('📒 Ache correndo em qualquer pista!'));
-        return;
-      }
-      const pista = TRACKS[f.pista];
-      const anterior = f.tipo === 'arcoiris' && figurinhasDaPista(f.pista, 'arcoiris').some((o) => o.ordem < f.ordem && !this.figurinhaAMostra(o.id));
-      this.ui.toast(!this.isOwned('track', pista.id)
-        ? t('🔒 Abra esta pista para achar as figurinhas dela')
-        : anterior
-          ? t('🌈 A história vem em ordem: ache antes o capítulo que falta')
-          : t('📒 Ache correndo na pista {pista}!', { pista: pista.name }));
-    });
-  }
-
-  // Uma figurinha do álbum, grande: o cartão com a foto, o nome, a
-  // história e o número dela na coleção. Voltar devolve o álbum rolado onde
-  // estava. A moldura é da cor do tipo (dourada, prateada ou arco-íris).
-  showFigurinha(id, scroll) {
-    const f = FIGURINHA[id];
-    const pista = TRACKS[f.pista];
-    const foto = getStickerPortraits([f])[f.id];
-    const numero = f.tipo === 'prateada'
-      ? `${f.ordem + 1} / ${FIGURINHAS_PRATEADAS.length}`
-      : f.tipo === 'arcoiris'
-        ? t('Capítulo {n} de {total}', { n: f.ordem + 1, total: STICKERS_PER_PAGE })
-        : `${f.ordem + 1} / ${STICKERS_PER_PAGE}`;
-    this.screen = 'figurinha';
-    this.ui.showOverlay({
-      title: f.tipo === 'prateada' ? t('🦄 Unicórnios prateados') : `${pista.emoji} ${pista.name}`,
-      html: `
-        <div class="figurinha-palco">
-          <div class="figurinha-grande ${f.tipo}">
-            <img class="figurinha-foto" src="${foto}" alt="" />
-            <span class="figurinha-nome">${f.name}</span>
-            <p class="figurinha-historia">${f.story}</p>
-            <span class="figurinha-numero">${numero}</span>
-          </div>
-        </div>`,
-      buttons: [{ label: t('📒 Voltar ao álbum'), huge: true, onClick: () => this.showAlbum(scroll) }],
-      back: () => this.showAlbum(scroll),
-    });
-    const cartao = document.querySelector('.figurinha-grande');
-    this.encaixarFigurinha(cartao);
-    // A foto pode chegar depois (é tirada na hora): refaz a conta com ela.
-    cartao?.querySelector("img")?.addEventListener("load", () => this.encaixarFigurinha(cartao), { once: true });
-    this.inclinarFigurinha(cartao);
-    speak(`${f.name}. ${f.story}`);
-  }
-
-  // O cartão grande cabe na bandeja sem rolar: se o que sobra de altura é
-  // menos do que ele precisa (celular pequeno, ou deitado), ele estreita —
-  // a foto é quadrada, então cada pixel a menos de largura é quase um a
-  // menos de altura. Como o texto quebra em mais linhas quando estreita,
-  // a conta é refeita algumas vezes.
-  encaixarFigurinha(cartao) {
-    const area = document.querySelector('#overlay-extra');
-    const palco = cartao?.parentElement;
-    if (!area || !palco) return;
-    // O que passa é o que a bandeja teria de rolar (os botões de baixo
-    // entram na conta sozinhos).
-    for (let i = 0; i < 5; i++) {
-      const sobra = area.scrollHeight - area.clientHeight;
-      if (sobra <= 0) break;
-      cartao.style.width = `${Math.max(210, cartao.offsetWidth - sobra * 1.15 - 2)}px`;
-    }
-  }
-
-  // A figurinha grande inclina para onde o dedo (ou o mouse) está, como
-  // uma figurinha de verdade virada contra a luz: o cartão gira em 3D e um
-  // brilho corre por cima dele (o CSS faz o desenho com --rx, --ry, --gx e
-  // --gy). No celular é arrastando o dedo por cima; ao soltar, ela volta.
-  inclinarFigurinha(cartao) {
-    if (!cartao || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const GIRO = 22;   // graus, no canto
-    const mover = (e) => {
-      const caixa = cartao.getBoundingClientRect();
-      const x = Math.min(1, Math.max(0, (e.clientX - caixa.left) / caixa.width));
-      const y = Math.min(1, Math.max(0, (e.clientY - caixa.top) / caixa.height));
-      cartao.style.setProperty('--ry', `${((x - 0.5) * GIRO).toFixed(2)}deg`);
-      cartao.style.setProperty('--rx', `${((0.5 - y) * GIRO).toFixed(2)}deg`);
-      cartao.style.setProperty('--gx', `${(x * 100).toFixed(1)}%`);
-      cartao.style.setProperty('--gy', `${(y * 100).toFixed(1)}%`);
-      cartao.classList.add('inclinada');
-    };
-    const soltar = () => {
-      cartao.classList.remove('inclinada');
-      for (const v of ['--rx', '--ry', '--gx', '--gy']) cartao.style.removeProperty(v);
-    };
-    cartao.addEventListener('pointerdown', (e) => {
-      // O dedo fica preso ao cartão enquanto arrasta, mesmo saindo dele.
-      if (e.pointerType !== 'mouse') cartao.setPointerCapture?.(e.pointerId);
-      mover(e);
-    });
-    cartao.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'mouse' || cartao.hasPointerCapture?.(e.pointerId)) mover(e);
-    });
-    cartao.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') soltar(); });
-    cartao.addEventListener('pointercancel', soltar);
-    cartao.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') soltar(); });
-  }
 
   // Pegou um power-up: guarda o tempo dele e avisa na tela.
   takePower(entity, index) {
@@ -5002,3 +4037,18 @@ export class Game {
     this.renderer.render(this.scene, this.camera);
   }
 }
+
+// Os métodos que moram em src/game/telas/ (ver o comentário de cada arquivo).
+Object.assign(
+  Game.prototype,
+  metodosDoAlbum,
+  metodosDosEnfeites,
+  metodosDaMissao,
+  metodosDaLoja,
+  metodosDaPintura,
+  metodosDoTempo,
+  metodosDaCopia,
+);
+
+// Usados pelas telas de src/game/telas/.
+export { STATE, BAU, formatSegundos, escapeHtml };

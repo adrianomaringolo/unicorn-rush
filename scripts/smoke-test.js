@@ -12,7 +12,7 @@ import { TRACK_LIST } from '../src/game/tracks.js';
 import { POWERUP_LIST, createPowerup } from '../src/models/powerups.js';
 import { LEVELS, levelData } from '../src/game/levels.js';
 import { createKey } from '../src/models/collectibles.js';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { EN } from '../src/game/i18n-en.js';
 import { setIdioma } from '../src/game/i18n.js';
@@ -182,6 +182,11 @@ console.log(`chave mágica: ${countMeshes(createKey())} peças`);
   console.log(`pintura: ${DESENHOS.length} desenho(s), divisão em áreas e gabaritos ok`);
 }
 
+// As telas que moram fora do Game.js (ver src/game/telas/): entram nas
+// conferências de ícone e de tradução junto com ele.
+const TELAS = readdirSync(new URL('../src/game/telas/', import.meta.url))
+  .filter((f) => f.endsWith('.js')).map((f) => `src/game/telas/${f}`);
+
 // Emoji sem ícone: o jogo não mostra emoji do aparelho (ver o README,
 // "Ícones"). Todo emoji escrito no que vai para a tela precisa ter o seu
 // desenho em scripts/icones/ e a linha em ARQUIVOS (src/game/icons.js) —
@@ -194,6 +199,7 @@ console.log(`chave mágica: ${countMeshes(createKey())} peças`);
     'index.html', 'src/game/Game.js', 'src/game/ui.js', 'src/game/config.js', 'src/game/tracks.js',
     'src/game/falas.js', 'src/game/tutorial.js', 'src/game/story.js', 'src/models/characters.js',
     'src/models/powerups.js', 'src/models/accessories.js', 'src/models/stickers.js',
+    ...TELAS,
   ];
   const semIcone = [];
   for (const arquivo of naTela) {
@@ -324,7 +330,7 @@ for (const track of TRACK_LIST) {
   console.log(`inglês: ${Object.keys(EN).length} frases, nenhuma faltando`);
   // As frases da interface: tudo que passa por `t('…')` no código, mais o
   // que está marcado com `data-t` no index.html.
-  const fonte = ['src/game/Game.js', 'src/game/ui.js']
+  const fonte = ['src/game/Game.js', 'src/game/ui.js', ...TELAS]
     .map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 

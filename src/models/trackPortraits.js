@@ -4,6 +4,7 @@
 // pista é montada em miniatura — chão, caminho, alguns enfeites, um obstáculo
 // e o céu dela — e fotografada uma vez só.
 import * as THREE from 'three';
+import { lerFotos, guardarFoto } from './fotosGuardadas.js';
 import {
   createDecoration, createObstacle, createMountains, createAmbience,
   createMoon, createStars, createSun, createRainbow, createWaveCrest,
@@ -168,6 +169,14 @@ function miniatura(track) {
   return cena;
 }
 
+// As miniaturas guardadas no aparelho (ver fotosGuardadas.js), lidas antes
+// da primeira tela. Só valem se estiverem todas: faltando uma, tira tudo.
+export async function carregarPistasGuardadas(pistas) {
+  const achadas = await lerFotos('pista', pistas.map((p) => p.id));
+  if (cache || pistas.some((p) => !achadas[p.id])) return;
+  cache = Object.fromEntries(pistas.map((p) => [p.id, achadas[p.id].url]));
+}
+
 export function getTrackPortraits(pistas, tamanho = 240) {
   if (cache) return cache;
 
@@ -200,6 +209,7 @@ export function getTrackPortraits(pistas, tamanho = 240) {
 
     renderer.render(cena, camera);
     cache[pista.id] = renderer.domElement.toDataURL('image/png');
+    guardarFoto('pista', pista.id, cache[pista.id]);
 
     descartar(mini);
     cena.background.dispose();

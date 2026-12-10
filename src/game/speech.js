@@ -166,6 +166,14 @@ export function speak(text) {
   falarComAparelho(limpo);
 }
 
+// Fala mesmo com a voz desligada. Só para o que a criança **precisa**
+// ouvir e talvez ainda não saiba ler: o aviso de que o tempo do dia está
+// acabando e a tela de quando ele acaba (ver telas/tempo.js).
+export function falarSempre(text) {
+  const limpo = semEmoji(text || '');
+  if (limpo) falarComAparelho(limpo);
+}
+
 function falarComAparelho(text) {
   if (!suporta()) return;
   try {

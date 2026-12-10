@@ -73,6 +73,8 @@ const ARQUIVOS = {
   '🔢': 'input_numbers',
   '↩️': 'right_arrow_curving_left',
   '⏱️': 'stopwatch',
+  '💾': 'floppy_disk',
+  '📂': 'open_file_folder',
   '🎯': 'direct_hit',
   '🐠': 'tropical_fish',
   '🐢': 'turtle',
