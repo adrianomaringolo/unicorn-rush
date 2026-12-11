@@ -110,6 +110,10 @@ function disposeObject(root) {
   });
 }
 
+// A cor lisa do palco nas telas de escolha: um lilás claro, que não é de
+// nenhuma pista.
+const FUNDO_VAZIO = 0xe9d8ff;
+
 function gradientTexture(top, bottom) {
   const canvas = document.createElement('canvas');
   canvas.width = 2; canvas.height = 256;
@@ -335,7 +339,10 @@ export class Game {
   // Céu, neblina e luz mudam junto com a pista.
   applyTrackLook() {
     const track = this.track;
-    this.scene.background?.dispose?.();
+    (this.fundoGuardado || this.scene.background)?.dispose?.();
+    this.fundoGuardado = null;
+    if (this.world) this.world.root.visible = true;
+    this.fundoVazio = false; // o próximo quadro refaz, se ainda for tela de escolha
     this.scene.background = gradientTexture(track.sky[0], track.sky[1]);
     this.scene.fog.color.setHex(track.fog.color);
     this.scene.fog.near = track.fog.near;
@@ -2280,7 +2287,25 @@ export class Game {
     this.camera.position.z += (distanciaAlvo - this.camera.position.z) * follow;
     this.camera.lookAt(this.player.x * (0.25 + 0.6 * ceu) + lado, (lobby ? lobby.look : previewLook) + this.player.y * 0.3, preview || resultado ? -3 : -8);
 
+    this.esvaziarFundo(this.emTelaDeEscolha());
     this.renderer.render(this.scene, this.camera);
+  }
+
+  // Nas telas de escolha o palco fica vazio: sem pista, cenário, nuvens nem
+  // céu pintado, só uma cor lisa atrás do unicórnio. É o que mais pesa no
+  // celular — o cenário inteiro era desenhado a cada quadro atrás de uma
+  // lista que cobre metade da tela. Ao sair, o céu da pista volta como estava.
+  esvaziarFundo(vazio) {
+    if (vazio === !!this.fundoVazio || !this.world) return;
+    this.fundoVazio = vazio;
+    this.world.root.visible = !vazio;
+    if (vazio) {
+      this.fundoGuardado = this.scene.background;
+      this.scene.background = new THREE.Color(FUNDO_VAZIO);
+    } else {
+      this.scene.background = this.fundoGuardado;
+      this.fundoGuardado = null;
+    }
   }
 }
 

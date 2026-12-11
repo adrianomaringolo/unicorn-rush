@@ -302,7 +302,15 @@ export function persist() {
 // No modo teste o save da sessão continua mudando — chaves entram, fases
 // abrem, a corrida funciona igual —, mas nada disso é escrito no aparelho.
 // Ao recarregar, tudo volta a ser o que era.
-let testMode = !!save.testMode;
+// Só existe em localhost: num aparelho de verdade (o site publicado, o app)
+// o modo teste nem aparece, e uma marca antiga que sobrou no save é ignorada.
+// Fora do navegador (testes automáticos) não há `location`, e vale.
+export function modoTestePermitido() {
+  if (typeof location === 'undefined') return true;
+  return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+}
+
+let testMode = modoTestePermitido() && !!save.testMode;
 
 export function isTestMode() {
   return testMode;
@@ -312,6 +320,7 @@ export function isTestMode() {
 // direto no que está guardado, sem passar pelo `save` da sessão — que no
 // modo teste está sujo de propósito e não pode ir para o disco.
 export function setTestMode(on) {
+  if (!modoTestePermitido()) return false;
   let guardado = {};
   try { guardado = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* save novo */ }
   guardado.testMode = !!on;

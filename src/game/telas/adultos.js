@@ -11,7 +11,7 @@ import { pistasAbertas, unicorniosAbertos } from '../capitulos.js';
 import { LEVEL_COUNT } from '../levels.js';
 import { POWERUP_LIST } from '../../models/powerups.js';
 import { sfx } from '../audio.js';
-import { getSave, update, resetSave, isTestMode, setTestMode } from '../storage.js';
+import { getSave, update, resetSave, isTestMode, setTestMode, modoTestePermitido } from '../storage.js';
 import { falaApresentacao, falaLigou } from '../falas.js';
 import { canInstall, needsManualInstall, promptInstall } from '../install.js';
 import { speak, canSpeak, isOn as speechOn, setOn as setSpeech, vozesDoIdioma, nomeDaVoz, escolherVoz } from '../speech.js';
@@ -73,7 +73,7 @@ export const metodosDosAdultos = {
       { id: 'tempo', icone: '⏱️', nome: t('Tempo por dia'), valor: '' },
       { id: 'copia', icone: '💾', nome: t('Guardar cópia'), valor: '' },
       { id: 'restaurar', icone: '📂', nome: t('Restaurar cópia'), valor: '' },
-      {
+      modoTestePermitido() && {
         id: 'teste',
         icone: '🧪',
         nome: t('Modo teste'),

@@ -1835,18 +1835,18 @@ html, body {
    aparelho quando algo não bate. */
 .load-credito {
   position: absolute;
-  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 26px);
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 52px);
   left: 0;
   right: 0;
   margin: 0;
   text-align: center;
-  font-size: 12px;
+  font-size: 20px;
   font-weight: 600;
   color: var(--purple);
   opacity: .7;
 }
 .load-credito { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.load-autor { height: 20px; width: auto; display: block; }
+.load-autor { height: 34px; width: auto; max-width: 86vw; display: block; }
 .load-versao {
   position: absolute;
   bottom: max(14px, env(safe-area-inset-bottom));
