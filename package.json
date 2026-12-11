@@ -1,6 +1,6 @@
 {
   "name": "unicornrush",
-  "version": "0.70.0",
+  "version": "0.70.1",
   "description": "Jogo infantil de corrida com um unicórnio, feito com three.js",
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "sync-three": "cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js vendor/",
     "bump": "node scripts/bump-version.js",
     "gravar-uni": "node scripts/gravar-uni.js",
+    "gravar-fotos": "node scripts/gravar-fotos.mjs",
     "anuncio": "node scripts/anuncio.js",
     "video": "node scripts/video.js"
   },

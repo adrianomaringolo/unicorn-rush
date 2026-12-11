@@ -160,7 +160,7 @@ export const metodosDoAlbum = {
       const tem = this.figurinhaAMostra(f.id);
       const nova = tem && novas.has(f.id);
       return `<button class="album-slot ${f.tipo}${tem ? ' tem' : ''}${nova ? ' nova' : ''}" data-pick="f:${f.id}" aria-label="${tem ? f.name : '?'}">`
-        + `<img class="album-foto" data-figurinha="${f.id}" src="${fotoDeFigurinha(f.id) || VAZIO}" alt="" />`
+        + `<img class="album-foto" data-figurinha="${f.id}" src="${fotoDeFigurinha(f.id)}" alt="" loading="lazy" decoding="async" />`
         + (nova ? `<span class="album-nova">${t('Nova!')}</span>` : '')
         + `<span class="album-nome">${tem ? f.name : '?'}</span></button>`;
     };
@@ -214,32 +214,18 @@ export const metodosDoAlbum = {
       document.querySelector(`.album-secao[data-secao="${secao}"]`)?.scrollIntoView({ block: 'start' });
     }
 
-    // A foto de cada seção é pedida quando ela chega perto da tela, e
-    // chega aos poucos (ver filaDeFotos, em portraits.js): o pedido da seção
-    // que acabou de aparecer passa na frente. O álbum de antes, se ainda
-    // tinha foto na fila, é esquecido.
+    // As fotos são arquivos prontos (assets/figurinhas/, ver fotoDeFigurinha):
+    // o navegador carrega cada uma quando chega perto da tela. Só se um
+    // arquivo faltar o cartão pede a foto tirada na hora (a fila de
+    // portraits.js), como antes.
     pedirFotosDeFigurinhas([], () => {}, { limpar: true });
     const porFoto = (id, url) => {
       for (const img of document.querySelectorAll(`#overlay-extra img[data-figurinha="${id}"]`)) {
         if (img.getAttribute('src') !== url) img.src = url;
       }
     };
-    const revelar = (secao) => {
-      const ids = [...secao.querySelectorAll('img[data-figurinha]')].map((img) => img.dataset.figurinha);
-      pedirFotosDeFigurinhas(ids, porFoto);
-    };
-    const secoesNaTela = document.querySelectorAll('.album-secao');
-    if (typeof IntersectionObserver === 'undefined') {
-      secoesNaTela.forEach(revelar);
-    } else {
-      this.albumObserver = new IntersectionObserver((vistas, observador) => {
-        for (const vista of vistas) {
-          if (!vista.isIntersecting) continue;
-          revelar(vista.target);
-          observador.unobserve(vista.target);
-        }
-      }, { rootMargin: '200px 0px' });
-      secoesNaTela.forEach((secao) => this.albumObserver.observe(secao));
+    for (const img of document.querySelectorAll('#overlay-extra img[data-figurinha]')) {
+      img.addEventListener('error', () => pedirFotosDeFigurinhas([img.dataset.figurinha], porFoto), { once: true });
     }
 
     this.ui.bindExtra((qual, el) => {
@@ -313,12 +299,13 @@ export const metodosDoAlbum = {
       back: () => this.showAlbum(scroll),
     });
     const cartao = document.querySelector('.figurinha-grande');
-    if (!foto) {
+    // Arquivo faltando: tira a foto na hora.
+    cartao?.querySelector('.figurinha-foto')?.addEventListener('error', () => {
       pedirFotosDeFigurinhas([f.id], (qual, url) => {
         const img = qual === f.id && document.querySelector('.figurinha-grande .figurinha-foto');
         if (img) img.src = url;
       });
-    }
+    }, { once: true });
     this.encaixarFigurinha(cartao);
     // A foto pode chegar depois (é tirada na hora): refaz a conta com ela.
     cartao?.querySelector("img")?.addEventListener("load", () => this.encaixarFigurinha(cartao), { once: true });

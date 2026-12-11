@@ -217,7 +217,12 @@ const fotosDeEnfeite = filaDeFotos({
     descartar(peca);
   },
 });
-export const miniaturaDeEnfeite = (id) => fotosDeEnfeite.foto(id);
+// As miniaturas vêm prontas: arquivos em assets/enfeites/, gravados por
+// `npm run gravar-enfeites` com este mesmo estúdio. O celular só baixa e
+// mostra — não monta uma cena 3D por enfeite. A fila acima continua aqui só
+// de reserva: se um arquivo faltar (enfeite novo sem gravar), a tela pede a
+// foto por ela (ver pedirFotosDosEnfeites).
+export const miniaturaDeEnfeite = (id) => `./assets/enfeites/${id}.webp`;
 export const pedirMiniaturas = (ids, avisar, opcoes) => fotosDeEnfeite.pedir(ids, avisar, opcoes);
 
 // As fotos das figurinhas, para o álbum: a dourada é o modelo sozinho; a
@@ -253,7 +258,11 @@ const fotosDeFigurinha = filaDeFotos({
     scene.remove(modelo);
   },
 });
-export const fotoDeFigurinha = (id) => fotosDeFigurinha.foto(id);
+// Como as dos enfeites, as fotos vêm prontas (assets/figurinhas/, gravadas
+// por `npm run gravar-fotos`); a fila acima é só a reserva de um arquivo
+// que faltar. Não vão no pré-cache do sw.js: o service worker guarda cada
+// uma na primeira vez que o álbum a mostra.
+export const fotoDeFigurinha = (id) => `./assets/figurinhas/${id}.webp`;
 export const pedirFotosDeFigurinhas = (ids, avisar, opcoes) => fotosDeFigurinha.pedir(ids, avisar, opcoes);
 
 // A prateada: o unicórnio posado, de três-quartos de frente (pelo lado

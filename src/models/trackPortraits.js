@@ -4,13 +4,10 @@
 // pista é montada em miniatura — chão, caminho, alguns enfeites, um obstáculo
 // e o céu dela — e fotografada uma vez só.
 import * as THREE from 'three';
-import { lerFotos, guardarFoto } from './fotosGuardadas.js';
 import {
   createDecoration, createObstacle, createMountains, createAmbience,
   createMoon, createStars, createSun, createRainbow, createWaveCrest,
 } from './scenery.js';
-
-let cache = null;
 
 function ceuTextura(cores) {
   const canvas = document.createElement('canvas');
@@ -169,16 +166,23 @@ function miniatura(track) {
   return cena;
 }
 
-// As miniaturas guardadas no aparelho (ver fotosGuardadas.js), lidas antes
-// da primeira tela. Só valem se estiverem todas: faltando uma, tira tudo.
-export async function carregarPistasGuardadas(pistas) {
-  const achadas = await lerFotos('pista', pistas.map((p) => p.id));
-  if (cache || pistas.some((p) => !achadas[p.id])) return;
-  cache = Object.fromEntries(pistas.map((p) => [p.id, achadas[p.id].url]));
+// As miniaturas das pistas são arquivos prontos: assets/pistas/<id>.webp,
+// gravados por `npm run gravar-fotos` com `fotografarPistas`, logo abaixo. O
+// celular não monta uma cena 3D por pista na abertura (eram 17, tiradas
+// todas de uma vez, no trabalho mais pesado da tela de carregamento).
+export const fotoDaPista = (id) => `./assets/pistas/${id}.webp`;
+
+// Mantido por compatibilidade com a abertura: não há mais o que ler do
+// aparelho.
+export async function carregarPistasGuardadas() {}
+
+export function getTrackPortraits(pistas) {
+  return Object.fromEntries(pistas.map((p) => [p.id, fotoDaPista(p.id)]));
 }
 
-export function getTrackPortraits(pistas, tamanho = 240) {
-  if (cache) return cache;
+// Fotografa as pistas dos modelos 3D (só o gravar-fotos usa isto).
+export function fotografarPistas(pistas, tamanho = 240) {
+  const cache = {};
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(tamanho, tamanho);
@@ -191,7 +195,6 @@ export function getTrackPortraits(pistas, tamanho = 240) {
   camera.position.set(4.2, 7.4, 11);
   camera.lookAt(-0.6, 1.6, -8);
 
-  cache = {};
   for (const pista of pistas) {
     const cena = new THREE.Scene();
     cena.background = ceuTextura(pista.sky);
@@ -209,7 +212,6 @@ export function getTrackPortraits(pistas, tamanho = 240) {
 
     renderer.render(cena, camera);
     cache[pista.id] = renderer.domElement.toDataURL('image/png');
-    guardarFoto('pista', pista.id, cache[pista.id]);
 
     descartar(mini);
     cena.background.dispose();

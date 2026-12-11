@@ -40,9 +40,7 @@ export const metodosDosEnfeites = {
     this.ui.showPause(false);
     this.ui.setWallet(this.coracoes, true, '💗');
 
-    // As fotos chegam aos poucos (ver pedirMiniaturas): até lá, o cartão
-    // fica com um quadradinho transparente do mesmo tamanho.
-    const VAZIO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+    // As fotos são arquivos prontos (ver miniaturaDeEnfeite).
     const vestindo = this.vestindoDe(this.character.id);
     const cartao = (enfeite) => {
       const meu = this.temEnfeite(enfeite.id);
@@ -52,7 +50,7 @@ export const metodosDosEnfeites = {
         ? enfeite.name
         : `<span class="cast-price${this.coracoes < enfeite.preco ? ' falta' : ''}">💗 ${enfeite.preco}</span>`;
       return `<button class="${classes}" data-pick="${enfeite.id}" aria-pressed="${usando}" aria-label="${enfeite.name}">`
-        + `<img class="cast-face" data-enfeite="${enfeite.id}" src="${miniaturaDeEnfeite(enfeite.id) || VAZIO}" alt="" />`
+        + `<img class="cast-face" data-enfeite="${enfeite.id}" src="${miniaturaDeEnfeite(enfeite.id)}" alt="" loading="lazy" decoding="async" />`
         + `${meu ? '' : '<span class="cast-lock">🔒</span>'}`
         + `<span class="cast-name">${rodape}</span></button>`;
     };
@@ -94,16 +92,18 @@ export const metodosDosEnfeites = {
     this.pedirFotosDosEnfeites();
   },
 
-  // Pede as fotos dos enfeites na ordem em que estão na tela, e põe cada
-  // uma no lugar quando chega (se a tela ainda for a mesma).
-  pedirFotosDosEnfeites(primeiro = null) {
-    const ids = [...document.querySelectorAll('#overlay-extra img[data-enfeite]')].map((img) => img.dataset.enfeite);
-    if (primeiro) ids.unshift(primeiro);
-    pedirMiniaturas([...new Set(ids)], (id, url) => {
+  // As miniaturas já são arquivos prontos (assets/enfeites/), então não há o
+  // que pedir. Só fica a reserva: se algum arquivo faltar, aquele cartão
+  // pede a foto tirada na hora (a fila de portraits.js), como antes.
+  pedirFotosDosEnfeites() {
+    const poe = (id, url) => {
       for (const img of document.querySelectorAll(`#overlay-extra img[data-enfeite="${id}"]`)) {
         if (img.getAttribute('src') !== url) img.src = url;
       }
-    }, { limpar: true });
+    };
+    for (const img of document.querySelectorAll('#overlay-extra img[data-enfeite]')) {
+      img.addEventListener('error', () => pedirMiniaturas([img.dataset.enfeite], poe), { once: true });
+    }
   },
 
   // Depois de vestir ou tirar, a grade continua a mesma: só muda qual

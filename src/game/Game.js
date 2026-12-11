@@ -230,7 +230,7 @@ export class Game {
     this.clock = new THREE.Clock();
     this.ui.setWallet(this.save.stats.keys || 0);
     this.reset();
-    this.renderer.setAnimationLoop(() => this.tick());
+    this.renderer.setAnimationLoop((agora) => this.quadro(agora));
   }
 
   // Monta (ou remonta) o cenário da pista escolhida.
@@ -2113,6 +2113,21 @@ export class Game {
     if (this.lives <= 0) this.gameOver();
   }
 
+  // Numa tela de escolha (enfeites, unicórnios, pistas, álbum…) a pista fica
+  // parada e nada nela é urgente: só o unicórnio girando no palco. No celular
+  // isso roda a 30 quadros por segundo em vez de 60 — metade do trabalho da
+  // GPU, que ainda está dividindo o aparelho com a lista que rola por cima.
+  // O lobby (sem bandeja) e a corrida continuam no ritmo cheio.
+  emTelaDeEscolha() {
+    return this.state === STATE.READY && !!this.ui.palco();
+  }
+
+  quadro(agora) {
+    if (this.handheld && this.emTelaDeEscolha() && agora - (this.ultimoQuadro || 0) < 30) return;
+    this.ultimoQuadro = agora;
+    this.tick();
+  }
+
   tick() {
     const dt = Math.min(this.clock.getDelta(), 0.05);
     // Durante a contagem o mundo escorre devagar (o mesmo passo das telas de
@@ -2149,7 +2164,9 @@ export class Game {
     const resultado = this.state === STATE.OVER && (!!this.ui.palco() || this.festa);
     // Abrindo o baú a pista também para: o baú é o centro da tela, e a
     // pista rolando atrás dele tirava a atenção da tampa abrindo.
-    const parada = congelado || resultado || this.screen === 'bau';
+    // E com uma tela de escolha aberta: a pista corria atrás da lista, sem
+    // ninguém olhar, só gastando bateria e quadros.
+    const parada = congelado || resultado || this.screen === 'bau' || this.emTelaDeEscolha();
     const worldSpeed = playing
       ? this.speed * (boosting ? POWERUPS.boost.speed : rushing ? RUSH_SPEED : 1)
       : parada ? 0 : this.mode.startSpeed * 0.35;
