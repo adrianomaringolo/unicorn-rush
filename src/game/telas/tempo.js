@@ -17,7 +17,8 @@ import { falarSempre } from '../speech.js';
 import { t } from '../i18n.js';
 import { iniciarRelogio } from '../tempo.js';
 import { getFotosDaBrincadeira } from '../../models/portraits.js';
-import { STATE, escapeHtml } from '../Game.js';
+import { STATE } from '../config.js';
+import { nomeDoPerfil } from '../texto.js';
 
 const AVISO = 120;   // segundos antes do fim: o aviso para ir terminando
 
@@ -140,7 +141,7 @@ export const metodosDoTempo = {
     };
     this.screen = 'tempo-extra';
     this.ui.showOverlay({
-      title: t('⏱️ Tempo de {nome}', { nome: escapeHtml(perfil?.name || t('Amiguinho')) }),
+      title: t('⏱️ Tempo de {nome}', { nome: nomeDoPerfil(perfil) }),
       text: t('O tempo de hoje acabou. Quer dar mais um pouco, só hoje?'),
       buttons: [
         { label: t('➕ Mais 15 minutos hoje'), huge: true, onClick: () => dar(15) },
@@ -163,7 +164,7 @@ export const metodosDoTempo = {
       return `
         <button class="ajuste" data-pick="${p.id}">
           <span class="ajuste-icone">${p.avatar}</span>
-          <span class="ajuste-nome">${escapeHtml(p.name || t('Amiguinho'))}
+          <span class="ajuste-nome">${nomeDoPerfil(p)}
             <small class="ajuste-sub">${t('hoje: {tempo}', { tempo: minutos(tempo.segundos / 60) })}</small></span>
           <span class="ajuste-valor">${valor}</span>
         </button>`;
@@ -186,7 +187,7 @@ export const metodosDoTempo = {
     const opcao = (m) => `<button class="tempo-opcao${tempo.limite === m ? ' escolhido' : ''}" data-pick="${m ?? 'livre'}">`
       + `${m === null ? t('Sem limite') : minutos(m)}</button>`;
     this.ui.showOverlay({
-      title: `${perfil.avatar} ${escapeHtml(perfil.name || t('Amiguinho'))}`,
+      title: `${perfil.avatar} ${nomeDoPerfil(perfil)}`,
       text: t('Hoje: {jogado} jogados.', { jogado: minutos(tempo.segundos / 60) })
         + (tempo.extra ? ` ${t('(+{extra} dados hoje)', { extra: minutos(tempo.extra) })}` : ''),
       html: `<div class="tempo-opcoes">${LIMITES_DE_TEMPO.map(opcao).join('')}</div>`,

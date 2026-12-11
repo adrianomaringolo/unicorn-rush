@@ -208,3 +208,7 @@ export const COLORS = {
   heart: 0xff5d8f,
   star: 0xffe066,
 };
+
+// Em que pé está a corrida: pronta para largar, correndo, pausada ou
+// terminada. Usado pelo Game.js e pelas telas de src/game/telas/.
+export const STATE = { READY: 'ready', PLAYING: 'playing', PAUSED: 'paused', OVER: 'over' };

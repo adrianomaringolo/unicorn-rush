@@ -12,7 +12,7 @@ import { speak } from '../speech.js';
 import { t } from '../i18n.js';
 import { DESENHOS, DESENHO } from '../pintura.js';
 import { miniatura, amostraDoModo } from '../telaPintura.js';
-import { STATE } from '../Game.js';
+import { STATE } from '../config.js';
 
 export const metodosDaPintura = {
   // Antes da grade, a escolha do modo: dois cartões grandes, cada um com a

@@ -5,7 +5,7 @@
 //
 // O nome do cache carrega a versão do jogo: ao subi-la (com `npm run bump`),
 // o cache velho é apagado sozinho no aparelho de quem já jogou.
-const VERSION = 'unicornrush-v0.69.0';
+const VERSION = 'unicornrush-v0.69.1';
 
 const SHELL = [
   './',
@@ -35,7 +35,15 @@ const SHELL = [
   './src/game/telas/pintar.js',
   './src/game/telas/tempo.js',
   './src/game/telas/copia.js',
+  './src/game/telas/trilha.js',
+  './src/game/telas/historia.js',
+  './src/game/telas/boasvindas.js',
+  './src/game/telas/perfis.js',
+  './src/game/telas/adultos.js',
+  './src/game/telas/escolhas.js',
+  './src/game/telas/licao.js',
   './src/game/tempo.js',
+  './src/game/texto.js',
   './src/game/falas.js',
   './src/game/haptics.js',
   './src/game/audio.js',

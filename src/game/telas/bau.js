@@ -19,7 +19,11 @@ import { haptics } from '../haptics.js';
 import { getSave, update } from '../storage.js';
 import { speak } from '../speech.js';
 import { t } from '../i18n.js';
-import { STATE, BAU } from '../Game.js';
+import { STATE } from '../config.js';
+
+// O tamanho do baú arco-íris no palco (ver animarBau). Os tempos e a
+// subida do prêmio ficam em ABERTURA, em models/chest.js.
+const BAU = { escala: 1.15 };
 
 export const metodosDaMissao = {
   // Conta um acontecimento para a missão de hoje. A lição do Aprender não

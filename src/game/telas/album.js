@@ -12,7 +12,7 @@ import { sfx } from '../audio.js';
 import { getSave, update, isTestMode } from '../storage.js';
 import { speak } from '../speech.js';
 import { t } from '../i18n.js';
-import { STATE } from '../Game.js';
+import { STATE } from '../config.js';
 
 export const metodosDoAlbum = {
   // Qual figurinha nasce nesta corrida. Três montes, cada um com o seu

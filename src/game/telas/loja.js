@@ -11,7 +11,8 @@ import { getSave, update } from '../storage.js';
 import { falaEhSua } from '../falas.js';
 import { STORY_END } from '../story.js';
 import { t } from '../i18n.js';
-import { STATE, formatSegundos } from '../Game.js';
+import { STATE } from '../config.js';
+import { formatSegundos } from '../texto.js';
 
 export const metodosDaLoja = {
   // Evoluir os power-ups: para onde as chaves continuam servindo depois de

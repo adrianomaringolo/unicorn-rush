@@ -2986,6 +2986,13 @@ src/
       pintar.js       escolha do modo e grade de desenhos de pintar
       tempo.js        limite de tempo por dia: aviso, Uni da bola, portão
       copia.js        guardar e restaurar a cópia de segurança
+      trilha.js       a trilha das fases de cada pista
+      historia.js     o livro da história
+      boasvindas.js   primeira vez: idioma, convite da voz e do Aprender
+      perfis.js       criar, trocar e apagar perfil
+      adultos.js      cantinho dos adultos, sobre, estatísticas, versão nova
+      escolhas.js     modo, grade e ficha de unicórnios e pistas, revelação
+      licao.js        o modo Aprender (as aulas)
     tempo.js          o relógio do tempo de jogo (só com o jogo à vista)
     world.js          pista rolando, spawn de itens e obstáculos, partículas
     input.js          teclado, arrastar e botões de toque
@@ -3018,6 +3025,8 @@ src/
                       arco-íris, lua, estrelas, montanhas, o chão, as placas
                       de distância e a faixa do recorde
 scripts/smoke-test.js monta tudo fora do navegador (npm run check)
+scripts/conferir-telas.mjs abre cada tela num Chrome sem janela (npm run check:telas)
+tests/               testes do node:test: storage, relógio do tempo, texto (npm test)
 scripts/gravar-uni.html  o modelo 3D da Uni galopando, quadro a quadro
 scripts/gravar-uni.js    grava esses quadros no WebP do carregamento
 scripts/anuncio.html     os 22 unicórnios posando atrás do letreiro
@@ -3084,6 +3093,32 @@ O script confere os três antes de escrever qualquer um e recusa se estiverem
 em versões diferentes — melhor falhar do que deixar um para trás. **Todo
 commit que muda o jogo deve subir a versão**; a regra também está no
 `CLAUDE.md`, para quem mexer no projeto depois.
+
+## Testes
+
+| Comando | O que faz | Precisa de |
+| --- | --- | --- |
+| `npm run check` | o teste de fumaça (`scripts/smoke-test.js`) e depois os testes de `tests/` | só o Node |
+| `npm test` | só os testes de `tests/` (rápidos, menos de 1 s) | só o Node |
+| `npm run check:telas` | abre cada tela do jogo num Chrome sem janela, nos dois idiomas, e falha se alguma der erro | o Google Chrome |
+| `npm run cobertura` | roda o check e os testes medindo quanto do código cada um passa | só o Node |
+
+- **O teste de fumaça** monta todos os modelos, simula as fases, a missão
+  do dia e a pintura, e confere tradução e ícones (ver "O que o `npm run
+  check` cobre").
+- **Os testes de `tests/`** usam o `node:test`, que já vem no Node (nada a
+  instalar). Cobrem o que o jogo guarda no aparelho (`storage.js`: perfis,
+  cópia de segurança, tempo por dia), o relógio do tempo de jogo
+  (`tempo.js`) e os ajudantes de texto (`texto.js`). O
+  `tests/aparelho.js` faz um `localStorage` de mentira e reabre o
+  `storage.js` do zero, como o jogo abrindo num aparelho; o relógio usa o
+  `mock.timers` do Node para virar o dia e o tempo passar.
+- **O `check:telas`** (`scripts/conferir-telas.mjs`) sobe um servidor e um
+  perfil de Chrome só dele: não mexe no jogo de ninguém. Tela nova entra na
+  lista `PASSOS`. Leva cerca de um minuto e meio.
+
+Regra nova que mexe com o progresso (o que fica guardado, o que se perde)
+ganha teste em `tests/`.
 
 ## Atalhos de teste
 

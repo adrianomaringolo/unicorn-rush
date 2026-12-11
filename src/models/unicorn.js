@@ -154,16 +154,9 @@ function makeMane(colors, fiery = false) {
     mane.add(lock);
     locks.push(lock);
   }
-  // A raiz da crina: uma faixa lisa em cima da crista, onde os cachos
-  // nascem — sem ela, entre um cacho e outro aparecia o pescoço careca.
-  const raiz = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.1, 0.62, 4, 10),
-    new THREE.MeshLambertMaterial({ color: colors[0] })
-  );
-  raiz.scale.set(1.05, 1, 0.9);
-  raiz.position.set(0, 1.62, -0.52);
-  raiz.rotation.x = Math.PI / 2 - 0.9;
-  mane.add(raiz);
+  // Não há "raiz" por baixo dos cachos: a faixa que havia ali para o
+  // pescoço não aparecer careca tinha a ponta de cima saindo do meio da
+  // crina como uma bola, e os cachos já cobrem a crista sozinhos.
 
   mane.userData.locks = locks;
   return mane;

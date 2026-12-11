@@ -8,8 +8,14 @@ o resto fica para depois. Marque `[x]` quando terminar.
       sozinhas, cada uma no seu arquivo: álbum, enfeites, baú e loja.
 - [x] Sem mudar nada do que a criança vê: só mudar de lugar.
 - Ficou em `src/game/telas/` (álbum, enfeites, baú, loja e pintar); o
-  `Game.js` caiu de 5 004 para ~4 040 linhas. Próximos candidatos, se
-  quiser continuar: a trilha das fases, o livro da história e os perfis.
+  `Game.js` caiu de 5 004 para ~4 040 linhas.
+- [x] Segunda rodada (10/12/2026): trilha das fases, história, boas-vindas,
+      perfis, cantinho dos adultos, escolhas (modo, grade, ficha, revelação)
+      e a lição do Aprender também saíram; o `Game.js` ficou com ~2 290
+      linhas, só a cena, a corrida e o lobby. `STATE` foi para
+      `config.js` e os ajudantes de texto (`escapeHtml`, `formatSegundos`,
+      `nomeDoPerfil`) para `src/game/texto.js`: as telas não importam mais
+      nada do `Game.js`.
 
 ## 1. As outras telas pesadas abrirem leves, como a de enfeites — feito
 - [x] Retratos dos unicórnios e das pistas: guardados no aparelho e lidos

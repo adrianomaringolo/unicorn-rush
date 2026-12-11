@@ -60,7 +60,10 @@ Não use emoji que não tenha ícone, nem deixe para depois: o
 ## Ordem de trabalho
 
 Rode `npm run check` antes de considerar qualquer mudança pronta — ele monta
-todos os modelos e simula as fases fora do navegador. Para ver na tela,
+todos os modelos, simula as fases fora do navegador e roda os testes de
+`tests/`. Mexeu em tela, rode também `npm run check:telas` (abre cada uma
+num Chrome sem janela). Regra nova que mexe com o progresso ganha teste em
+`tests/`. Para ver na tela,
 `npm start` e abrir `http://localhost:5173`.
 
 O resto (arquitetura, como inventar personagem e pista, atalhos de teste no

@@ -14,7 +14,7 @@ import { sfx } from '../audio.js';
 import { exportarCopia, importarCopia, problemaDaCopia } from '../storage.js';
 import { t, idioma } from '../i18n.js';
 import { VERSION } from '../version.js';
-import { escapeHtml } from '../Game.js';
+import { nomeDoPerfil } from '../texto.js';
 
 export const metodosDaCopia = {
   async guardarCopia() {
@@ -75,7 +75,7 @@ export const metodosDaCopia = {
       ? '?'
       : quando.toLocaleDateString(idioma() === 'en' ? 'en-US' : 'pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
     const perfis = dados.perfis.list
-      .map((p) => `<span class="copia-perfil">${p.avatar || ''} ${escapeHtml(p.name || t('Amiguinho'))}</span>`).join('');
+      .map((p) => `<span class="copia-perfil">${p.avatar || ''} ${nomeDoPerfil(p)}</span>`).join('');
     this.ui.showOverlay({
       title: t('📂 Restaurar cópia'),
       text: t('Cópia de {data}. Tudo o que está neste aparelho vai ser trocado por ela:', { data }),
