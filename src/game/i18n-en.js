@@ -276,6 +276,11 @@ export const EN = {
   'A Uni abriu a última porta e chamou o Eco para correr. E aí, pela primeira vez, ele sentiu alegria — e todo mundo pôde vê-lo! Hoje ele corre com os outros pelas pistas do reino, e ninguém mais fica sozinho por lá.':
     'Uni opened the last door and asked Echo to come and run. And then, for the very first time, he felt joy — and everybody could see him! Today he runs with the others across the tracks of the kingdom, and nobody is ever left alone there again.',
 
+  'Os cartões dourados aparecem correndo nesta pista': 'The golden cards show up running on this track',
+  'Mas e agora…?': 'But now what…?',
+  'A Uni encontrou muitos amigos, mas ainda faltam vários para serem achados. E quem trancou todos eles? O arco-íris pediu que a gente espere um pouquinho: novos mistérios vão ser revelados…?':
+    'Uni found so many friends, but several are still waiting to be found. And who locked them all away? The rainbow asked us to wait just a little: new mysteries are about to be revealed…?',
+
   // --- As lições do modo Aprender -------------------------------------------
   'A pista anda sozinha — este vem até você ⭐': 'The track moves by itself — this one comes to you ⭐',
   'Vá para a esquerda e pegue o coração 💗': 'Go left and pick up the heart 💗',
@@ -312,6 +317,7 @@ export const EN = {
   'Velocidade': 'Speed',
   'Carregando o jogo': 'Loading the game',
   'Preparando a pista': 'Getting the track ready',
+  'Criado independentemente por': 'Independently created by',
   'Pausar o jogo': 'Pause the game',
   'Ligar ou desligar o som': 'Turn the sound on or off',
   'Correr mais rápido': 'Run faster',
@@ -555,6 +561,7 @@ export const EN = {
   'Ops! Aqui não dói 💗': "Oops! Nothing hurts in here 💗",
   'Quase!': 'So close!',
   '✅ Pronto': '✅ Done',
+  '🧹 Remover enfeite': '🧹 Remove accessory',
   '⬅️ Toque na seta da esquerda': '⬅️ Tap the left arrow',
   '➡️ Toque na seta da direita': '➡️ Tap the right arrow',
   '⬅️ ➡️ Toque numa das setas': '⬅️ ➡️ Tap one of the arrows',

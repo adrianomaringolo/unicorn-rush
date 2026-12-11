@@ -8,6 +8,7 @@
 import { fotoDeFigurinha, pedirFotosDeFigurinhas } from '../../models/portraits.js';
 import { FIGURINHAS, FIGURINHA, figurinhasDaPista, FIGURINHAS_PRATEADAS, colecaoDe, PREMIO, STICKERS_PER_PAGE } from '../../models/stickers.js';
 import { TRACKS, TRACK_LIST } from '../tracks.js';
+import { pistasAbertas, soObjetos } from '../capitulos.js';
 import { sfx } from '../audio.js';
 import { getSave, update, isTestMode } from '../storage.js';
 import { speak } from '../speech.js';
@@ -27,8 +28,9 @@ export const metodosDoAlbum = {
     const sorteia = (lista) => lista[Math.floor(Math.random() * lista.length)];
     const montes = [
       [0.5, falta(figurinhasDaPista(this.track.id, 'dourada')), sorteia],
-      [0.3, falta(figurinhasDaPista(this.track.id, 'arcoiris')), (lista) => lista[0]],
-      [0.2, falta(FIGURINHAS_PRATEADAS), sorteia],
+      // Sem o capítulo 2 aberto o álbum é só de objetos (ver capitulos.js).
+      [0.3, soObjetos() ? [] : falta(figurinhasDaPista(this.track.id, 'arcoiris')), (lista) => lista[0]],
+      [0.2, soObjetos() ? [] : falta(FIGURINHAS_PRATEADAS), sorteia],
     ].filter(([, lista]) => lista.length);
     if (!montes.length) return null;
     let sorte = Math.random() * montes.reduce((soma, [peso]) => soma + peso, 0);
@@ -44,11 +46,13 @@ export const metodosDoAlbum = {
   // (da arco-íris, só o próximo capítulo de cada história) e as prateadas.
   figurinhasParaOBau() {
     const falta = (lista) => lista.filter((f) => !this.temFigurinha(f.id));
-    const abertas = TRACK_LIST.filter((p) => this.isOwned('track', p.id));
+    const abertas = pistasAbertas(TRACK_LIST).filter((p) => this.isOwned('track', p.id));
     return [
       ...abertas.flatMap((p) => falta(figurinhasDaPista(p.id, 'dourada'))),
-      ...abertas.map((p) => falta(figurinhasDaPista(p.id, 'arcoiris'))[0]).filter(Boolean),
-      ...falta(FIGURINHAS_PRATEADAS),
+      ...(soObjetos() ? [] : [
+        ...abertas.map((p) => falta(figurinhasDaPista(p.id, 'arcoiris'))[0]).filter(Boolean),
+        ...falta(FIGURINHAS_PRATEADAS),
+      ]),
     ];
   },
 
@@ -146,7 +150,11 @@ export const metodosDoAlbum = {
     }
     const novas = this.novasNoAlbum || new Set();
 
-    const total = FIGURINHAS.filter((f) => this.figurinhaAMostra(f.id)).length;
+    // Sem o capítulo 2: só as douradas (objetos) das pistas abertas.
+    const doAlbum = soObjetos()
+      ? FIGURINHAS.filter((f) => f.tipo === 'dourada' && pistasAbertas([{ id: f.pista }]).length)
+      : FIGURINHAS;
+    const total = doAlbum.filter((f) => this.figurinhaAMostra(f.id)).length;
     const VAZIO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
     const slot = (f) => {
       const tem = this.figurinhaAMostra(f.id);
@@ -160,38 +168,39 @@ export const metodosDoAlbum = {
 
     const pratas = FIGURINHAS_PRATEADAS;
     const nPratas = contagem(pratas);
-    const secaoPrata = `<section class="album-secao prateada${nPratas === pratas.length ? ' completa' : ''}" data-secao="prata">`
+    const secaoPrata = soObjetos() ? '' : `<section class="album-secao prateada${nPratas === pratas.length ? ' completa' : ''}" data-secao="prata">`
       + `<h3 class="album-pista">${t('🦄 Unicórnios prateados')}`
       + `<span class="album-quantas">${nPratas}/${pratas.length}</span></h3>`
       + `<div class="album-grade">${pratas.map(slot).join('')}</div>`
       + `<p class="album-conta">${nPratas === pratas.length ? t('✨ Coleção completa!') : t('Os cartões prateados aparecem correndo em qualquer pista')}</p></section>`;
 
-    const secoes = TRACK_LIST.map((pista) => {
+    const secoes = pistasAbertas(TRACK_LIST).map((pista) => {
       const douradas = figurinhasDaPista(pista.id, 'dourada');
-      const historia = figurinhasDaPista(pista.id, 'arcoiris');
+      const historia = soObjetos() ? [] : figurinhasDaPista(pista.id, 'arcoiris');
       const nDouradas = contagem(douradas);
       const nHistoria = contagem(historia);
       const aberta = this.isOwned('track', pista.id);
       const completa = nDouradas === douradas.length && nHistoria === historia.length;
+      const soDouradas = soObjetos();
       const rodape = completa
         ? t('✨ Página completa!')
         : aberta
-          ? t('Os cartões dourados e arco-íris aparecem correndo nesta pista')
+          ? (soDouradas ? t('Os cartões dourados aparecem correndo nesta pista') : t('Os cartões dourados e arco-íris aparecem correndo nesta pista'))
           : t('🔒 Abra esta pista para achar as figurinhas dela');
       return `<section class="album-secao${completa ? ' completa' : ''}" data-secao="${pista.id}">`
         + `<h3 class="album-pista">${pista.emoji} ${pista.name}`
         + `<span class="album-quantas">${nDouradas + nHistoria}/${douradas.length + historia.length}</span></h3>`
         + `<div class="album-grade">${douradas.map(slot).join('')}</div>`
-        + `<h4 class="album-historia">${t('🌈 A história')} <span>${nHistoria}/${historia.length}</span>`
+        + (soDouradas ? '' : `<h4 class="album-historia">${t('🌈 A história')} <span>${nHistoria}/${historia.length}</span>`
         // Com os quatro capítulos, a história vira um livrinho (lerHistoria).
         + (nHistoria === historia.length ? `<button class="album-ler" data-pick="ler:${pista.id}">${t('📖 Ler')}</button>` : '')
         + '</h4>'
-        + `<div class="album-grade">${historia.map(slot).join('')}</div>`
+        + `<div class="album-grade">${historia.map(slot).join('')}</div>`)
         + `<p class="album-conta">${rodape}</p></section>`;
     }).join('');
 
     this.ui.showOverlay({
-      title: t('📒 Álbum · {n} de {total}', { n: total, total: FIGURINHAS.length }),
+      title: t('📒 Álbum · {n} de {total}', { n: total, total: doAlbum.length }),
       html: `<div class="album">${secaoPrata}${secoes}</div>`,
       buttons: [{ label: t('⬅️ Voltar'), onClick: () => this.showHome() }],
       back: () => this.showHome(),
@@ -200,7 +209,7 @@ export const metodosDoAlbum = {
     if (scroll === null) {
       // Abre onde está a novidade (a primeira figurinha nova), ou na pista
       // escolhida.
-      const primeira = FIGURINHAS.find((f) => novas.has(f.id));
+      const primeira = doAlbum.find((f) => novas.has(f.id));
       const secao = primeira ? (primeira.tipo === 'prateada' ? 'prata' : primeira.pista) : this.track.id;
       document.querySelector(`.album-secao[data-secao="${secao}"]`)?.scrollIntoView({ block: 'start' });
     }

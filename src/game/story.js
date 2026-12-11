@@ -655,10 +655,31 @@ export const STORY_END = [
   },
 ];
 
+// ---- O fim do capítulo 1 ----------------------------------------------
+//
+// A versão que ainda não tem o capítulo 2 (ver capitulos.js) fecha o livro
+// aqui, quando os dez amigos do capítulo 1 estão livres. Termina numa
+// pergunta de propósito: o mistério continua. Não cobra nada de ninguém e
+// não fala em compra. A figura é só uma interrogação low-poly em 3D
+// (`modelo`, ver models/interrogacao.js): sem foto e sem desenho.
+export const STORY_CAP1 = [
+  {
+    id: 'interrogacao',
+    image: null,
+    modelo: 'interrogacao',
+    title: 'Mas e agora…?',
+    text: 'A Uni encontrou muitos amigos, mas ainda faltam vários para serem '
+      + 'achados. E quem trancou todos eles? O arco-íris pediu que a gente '
+      + 'espere um pouquinho: novos mistérios vão ser revelados…?',
+  },
+];
+
 // O livro que a criança vê. As duas últimas páginas só entram depois das
-// doze fases (ver Game.storyBook).
-export function storyPages(comFim = false) {
-  return comFim ? [...STORY, ...STORY_END] : STORY;
+// doze fases (ver Game.storyBook); e a do capítulo 1, enquanto o capítulo 2
+// não está aberto, quando os amigos do capítulo 1 estão todos livres.
+export function storyPages(comFim = false, comCap1 = false) {
+  if (comFim) return [...STORY, ...STORY_END];
+  return comCap1 ? [...STORY, ...STORY_CAP1] : STORY;
 }
 
 export const STORY_PAGES = STORY.length;

@@ -5,6 +5,7 @@
 import { t } from './i18n.js';
 import { CHARACTER_LIST } from '../models/characters.js';
 import { TRACKS } from './tracks.js';
+import { pistasAbertas, unicorniosAbertos } from './capitulos.js';
 
 // A voz lê texto, não figurinha nem HTML: sem tirar os emoji, o "⭐" no meio
 // de "as estrelas ⭐ valem o dobro" vira "estrela branca média" em alguns
@@ -23,8 +24,9 @@ const emLista = (nomes) => (nomes.length > 1
 
 // As pistas em que o unicórnio corre mais rápido (HTML, para a ficha).
 export function rapidasDoUnicornio(item) {
-  if (!item.fast?.length) return '';
-  const nomes = item.fast.map((pista) => `<b>${TRACKS[pista]?.emoji || ''} ${TRACKS[pista]?.name || pista}</b>`);
+  const abertas = pistasAbertas((item.fast || []).map((id) => ({ id })));
+  if (!abertas.length) return '';
+  const nomes = abertas.map(({ id: pista }) => `<b>${TRACKS[pista]?.emoji || ''} ${TRACKS[pista]?.name || pista}</b>`);
   return t('⚡ Corre mais rápido em {pistas}', { pistas: emLista(nomes) });
 }
 
@@ -32,7 +34,7 @@ export function rapidasDoUnicornio(item) {
 // diz se um unicórnio que se conquista (`earned`, o Eco) já foi encontrado
 // — enquanto for mistério, o nome dele aqui entregaria que existe.
 export function rapidasDaPista(item, possui = () => false) {
-  const donos = CHARACTER_LIST.filter((c) => c.fast?.includes(item.id))
+  const donos = unicorniosAbertos(CHARACTER_LIST).filter((c) => c.fast?.includes(item.id))
     .filter((c) => !c.earned || possui(c));
   if (!donos.length) return '';
   return t('⚡ Correm mais rápido aqui: {unicornios}', {

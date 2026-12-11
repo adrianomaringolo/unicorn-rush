@@ -76,6 +76,8 @@ const PASSOS = [
   ['portão dos adultos', 'game.portaoDoTempo()'],
   ['tempo extra', 'game.showTempoExtra()'],
   ['liberar', 'st.definirLimite(st.activeProfile().id, null); game.desbloquearTempo()'],
+  // Por último (deixa tudo libertado no save): a página que fecha o capítulo 1.
+  ['fim do capítulo 1', "st.update((s) => { s.shop.characters = game.shopOf('character').lista.map((c) => c.id); }); game.save = st.getSave(); game.showStory(99)"],
 ];
 
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));

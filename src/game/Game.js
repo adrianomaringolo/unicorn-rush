@@ -28,6 +28,7 @@ import { haptics } from './haptics.js';
 import { getSave, update, isTestMode, activeProfile } from './storage.js';
 import * as music from './music.js';
 import { falaVitoria } from './falas.js';
+import { capituloAberto, pistasAbertas, unicorniosAbertos } from './capitulos.js';
 import { watchInstall } from './install.js';
 import { speak, setOn as setSpeech, restaurarVozes } from './speech.js';
 import { withIcons } from './icons.js';
@@ -457,7 +458,7 @@ export class Game {
   shopOf(kind) {
     return kind === 'track'
       ? {
-        kind, guardados: 'tracks', lista: TRACK_LIST, slots: TRACK_SLOTS,
+        kind, guardados: 'tracks', lista: pistasAbertas(TRACK_LIST), slots: capituloAberto() >= 2 ? TRACK_SLOTS : 0,
         obter: (id) => TRACKS[id], preco: trackPrice,
         retratos: () => getTrackPortraits(TRACK_LIST),
         atual: () => this.track,
@@ -472,7 +473,7 @@ export class Game {
         chamada: () => t('é para lá que a corrida vai'),
       }
       : {
-        kind, guardados: 'characters', lista: CHARACTER_LIST, slots: CHARACTER_SLOTS,
+        kind, guardados: 'characters', lista: unicorniosAbertos(CHARACTER_LIST), slots: capituloAberto() >= 2 ? CHARACTER_SLOTS : 0,
         obter: (id) => CHARACTERS[id], preco: characterPrice,
         retratos: () => this.retratosDosUnicornios(),
         atual: () => this.character,
@@ -1358,7 +1359,7 @@ export class Game {
 
   // Quantos unicórnios ainda faltam libertar (para a ficha do Eco).
   get missingFriends() {
-    return CHARACTER_LIST.filter((c) => !c.earned && !this.isOwned('character', c.id)).length;
+    return unicorniosAbertos(CHARACTER_LIST).filter((c) => !c.earned && !this.isOwned('character', c.id)).length;
   }
 
   // As duas últimas páginas do livro — a resposta de "quem trancou?" — só
@@ -1370,6 +1371,8 @@ export class Game {
   // amigos. Quem já libertou os 21 merece o fim do livro mesmo que ainda
   // vá comprar a Caverna depois.
   get storyEndUnlocked() {
+    // Sem o capítulo 2 aberto o Eco e o fim não existem (ver capitulos.js).
+    if (capituloAberto() < 2) return false;
     // `!c.earned` evita a volta em círculo: o Eco é conquistado *por* esta
     // condição, então ele não pode fazer parte dela.
     return CHARACTER_LIST.filter((c) => !c.earned)
@@ -1377,12 +1380,21 @@ export class Game {
   }
 
   // Ganhou o fim do livro e ainda não leu: o botão da tela inicial chama.
+  // O capítulo 1 acabou: sem o capítulo 2 aberto, todos os amigos que
+  // existem estão livres — o livro ganha a página da interrogação.
+  get storyCap1Unlocked() {
+    if (capituloAberto() >= 2) return false;
+    return unicorniosAbertos(CHARACTER_LIST).filter((c) => !c.earned)
+      .every((c) => this.isOwned('character', c.id));
+  }
+
   get storyEndNew() {
-    return this.storyEndUnlocked && !this.save.storyEndSeen;
+    return (this.storyEndUnlocked && !this.save.storyEndSeen)
+      || (this.storyCap1Unlocked && !this.save.storyCap1Seen);
   }
 
   get storyBook() {
-    return storyPages(this.storyEndUnlocked);
+    return storyPages(this.storyEndUnlocked, this.storyCap1Unlocked);
   }
 
   // Pausa: congela a pista e abre as opções. Volta com o mesmo botão, com

@@ -10,6 +10,7 @@ import { COLORS } from '../config.js';
 import { getChestPortrait } from '../../models/portraits.js';
 import { FIGURINHA, createStickerCard } from '../../models/stickers.js';
 import { ENFEITES, ENFEITE, montarEnfeiteSozinho } from '../../models/accessories.js';
+import { enfeitesAbertos } from '../capitulos.js';
 import { missaoDeHoje, diasSeguidos, contarNaMissao, sortearPremio, aplicarPremio, DIAS_PARA_O_BAU } from '../missao.js';
 import { POWERUPS, POWERUP_LIST, createPowerup, ARCO_IRIS } from '../../models/powerups.js';
 import { createKey, createHeart } from '../../models/collectibles.js';
@@ -108,7 +109,7 @@ export const metodosDaMissao = {
     this.screen = 'bau';
     this.ui.showPause(false);
 
-    const premio = sortearPremio(this.save, { enfeites: ENFEITES, poderes: POWERUP_LIST, figurinhas: this.figurinhasParaOBau() });
+    const premio = sortearPremio(this.save, { enfeites: enfeitesAbertos(ENFEITES), poderes: POWERUP_LIST, figurinhas: this.figurinhasParaOBau() });
     update((save) => {
       save.baus -= 1;
       aplicarPremio(save, premio);

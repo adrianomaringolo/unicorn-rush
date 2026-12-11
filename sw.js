@@ -5,7 +5,7 @@
 //
 // O nome do cache carrega a versão do jogo: ao subi-la (com `npm run bump`),
 // o cache velho é apagado sozinho no aparelho de quem já jogou.
-const VERSION = 'unicornrush-v0.69.1';
+const VERSION = 'unicornrush-v0.70.0';
 
 const SHELL = [
   './',
@@ -16,6 +16,7 @@ const SHELL = [
   './assets/fonts/fredoka-latin.woff2',
   './assets/fonts/fredoka-latin-ext.woff2',
   './assets/loading/uni.webp',
+  './assets/logo-adrianomaringolo-dev.svg',
   './assets/icons/icon-64.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

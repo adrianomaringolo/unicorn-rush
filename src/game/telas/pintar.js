@@ -10,9 +10,12 @@ import { sfx } from '../audio.js';
 import { getSave, update } from '../storage.js';
 import { speak } from '../speech.js';
 import { t } from '../i18n.js';
-import { DESENHOS, DESENHO } from '../pintura.js';
+import { DESENHOS as TODOS_OS_DESENHOS, DESENHO } from '../pintura.js';
+import { desenhoDoCapitulo } from '../capitulos.js';
 import { miniatura, amostraDoModo } from '../telaPintura.js';
 import { STATE } from '../config.js';
+
+const DESENHOS_ABERTOS = () => TODOS_OS_DESENHOS.filter(desenhoDoCapitulo);
 
 export const metodosDaPintura = {
   // Antes da grade, a escolha do modo: dois cartões grandes, cada um com a
@@ -89,7 +92,7 @@ export const metodosDaPintura = {
 
     const modo = this.save.pinturaModo === 'numeros' ? 'numeros' : 'livre';
     const aberto = (d) => !d.personagem || this.isOwned('character', d.personagem);
-    const tiles = DESENHOS.map((d) => {
+    const tiles = DESENHOS_ABERTOS().map((d) => {
       const foto = this.miniaturas[`${modo}:${d.id}`] || d.arquivo;
       return `<button class="pintura-tile${aberto(d) ? '' : ' fechada'}" data-pick="${d.id}" aria-label="${t(d.nome)}">`
         + `<img class="pintura-tile-foto" src="${foto}" alt="" />`
@@ -136,7 +139,7 @@ export const metodosDaPintura = {
   // grade no meio, para.
   async gerarMiniaturas(modo) {
     const chave = modo === 'numeros' ? 'pinturasNumeros' : 'pinturas';
-    for (const d of DESENHOS) {
+    for (const d of DESENHOS_ABERTOS()) {
       const guardado = this.save[chave]?.[d.id];
       const nome = `${modo}:${d.id}`;
       if (!guardado || this.miniaturas[nome]) continue;

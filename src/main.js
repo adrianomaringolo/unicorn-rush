@@ -10,6 +10,7 @@ import { TRACK_LIST } from './game/tracks.js';
 import { carregarRetratosGuardados } from './models/portraits.js';
 import { carregarPistasGuardadas } from './models/trackPortraits.js';
 import * as music from './game/music.js';
+import { abrirCapitulo, capituloAberto } from './game/capitulos.js';
 
 // Initialize Vercel Web Analytics
 inject();
@@ -73,6 +74,7 @@ window.game = game; // útil para brincar no console
 //   chaves(500)   guarda 500 chaves mágicas (e salva)
 //   chaves()      o mesmo, com 500
 //   destravar()   libera todos os unicórnios e pistas de uma vez
+//   capitulo(2)   abre o capítulo 2 neste aparelho (capitulo(1) fecha; sem número, mostra qual está)
 //   zerar()       devolve o save ao começo (uma Uni, um Campo, zero chaves)
 //   musicaLeve()  liga (ou, com false, desliga) o modo leve da música
 //
@@ -90,8 +92,15 @@ window.destravar = () => {
     save.shop.characters = CHARACTER_LIST.map((c) => c.id);
     save.shop.tracks = TRACK_LIST.map((t) => t.id);
   });
+  abrirCapitulo(2);
   game.render();
   return `${CHARACTER_LIST.length} unicórnios e ${TRACK_LIST.length} pistas liberados`;
+};
+
+window.capitulo = (n) => {
+  if (n) abrirCapitulo(n);
+  game.showHome();
+  return `capítulo ${capituloAberto()} aberto`;
 };
 
 window.musicaLeve = (ligar = true) => (music.setLight(ligar)

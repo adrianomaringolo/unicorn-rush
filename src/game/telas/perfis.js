@@ -6,6 +6,7 @@
 // Game.js não ser um arquivo só de milhares de linhas. O Game.js os acopla
 // à classe com Object.assign(Game.prototype, …).
 import { CHARACTER_LIST } from '../../models/characters.js';
+import { unicorniosAbertos } from '../capitulos.js';
 import { sfx } from '../audio.js';
 import { listProfiles, activeProfile, createProfile, updateProfile, switchProfile, deleteProfile, MAX_PROFILES, resumoDoPerfil } from '../storage.js';
 import { t } from '../i18n.js';
@@ -27,7 +28,7 @@ export const metodosDosPerfis = {
     this.screen = 'novo-perfil';
     this.ui.showPause(false);
 
-    const avatares = CHARACTER_LIST.map((c) => c.emoji);
+    const avatares = unicorniosAbertos(CHARACTER_LIST).map((c) => c.emoji);
     let escolhido = perfil?.avatar || avatares[0];
 
     const html = `

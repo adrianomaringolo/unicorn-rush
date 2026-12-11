@@ -13,10 +13,12 @@ import { update } from '../storage.js';
 import { falaPagina } from '../falas.js';
 import { speak, stop as stopSpeech } from '../speech.js';
 import { t } from '../i18n.js';
+import { createViewerInterrogacao } from '../../models/interrogacao.js';
 import { STATE } from '../config.js';
 
 export const metodosDaHistoria = {
   showStory(pagina = 0) {
+    this.fecharViewer();
     this.state = STATE.READY;
     this.screen = 'story';
     const livro = this.storyBook;
@@ -43,7 +45,9 @@ export const metodosDaHistoria = {
       html: `
         <div class="book">
           <div class="book-art"${ultima ? '' : ' data-pick="proxima"'}>
-            <img class="book-img" src="${folha.image}" alt="" draggable="false" />
+            ${folha.modelo
+    ? '<div class="book-3d"></div>'
+    : `<img class="book-img" src="${folha.image}" alt="" draggable="false" />`}
             ${ultima ? '' : `<button class="book-skip" data-pick="pular">${t('Pular')}</button>`}
           </div>
           <div class="book-page">
@@ -73,10 +77,19 @@ export const metodosDaHistoria = {
       return undefined;
     });
 
+    // A página do capítulo 1 é um modelo 3D, não uma figura: monta no quadro.
+    if (folha.modelo) {
+      const quadro = document.querySelector('.book-3d');
+      if (quadro) {
+        this.viewer = createViewerInterrogacao(quadro);
+        quadro.appendChild(this.viewer.dom);
+      }
+    }
+
     // Faltou o arquivo da ilustração (deploy pela metade, cache estragado)?
     // A página cai no desenho em SVG que mora no próprio story.js, em vez de
     // ficar um buraco no meio do livro.
-    const figura = document.querySelector('.book-img');
+    const figura = folha.modelo ? null : document.querySelector('.book-img');
     figura?.addEventListener('error', () => {
       const moldura = figura.closest('.book-art');
       figura.remove();
@@ -85,7 +98,7 @@ export const metodosDaHistoria = {
 
     // A próxima página já vai chegando: a virada fica instantânea, sem o
     // quadro em branco enquanto a imagem baixa.
-    if (!ultima) new Image().src = livro[indice + 1].image;
+    if (!ultima && livro[indice + 1].image) new Image().src = livro[indice + 1].image;
 
     // Para quem ainda não lê: a voz do aparelho conta a página em voz alta.
     speak(falaPagina(folha));
@@ -123,11 +136,16 @@ export const metodosDaHistoria = {
     // Fechar no meio de uma página não deixa a voz terminando sozinha por
     // cima da tela seguinte.
     stopSpeech();
+    this.fecharViewer();
     if (!this.save.storySeen) update((save) => { save.storySeen = true; });
     // Leu até a última página do livro completo: o 📖 para de piscar.
     if (this.storyEndUnlocked && this.storyPage >= this.storyBook.length - 1
         && !this.save.storyEndSeen) {
       update((save) => { save.storyEndSeen = true; });
+    }
+    if (this.storyCap1Unlocked && this.storyPage >= this.storyBook.length - 1
+        && !this.save.storyCap1Seen) {
+      update((save) => { save.storyCap1Seen = true; });
     }
     music.play(this.track.id);      // fechou o livro, volta o tema da pista
     // Alguém combinou o que vem depois do livro (hoje: o portal do Eco,

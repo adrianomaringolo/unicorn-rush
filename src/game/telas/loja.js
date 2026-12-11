@@ -104,6 +104,7 @@ export const metodosDaLoja = {
     // Guardado *antes* da compra: é o que diz se foi esta que libertou o
     // último amigo.
     const faltavaAlguem = !this.storyEndUnlocked;
+    const faltavaCap1 = !this.storyCap1Unlocked;
     // Confere de novo na hora de debitar: a tela pode ter ficado aberta.
     if (!item || this.isOwned(kind, id) || this.wallet < preco) {
       sfx.deny();
@@ -124,8 +125,13 @@ export const metodosDaLoja = {
     // fechar, e o Eco aparece quando o livro fechar.
     const fechouOElenco = faltavaAlguem && this.storyEndUnlocked;
 
+    // E no capítulo 1, esta compra libertou o último amigo dele? Então o
+    // livro abre na página que fecha o capítulo.
+    const fechouOCap1 = faltavaCap1 && this.storyCap1Unlocked;
+
     this.revealUnlock(kind, item, () => {
       this.ui.toast(`${item.emoji} ${falaEhSua(item, kind)}`);
+      if (fechouOCap1) return this.showStory(this.storyBook.length - 1);
       if (!fechouOElenco) return loja.voltar();
       this.aposLivro = () => this.revealEco();
       return this.showStory(this.storyBook.length - STORY_END.length);

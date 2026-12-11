@@ -8,6 +8,11 @@
 // save — ver "Perfis", mais abaixo.
 
 import { CHARACTERS, CHARACTER_LIST } from '../models/characters.js';
+// Importado aqui de propósito: a marca dos capítulos precisa ser decidida
+// antes de o perfil padrão (logo abaixo) nascer — ver capitulos.js.
+import { iniciarCapitulos, capituloAberto, abrirCapituloSeMaior } from './capitulos.js';
+
+iniciarCapitulos();
 
 const LEGACY_KEY = 'unicornrush-save';       // de antes de existirem perfis
 const PROFILES_KEY = 'unicornrush-profiles';
@@ -37,6 +42,7 @@ const DEFAULTS = {
   testMode: false,       // modo teste: tudo liberado e nada é guardado
   storySeen: false,      // a história já foi contada uma vez?
   storyEndSeen: false,   // e o fim dela, que só abre depois das 12 fases?
+  storyCap1Seen: false,  // e a página que fecha o capítulo 1 (ver capitulos.js)?
   babyLevel: 1,          // sobe a cada vitória no modo Livre e aumenta a meta
   // Progresso das fases, uma entrada por pista: { campo: { unlocked, done } }.
   // Cada pista tem o seu caminho de doze fases, então comprar uma pista nova
@@ -349,6 +355,7 @@ export function exportarCopia(versaoDoJogo) {
     feitaEm: new Date().toISOString(),
     perfis: profiles,
     saves,
+    capitulos: capituloAberto(),
   };
 }
 
@@ -382,6 +389,8 @@ export function importarCopia(dados) {
     const limpo = dadosDoSave && typeof dadosDoSave === 'object' ? { ...dadosDoSave, testMode: false } : clone(DEFAULTS);
     try { localStorage.setItem(saveKeyFor(perfil.id), JSON.stringify(limpo)); } catch { /* sem espaço */ }
   }
+  // Cópia de antes dos capítulos (sem a marca) vem de quem já jogava: abre tudo.
+  abrirCapituloSeMaior(dados.capitulos ?? 2);
   const ativo = novos.some((p) => p.id === dados.perfis.activeId) ? dados.perfis.activeId : novos[0].id;
   profiles = { activeId: ativo, list: novos };
   writeProfiles(profiles);

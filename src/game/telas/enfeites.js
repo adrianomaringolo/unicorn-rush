@@ -5,12 +5,16 @@
 // Game.js não ser um arquivo só de milhares de linhas. O Game.js os acopla
 // à classe com Object.assign(Game.prototype, …).
 import { miniaturaDeEnfeite, pedirMiniaturas } from '../../models/portraits.js';
-import { ENFEITES, ENFEITE, vestirEnfeites, VAGAS } from '../../models/accessories.js';
+import { ENFEITES as TODOS_OS_ENFEITES, ENFEITE, vestirEnfeites, VAGAS } from '../../models/accessories.js';
+import { enfeitesAbertos } from '../capitulos.js';
 import { sfx } from '../audio.js';
 import { getSave, update, isTestMode } from '../storage.js';
 import { speak } from '../speech.js';
 import { t } from '../i18n.js';
 import { STATE } from '../config.js';
+
+// O que está à venda neste capítulo (ver capitulos.js).
+const ENFEITES_ABERTOS = () => enfeitesAbertos(TODOS_OS_ENFEITES);
 
 export const metodosDosEnfeites = {
   // O que um unicórnio está vestindo: { cabeca, rosto, pescoco }.
@@ -60,20 +64,28 @@ export const metodosDosEnfeites = {
     // coleções de época (na ordem do calendário).
     const ordem = (x, y) => x.preco - y.preco;
     const grade = (lista) => `<div class="cast-grid enfeites">${[...lista].sort(ordem).map(cartao).join('')}</div>`;
-    const secao = (titulo, lista, extra = '') => (lista.length
-      ? `<h3 class="enfeites-secao${extra}">${titulo}</h3>${grade(lista)}` : '');
+    // Cada seção tem o seu "Remover enfeite": devolve o unicórnio ao natural
+    // naquela parte (ou, nas coleções de época, em todas as partes em que
+    // ele estiver usando algo da coleção).
+    const tirar = (grupo, lista) => {
+      const ids = lista.map((e) => e.id);
+      const nada = !ids.some((id) => vestindo[ENFEITE[id].vaga] === id);
+      return `<button class="enfeites-tirar" data-pick="tirar:${grupo}"${nada ? ' disabled' : ''}>${t('🧹 Remover enfeite')}</button>`;
+    };
+    const secao = (titulo, lista, extra = '', grupo = extra.trim()) => (lista.length
+      ? `<h3 class="enfeites-secao${extra}">${titulo}</h3>${tirar(grupo, lista)}${grade(lista)}` : '');
     const PARTES = {
       cabeca: t('🎩 Cabeça'), rosto: t('🕶️ Rosto'), pescoco: t('📿 Pescoço'), asas: t('🪶 Asas'),
       patas: t('🧦 Patas'), cauda: t('🎀 Cauda'), chifre: t('🦄 Chifre'),
     };
-    const deSempre = ENFEITES.filter((e) => !e.natal && !e.halloween);
+    const deSempre = ENFEITES_ABERTOS().filter((e) => !e.natal && !e.halloween);
 
     this.ui.showOverlay({
       picker: true,
       title: t('🎀 Enfeites de {nome}', { nome: this.character.name }),
-      html: VAGAS.map((vaga) => secao(PARTES[vaga] || vaga, deSempre.filter((e) => e.vaga === vaga))).join('')
-        + secao(t('🎃 Halloween'), ENFEITES.filter((e) => e.halloween), ' halloween')
-        + secao(t('🎄 Natal'), ENFEITES.filter((e) => e.natal), ' natal'),
+      html: VAGAS.map((vaga) => secao(PARTES[vaga] || vaga, deSempre.filter((e) => e.vaga === vaga), '', vaga)).join('')
+        + secao(t('🎃 Halloween'), ENFEITES_ABERTOS().filter((e) => e.halloween), ' halloween')
+        + secao(t('🎄 Natal'), ENFEITES_ABERTOS().filter((e) => e.natal), ' natal'),
       scroll,
       buttons: [{ label: t('✅ Pronto'), huge: true, onClick: () => this.showHome() }],
       back: () => this.showHome(),
@@ -99,7 +111,10 @@ export const metodosDosEnfeites = {
   // cartões com foto) é o que travava no celular.
   marcarEnfeitesVestidos() {
     const vestindo = this.vestindoDe(this.character.id);
-    for (const cartao of document.querySelectorAll('#overlay-extra [data-pick]')) {
+    for (const botao of document.querySelectorAll('#overlay-extra .enfeites-tirar')) {
+      botao.disabled = !this.enfeitesDoGrupo(botao.dataset.pick.slice(6)).some((e) => vestindo[e.vaga] === e.id);
+    }
+    for (const cartao of document.querySelectorAll('#overlay-extra .cast-card[data-pick]')) {
       const enfeite = ENFEITE[cartao.dataset.pick];
       if (!enfeite) continue;
       const usando = vestindo[enfeite.vaga] === enfeite.id;
@@ -115,6 +130,7 @@ export const metodosDosEnfeites = {
   //   dá para comprar ..... pergunta antes (ver confirmarEnfeite)
   //   faltam corações ..... chacoalha e diz quantos faltam
   tocarEnfeite(id, el) {
+    if (id.startsWith('tirar:')) return this.tirarEnfeitesDoGrupo(id.slice(6));
     const enfeite = ENFEITE[id];
     if (!enfeite) return;
     if (this.temEnfeite(id)) {
@@ -130,6 +146,31 @@ export const metodosDosEnfeites = {
     }
     sfx.tap();
     this.confirmarEnfeite(id);
+  },
+
+  // Os enfeites de um grupo da tela: uma vaga, ou 'halloween' / 'natal'.
+  enfeitesDoGrupo(grupo) {
+    if (grupo === 'halloween' || grupo === 'natal') return ENFEITES_ABERTOS().filter((e) => e[grupo]);
+    return ENFEITES_ABERTOS().filter((e) => e.vaga === grupo && !e.natal && !e.halloween);
+  },
+
+  // "Remover enfeite": tira tudo o que o unicórnio veste naquele grupo e
+  // ele volta ao visual original.
+  tirarEnfeitesDoGrupo(grupo) {
+    const personagem = this.character.id;
+    const vestindo = this.vestindoDe(personagem);
+    const usados = this.enfeitesDoGrupo(grupo).filter((e) => vestindo[e.vaga] === e.id);
+    if (!usados.length) return;
+    sfx.tap();
+    update((save) => {
+      const atual = { ...(save.enfeites.vestindo?.[personagem] || {}) };
+      for (const e of usados) atual[e.vaga] = null;
+      save.enfeites.vestindo = { ...(save.enfeites.vestindo || {}), [personagem]: atual };
+    });
+    this.save = getSave();
+    vestirEnfeites(this.unicorn, this.vestindoDe(personagem));
+    this.applyTrackGlow();
+    this.marcarEnfeitesVestidos();
   },
 
   // Antes de gastar os corações, a pergunta. Eles custam muitas corridas para

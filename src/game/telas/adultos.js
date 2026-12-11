@@ -7,6 +7,7 @@
 import { MODES, DEFAULT_MODE } from '../config.js';
 import { CHARACTERS, CHARACTER_LIST } from '../../models/characters.js';
 import { TRACKS, TRACK_LIST } from '../tracks.js';
+import { pistasAbertas, unicorniosAbertos } from '../capitulos.js';
 import { LEVEL_COUNT } from '../levels.js';
 import { POWERUP_LIST } from '../../models/powerups.js';
 import { sfx } from '../audio.js';
@@ -336,12 +337,12 @@ export const metodosDosAdultos = {
         ${tile(Math.floor(stats.bests.adventure || 0), t('pontos na aventura'), '🥇')}
         ${tile(stats.keys || 0, t('chaves mágicas'), '🔑')}
         ${tile(Math.floor(Math.max(0, ...Object.values(stats.distances || { x: 0 }))), t('maior distância'), '🏁')}
-        ${tile(`${this.levelsDone()}/${LEVEL_COUNT * TRACK_LIST.length}`, t('fases feitas'), '🗺️')}
+        ${tile(`${this.levelsDone()}/${LEVEL_COUNT * pistasAbertas(TRACK_LIST).length}`, t('fases feitas'), '🗺️')}
       </div>
       <p class="stats-title">${t('Corridas em cada pista')}</p>
-      <div class="stats-rows">${bars(TRACK_LIST, stats.plays)}</div>
+      <div class="stats-rows">${bars(pistasAbertas(TRACK_LIST), stats.plays)}</div>
       <p class="stats-title">${t('Corridas com cada unicórnio')}</p>
-      <div class="stats-rows">${bars(CHARACTER_LIST, stats.chars)}</div>
+      <div class="stats-rows">${bars(unicorniosAbertos(CHARACTER_LIST), stats.chars)}</div>
       <p class="stats-title">${t('Power-ups pegos')}</p>
       <div class="stats-rows">${bars(POWERUP_LIST, stats.powers)}</div>
     `;
