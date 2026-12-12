@@ -40,17 +40,22 @@ export const metodosDaMissao = {
       : t('🎯 Missão do dia cumprida!'));
   },
 
-  // A bolha do lobby: o selo diz se há baú para abrir (🌈) ou se a missão
-  // de hoje já foi (✅). Com baú guardado ela pulsa, como a da história nova.
+  // A bolha da missão no lobby: o selo ✅ diz que a de hoje já foi.
   bolhaDaMissao(bolha) {
-    const baus = this.save.baus || 0;
     const cumprida = missaoDeHoje(this.save).cumprida;
-    const selo = baus ? '🌈' : cumprida ? '✅' : '';
-    return bolha('missao', '🎯', t('Missão'), `mini missao${baus ? ' nova' : ''}`, selo);
+    return bolha('missao', '🎯', t('Missão'), 'mini missao', cumprida ? '✅' : '');
+  },
+
+  // A bolha dos baús: só existe quando há baú arco-íris para abrir. Pisca,
+  // com o número de baús no selo.
+  bolhaDosBaus(bolha) {
+    const baus = this.save.baus || 0;
+    if (!baus) return '';
+    return bolha('baus', '🎁', t('Baús'), 'mini nova baus', String(baus));
   },
 
   // A tela da missão: a de hoje com o quanto falta, e a fileira dos 7 dias
-  // até o baú. Quem tem baú guardado abre daqui.
+  // até o baú. Os baús guardados abrem na bolha 🎁 do lobby.
   showMissao() {
     this.fecharViewer();
     this.state = STATE.READY;
@@ -61,7 +66,6 @@ export const metodosDaMissao = {
     const { missao } = hoje;
     const texto = t(missao.texto, { n: missao.n });
     const dias = diasSeguidos(this.save);
-    const baus = this.save.baus || 0;
     const porcento = Math.round((100 * hoje.feito) / missao.n);
     // Uma casa por dia; a sétima é o baú. As cumpridas ganham estrela.
     const casas = Array.from({ length: DIAS_PARA_O_BAU }, (_, i) => {
@@ -70,8 +74,6 @@ export const metodosDaMissao = {
       const miolo = bau ? `<img class="bau" src="${getChestPortrait()}" alt="" />` : feita ? '⭐' : String(i + 1);
       return `<span class="missao-dia${feita ? ' feita' : ''}${bau ? ' bau' : ''}">${miolo}</span>`;
     }).join('');
-    const avisoBaus = baus === 1 ? t('Você tem um baú arco-íris para abrir!')
-      : baus > 1 ? t('Você tem {n} baús arco-íris para abrir!', { n: baus }) : '';
 
     this.ui.showOverlay({
       title: t('🎯 Missão do dia'),
@@ -87,11 +89,8 @@ export const metodosDaMissao = {
           </div>
           <p class="missao-sequencia">${t('Cumpra a missão {n} dias seguidos e ganhe um baú arco-íris!', { n: DIAS_PARA_O_BAU })}</p>
           <div class="missao-dias">${casas}</div>
-          ${avisoBaus ? `<p class="missao-baus">${avisoBaus}</p>` : ''}
         </div>`,
-      buttons: baus
-        ? [{ label: t('🌈 Abrir o baú'), huge: true, arcoiris: true, onClick: () => this.abrirBau() }]
-        : [{ label: t('▶️ JOGAR'), huge: true, onClick: () => this.playNow() }],
+      buttons: [{ label: t('▶️ JOGAR'), huge: true, onClick: () => this.playNow() }],
       back: () => this.showHome(),
     });
     // O nome da tela primeiro, depois qual é a missão de hoje.
@@ -103,7 +102,7 @@ export const metodosDaMissao = {
   // e o prêmio sobe de dentro dele, girando (ver animarBau). A bandeja de
   // baixo só traz o nome do prêmio e os botões.
   abrirBau() {
-    if (!(this.save.baus > 0)) return this.showMissao();
+    if (!(this.save.baus > 0)) return this.showHome();
     this.fecharViewer();
     this.state = STATE.READY;
     this.screen = 'bau';
@@ -207,7 +206,7 @@ export const metodosDaMissao = {
   },
 
   // Pegou o baú arco-íris da ponte (ver TRECHO, em world.js): ele vai para
-  // a pilha de baús guardados, o mesmo da missão, e abre na bolha 🎯.
+  // a pilha de baús guardados, o mesmo da missão, e abre na bolha 🎁 do lobby.
   collectBau(entity, index) {
     for (const cor of ARCO_IRIS) this.world.burst(entity.position.clone().setY(1), cor);
     this.world.group.remove(entity);
@@ -218,6 +217,6 @@ export const metodosDaMissao = {
     this.ui.pop();
     update((save) => { save.baus = (save.baus || 0) + 1; });
     this.save = getSave();
-    this.ui.toast(t('🌈 Um baú arco-íris! Abra na Missão 🎯'));
+    this.ui.toast(t('🌈 Um baú arco-íris! Abra na bolha 🎁'));
   },
 };

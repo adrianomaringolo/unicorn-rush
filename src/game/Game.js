@@ -1140,6 +1140,7 @@ export class Game {
           <div class="lobby-rail dir">
             ${bolha('pintar', '🎨', t('Pintar'), 'pintar')}
             ${this.bolhaDaMissao(bolha)}
+            ${this.bolhaDosBaus(bolha)}
             ${bolha('stats', '📊', t('Estatísticas'), 'mini')}
             ${bolha('about', 'ℹ️', t('Sobre'), 'mini')}
             ${bolha('tutorial', '👆', t('Aprender'), 'mini aprender')}
@@ -1183,6 +1184,7 @@ export class Game {
       if (qual === 'album') return this.showAlbum();
       if (qual === 'pintar') return this.showPinturaModos();
       if (qual === 'missao') return this.showMissao();
+      if (qual === 'baus') return this.abrirBau();
       if (qual === 'about') return this.showAbout();
       if (qual === 'update') return this.applyUpdate();
       if (qual === 'perfil') return this.showProfileSwitcher();

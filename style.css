@@ -3877,7 +3877,6 @@ html, body {
 .missao-dia.feita { background: #fff1c4; border: 2px solid #ffd166; }
 .missao-dia.bau { background: none; border: none; }
 .missao-dia.bau img.bau { width: 100%; height: 100%; object-fit: contain; }
-.missao-baus { margin: 0; font-weight: 800; color: var(--pink); text-align: center; animation: bolha-chama 1.2s ease-in-out infinite; }
 
 .bau-premio-nome {
   width: fit-content; max-width: 100%; margin: 4px auto; box-sizing: border-box; align-self: center; justify-self: center;
@@ -3888,8 +3887,7 @@ html, body {
 }
 @keyframes bau-nome { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .bau-premio-nome, .missao-baus { animation-duration: .01s; animation-delay: 0s; animation-iteration-count: 1; }
-}
+  .bau-premio-nome, }
 
 /* O fim de uma fase (ver Game.festejar): o resumo da corrida — corações,
    chaves e tempo — entra um item de cada vez, e os botões só chegam

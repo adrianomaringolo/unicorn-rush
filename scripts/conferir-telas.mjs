@@ -65,6 +65,7 @@ const PASSOS = [
   ['enfeites', 'game.showEnfeites()'],
   ['provar um enfeite', "game.tocarEnfeite(document.querySelector('[data-pick]').dataset.pick, document.querySelector('[data-pick]'))"],
   ['missão do dia', 'game.showMissao()'],
+  ['lobby com baús', "st.update((s) => { s.baus = 2; }); game.save = st.getSave(); game.showHome(); if (!document.querySelector('.bolha.baus .bolha-selo')?.textContent.includes('2')) throw new Error('sem a bolha dos baús')"],
   ['abrir o baú', "st.update((s) => { s.baus = 1; }); game.save = st.getSave(); game.abrirBau()"],
   ['loja de poderes', 'game.showPowerShop()'],
   ['subir um poder', "game.levelUpPower('shield', document.body)"],
