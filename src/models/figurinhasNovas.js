@@ -36,6 +36,7 @@ export const PRATEADAS = [
   ['pipoca', 'empinada', 'Pipoca dançando no ritmo da música do Parque.'],
   ['perola', 'sentado', 'Pérola sentada, guardando um segredo do fundo do mar.'],
   ['eco', 'borboleta', 'Eco brincando com uma borboleta que só ele consegue ver.'],
+  ['elfo', 'voo', 'Elfo pairando no ar, como as renas que o ensinaram a voar.'],
 ];
 
 // Por pista, os quatro capítulos: [nome, história, cena].
@@ -213,5 +214,15 @@ export const HISTORIAS = {
       { arranjo: 'destaque', itens: ['hangingVine', 'vineTangle', 'butterfly'] }],
     ['O nó desatado', 'O Musgo desatou o nó de cipós com toda a calma, e a Selva fez festa.',
       { arranjo: 'roda', itens: ['vineTangle', 'jungleTree', 'butterfly', 'logObstacle', 'parrot'], unicornio: ['musgo', 'aceno'] }],
+  ],
+  polo: [
+    ['Véspera de Natal', 'No Polo Norte as luzinhas já estavam acesas, e a neve caía devagarinho.',
+      { arranjo: 'trilha', itens: ['christmasTree', 'snowPine', 'christmasTree', 'giftStack', 'snowman', 'snow'] }],
+    ['A oficina', 'A fumaça da chaminé subia cheirando a biscoito, e lá dentro os duendes não paravam de embrulhar.',
+      { arranjo: 'destaque', itens: ['santaWorkshop', 'elf', 'giftStack', 'christmasHouse'] }],
+    ['A rena de nariz vermelho', 'O Floco encontrou a rena, e o nariz dela acendeu o caminho inteiro.',
+      { arranjo: 'par', itens: ['reindeer', 'christmasTree', 'snow'], unicornio: ['floco', 'olhando'] }],
+    ['Presentes para todos', 'O Papai Noel carregou o trenó, deu um aceno e prometeu um presente para cada amigo.',
+      { arranjo: 'roda', itens: ['sleigh', 'santa', 'giftStack', 'reindeer', 'christmasTree'], unicornio: ['floco', 'aceno'] }],
   ],
 };

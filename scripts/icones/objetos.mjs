@@ -192,6 +192,15 @@ export const OBJETOS = {
         + brilho(58, 44, 2.5, 12, 0, 0.8) + '</g>';
     },
   },
+  busts_in_silhouette: {
+    emoji: '👥',
+    // O clone: a silhueta de trás, apagada, e a da frente, cheia.
+    desenho: (c) => `<g opacity=".6"><circle cx="82" cy="40" r="20" fill="${c.g('azul', 20, 60)}" ${st()}/>`
+      + `<path d="M46 112 Q46 72 82 72 Q118 72 118 112 Z" fill="${c.g('azul', 72, 112)}" ${st()}/></g>`
+      + `<circle cx="48" cy="50" r="22" fill="${c.g('roxo', 28, 72)}" ${st()}/>`
+      + `<path d="M8 116 Q8 82 48 82 Q88 82 88 116 Z" fill="${c.g('roxo', 82, 116)}" ${st()}/>`
+      + brilho(40, 42, 6, 3.5, -40, 0.7),
+  },
   magnet: {
     emoji: '🧲',
     desenho: (c) => `<path d="M36 22 V66 Q36 100 64 100 Q92 100 92 66 V22" fill="none" stroke="${O}" stroke-width="${26 + 2 * W}" stroke-linejoin="round"/>`

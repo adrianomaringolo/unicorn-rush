@@ -301,8 +301,8 @@ export const CHARACTERS = {
     scale: 1.03,
     proportions: { head: 1.06, legs: 0.96, eye: 1.05 },
     voice: 1.08,
-    // a Geada é dele, e a Noite gela do mesmo jeito
-    fast: ['geada', 'noite'],
+    // a Geada é dele, a Noite gela do mesmo jeito, e o Polo Norte é neve de novo
+    fast: ['geada', 'polo', 'noite'],
     // Ele é do gelo: chão escorregadio não o atrapalha (ignora o `laneGrip`
     // da pista).
     steady: true,
@@ -686,6 +686,47 @@ export const CHARACTERS = {
     trail: { colors: [0xc09cff, 0xe3dcff, 0xffffff, 0xbcaef5, 0xd8cff5, 0xf3eeff], width: 0.8 },
   },
 
+  // --- Os extras ------------------------------------------------------------
+  //
+  // `extra: true`: unicórnio de bônus. Faz parte do pacote pago (capítulo 2,
+  // ver capitulos.js) e se compra com chaves como os outros, mas **não conta**
+  // para o fim da história — dá para libertar todos os amigos, ver o Eco e
+  // fechar o livro sem nunca tocar neles. Aparecem na seção "Extras" da grade
+  // (ver gridHtml em telas/escolhas.js), depois dos vagos do elenco principal.
+
+  elfo: {
+    id: 'elfo',
+    name: 'Elfo',
+    emoji: '🎄',
+    extra: true,
+    title: 'o unicórnio que aprendeu a voar com as renas',
+    story: 'Elfo passou tanto tempo morando entre as renas do Papai Noel que '
+      + 'aprendeu a voar como elas. No reino mágico ele ainda não voa longe, '
+      + 'mas no segundo pulo fica boiando no ar — e, quanto mais rápido corre, '
+      + 'mais tempo consegue ficar lá em cima.',
+    price: 99,
+    // Creme de gengibre com o vermelho do gorro; a crina é vermelha, verde
+    // e branca, como um enfeite de Natal.
+    body: 0xfff1de,
+    hoof: 0xc92d3a,
+    muzzle: 0xf5cfa8,
+    horn: { color: 0xd62839, length: 0.62, radius: 0.092 },
+    hair: [0xd62839, 0x2f9e5b, 0xffffff, 0xd62839, 0x58c47f],
+    // Asa de pena, em branco e verde de pinheiro.
+    wing: { style: 'feather', colors: [0xffffff, 0xf3fff6, 0xd4f5de, 0xa8e6bd, 0x7fd19c] },
+    mark: { shape: 'bell', color: 0xffd23f },
+    // Pernas bem compridas, de quem vive entre as renas.
+    proportions: { head: 0.95, legs: 1.3, eye: 1 },
+    voice: 1.1,
+    // as pistas de Natal: o Polo Norte (a casa dele), a geada e a noite
+    fast: ['polo', 'geada', 'noite'],
+    // No segundo pulo paira no ar (ver Game.updatePlayer e `hoverTime`).
+    hover: { min: 1, max: 1.5 },
+    power: 'no segundo pulo ele paira no ar — quanto mais rápido, mais tempo',
+    aura: { kind: 'faisca', color: [0xffd23f, 0xff6b6b, 0xffffff, 0x7fd19c], count: 10, scale: 1.05 },
+    trail: { colors: [0xd62839, 0xffffff, 0x2f9e5b, 0xffd23f, 0xff8a8a, 0x7fd19c], width: 0.74 },
+  },
+
 };
 
 export const CHARACTER_LIST = Object.values(CHARACTERS);
@@ -694,9 +735,22 @@ export const DEFAULT_CHARACTER = 'uni';
 // Preço em chaves mágicas; 0 para quem já vem liberado (só a Uni, hoje).
 export const characterPrice = (character) => character?.price || 0;
 
-// O tamanho final do elenco. A grade desenha um espaço vazio para cada
-// unicórnio que ainda falta criar.
+// O tamanho final do elenco **principal** (os que a história prende). A grade
+// desenha um espaço vazio para cada um que ainda falta criar. Os `extra`
+// ficam fora desta conta: têm a seção deles.
 export const CHARACTER_SLOTS = 22;
+
+// Unicórnio de bônus: pacote pago, fora da história (ver `elfo`).
+export const isExtra = (character) => !!character?.extra;
+
+// Quanto tempo (s) o unicórnio paira no ar depois do segundo pulo.
+// `progresso` vai de 0 (começo da corrida, lento) a 1 (na velocidade máxima).
+export const hoverTime = (character, progresso) => {
+  const h = character?.hover;
+  if (!h) return 0;
+  const k = Math.min(1, Math.max(0, progresso || 0));
+  return h.min + (h.max - h.min) * k;
+};
 
 // Esse unicórnio corre mais rápido nesta pista?
 export const isFastOn = (character, trackId) =>

@@ -5,7 +5,7 @@
 //
 // O nome do cache carrega a versão do jogo: ao subi-la (com `npm run bump`),
 // o cache velho é apagado sozinho no aparelho de quem já jogou.
-const VERSION = 'unicornrush-v0.70.3';
+const VERSION = 'unicornrush-v0.73.1';
 
 const SHELL = [
   './',
@@ -29,6 +29,7 @@ const SHELL = [
   './assets/pistas/oceano.webp',
   './assets/pistas/outono.webp',
   './assets/pistas/parque.webp',
+  './assets/pistas/polo.webp',
   './assets/pistas/praia.webp',
   './assets/pistas/selva.webp',
   './assets/pistas/tempestade.webp',
@@ -155,6 +156,7 @@ const SHELL = [
   './src/game/telas/bau.js',
   './src/game/telas/enfeites.js',
   './src/game/telas/loja.js',
+  './src/game/troca.js',
   './src/game/telas/pintar.js',
   './src/game/telas/tempo.js',
   './src/game/telas/copia.js',
@@ -232,6 +234,7 @@ const SHELL = [
   './assets/icones/baby_bottle.svg',
   './assets/icones/backhand_index_pointing_up.svg',
   './assets/icones/balloon.svg',
+  './assets/icones/busts_in_silhouette.svg',
   './assets/icones/bar_chart.svg',
   './assets/icones/black_heart.svg',
   './assets/icones/broom.svg',
@@ -330,6 +333,8 @@ const SHELL = [
   './assets/pintar/perola-chave.png',
   './assets/pintar/eco-torre.png',
   './assets/pintar/eco-amigos.png',
+  './assets/pintar/elfo-renas.png',
+  './assets/pintar/elfo-natal.png',
   './assets/pintar/cena-campo.png',
   './assets/pintar/cena-doces.png',
   './assets/pintar/cena-vilarejo.png',
@@ -347,6 +352,7 @@ const SHELL = [
   './assets/pintar/cena-caverna.png',
   './assets/pintar/cena-outono.png',
   './assets/pintar/cena-selva.png',
+  './assets/pintar/cena-polo.png',
   './assets/pintar/cena-coletaveis.png',
   './assets/pintar/cena-poderes.png',
   './assets/pintar/cena-bau.png',

@@ -273,7 +273,7 @@ export const metodosDoAlbum = {
       ? `${f.ordem + 1} / ${FIGURINHAS_PRATEADAS.length}`
       : f.tipo === 'arcoiris'
         ? t('Capítulo {n} de {total}', { n: f.ordem + 1, total: STICKERS_PER_PAGE })
-        : `${f.ordem + 1} / ${STICKERS_PER_PAGE}`;
+        : `${f.ordem + 1} / ${figurinhasDaPista(f.pista).length}`;
     this.screen = 'figurinha';
     this.ui.showOverlay({
       title: livro ? `📖 ${pista.name}` : f.tipo === 'prateada' ? t('🦄 Unicórnios prateados') : `${pista.emoji} ${pista.name}`,

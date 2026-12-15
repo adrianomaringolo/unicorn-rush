@@ -44,6 +44,7 @@ const ARQUIVOS = {
   '🔒': 'locked',
   '🍭': 'lollipop',
   '🧲': 'magnet',
+  '👥': 'busts_in_silhouette',
   '📲': 'mobile_phone_with_arrow',
   '🎵': 'musical_note',
   '🔇': 'muted_speaker',

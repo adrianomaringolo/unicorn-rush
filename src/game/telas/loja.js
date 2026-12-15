@@ -13,6 +13,7 @@ import { STORY_END } from '../story.js';
 import { t } from '../i18n.js';
 import { STATE } from '../config.js';
 import { formatSegundos } from '../texto.js';
+import { TROCAS, trocarCoracoes } from '../troca.js';
 
 export const metodosDaLoja = {
   // Evoluir os power-ups: para onde as chaves continuam servindo depois de
@@ -26,14 +27,60 @@ export const metodosDaLoja = {
   // não distorça o jogo, diferente dos outros cinco.
   //
   // Uma lista, como o cantinho dos adultos — aqui não se joga, se evolui —,
-  // mas fica no hub, não atrás da coroa: gastar chave é brincadeira da
-  // criança, não ajuste de adulto.
+  // mas na loja, não atrás da coroa: gastar chave é brincadeira da criança,
+  // não ajuste de adulto.
   showPowerShop() {
-    this.state = STATE.READY;
-    this.screen = 'powers';
-    this.ui.showPause(false);
-    this.ui.setWallet(this.wallet, true);
+    return this.showLoja({ aba: 'poderes' });
+  },
 
+  // A loja: uma tela só, com abas — 🎀 enfeites (corações), ⬆️ poderes
+  // (chaves) e 🔄 trocar (corações viram chaves e baús). Cada aba tem a sua
+  // moeda no selo da carteira. Trocar de aba refaz a tela; o unicórnio do
+  // palco fica como está.
+  showLoja({ aba = 'enfeites', scroll = null } = {}) {
+    this.fecharViewer();
+    this.state = STATE.READY;
+    this.screen = aba === 'enfeites' ? 'enfeites' : `loja-${aba}`;
+    this.ui.showPause(false);
+    if (aba === 'poderes') this.ui.setWallet(this.wallet, true);
+    else this.ui.setWallet(this.coracoes, true, '💗');
+
+    const ABAS = [
+      ['enfeites', t('🎀 Enfeites')],
+      ['poderes', t('⬆️ Poderes')],
+      ['trocar', t('🔄 Trocar')],
+    ];
+    const abas = `<div class="loja-abas" role="tablist">${ABAS.map(([id, nome]) => (
+      `<button class="loja-aba${id === aba ? ' ativa' : ''}" role="tab" aria-selected="${id === aba}" data-pick="aba:${id}">${nome}</button>`
+    )).join('')}</div>`;
+
+    const corpo = { enfeites: () => this.htmlDosEnfeites(), poderes: () => this.htmlDosPoderes(), trocar: () => this.htmlDaTroca() }[aba]();
+    const texto = {
+      enfeites: '',
+      poderes: t('Cada nível deixa o power-up mais forte para sempre — e sempre existe o próximo.'),
+      trocar: t('Troque corações por chaves e baús arco-íris.'),
+    }[aba];
+
+    this.ui.showOverlay({
+      picker: true,
+      title: aba === 'enfeites' ? t('🎀 Loja · {nome}', { nome: this.character.name }) : t('🎀 Loja'),
+      text: texto,
+      html: abas + corpo,
+      scroll,
+      buttons: [{ label: t('✅ Pronto'), huge: true, onClick: () => this.showHome() }],
+      back: () => this.showHome(),
+    });
+    this.ui.bindExtra((qual, el) => {
+      if (qual.startsWith('aba:')) { sfx.tap(); return this.showLoja({ aba: qual.slice(4) }); }
+      if (qual.startsWith('trocar:')) return this.trocarCoracoes(qual.slice(7), el);
+      if (aba === 'poderes') return this.levelUpPower(qual, el);
+      return this.tocarEnfeite(qual, el);
+    });
+    if (aba === 'enfeites') this.pedirFotosDosEnfeites();
+  },
+
+  // A aba dos poderes: uma linha por power-up, com o nível e o custo.
+  htmlDosPoderes() {
     const linhas = POWERUP_LIST.filter((power) => power.id !== 'life').map((power) => {
       const nivel = this.save.powerLevels?.[power.id] ?? 0;
       const custo = powerLevelCost(nivel);
@@ -53,22 +100,45 @@ export const metodosDaLoja = {
         aviso: this.wallet < custo,
       };
     });
-
-    const html = `<div class="ajustes">${linhas.map((l) => `
+    return `<div class="ajustes">${linhas.map((l) => `
       <button class="ajuste${l.aviso ? ' aviso' : ''}" data-pick="${l.id}">
         <span class="ajuste-icone">${l.icone}</span>
         <span class="ajuste-nome">${l.nome}</span>
         <span class="ajuste-valor">${l.valor}</span>
       </button>`).join('')}</div>`;
+  },
 
-    this.ui.showOverlay({
-      title: t('⬆️ Evoluir poderes'),
-      text: t('Cada nível deixa o power-up mais forte para sempre — e sempre existe o próximo.'),
-      html,
-      buttons: [{ label: t('⬅️ Voltar'), onClick: () => this.showHome() }],
-      back: () => this.showHome(),
-    });
-    this.ui.bindExtra((qual, el) => this.levelUpPower(qual, el));
+  // A aba de trocar: corações viram uma chave ou um baú arco-íris.
+  htmlDaTroca() {
+    const linha = (tipo, icone, nome, tenho) => {
+      const { preco } = TROCAS[tipo];
+      return `
+      <button class="ajuste${this.coracoes < preco ? ' aviso' : ''}" data-pick="trocar:${tipo}">
+        <span class="ajuste-icone">${icone}</span>
+        <span class="ajuste-nome">${nome}<span class="ajuste-sub">${t('você tem {n}', { n: tenho })}</span></span>
+        <span class="ajuste-valor">💗 ${preco}</span>
+      </button>`;
+    };
+    return `<div class="ajustes">${linha('chave', '🔑', t('1 chave mágica'), this.wallet)}${linha('bau', '🎁', t('1 baú arco-íris'), this.save.baus || 0)}</div>`;
+  },
+
+  // Um toque numa troca: gasta os corações e entrega, ou chacoalha e diz
+  // quantos faltam.
+  trocarCoracoes(tipo, el) {
+    const troca = TROCAS[tipo];
+    if (!troca) return;
+    let deu = false;
+    if (this.coracoes >= troca.preco) update((save) => { deu = trocarCoracoes(save, tipo); });
+    if (!deu) {
+      sfx.deny();
+      this.ui.shakeElement(el);
+      this.ui.toast(t('💗 Faltam {n} corações', { n: troca.preco - this.coracoes }));
+      return;
+    }
+    this.save = getSave();
+    sfx.power();
+    this.ui.toast(tipo === 'chave' ? t('🔑 Ganhou 1 chave!') : t('🎁 Ganhou 1 baú! Abra na bolha 🎁 do início'));
+    this.showLoja({ aba: 'trocar' });
   },
 
   // Toca em um power-up na tela de evoluir: sobe de nível se der, ou avisa
@@ -94,7 +164,7 @@ export const metodosDaLoja = {
     this.save = getSave();
     this.world.burst(this.unicorn.position.clone().setY(1.4), POWERUPS[id].color);
     this.ui.toast(`${POWERUPS[id].emoji} ${t('Subiu de nível!')}`);
-    this.showPowerShop();
+    this.showLoja({ aba: 'poderes', scroll: this.ui.extraScroll() });
   },
 
   buyItem(kind, id) {

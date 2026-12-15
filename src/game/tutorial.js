@@ -125,6 +125,16 @@ export const LESSONS = [
     depois: [{ o: 'rock', faixa: 0 }, { o: 'rock', faixa: 2 }],
   },
   {
+    fala: '👥 Clone: uma cópia sua corre numa faixa e pega os corações',
+    itens: [{ o: 'clone', faixa: 1 }],
+    depois: [{ o: 'heart', faixa: 0 }, { o: 'heart', faixa: 2 }],
+  },
+  {
+    fala: '🐢 Desacelerador: o unicórnio corre mais devagar',
+    itens: [{ o: 'slow', faixa: 1 }],
+    depois: [{ o: 'rock', faixa: 0 }, { o: 'rock', faixa: 2 }],
+  },
+  {
     fala: '💖 Vida extra: devolve um coração da vida',
     itens: [{ o: 'life', faixa: 1 }],
   },

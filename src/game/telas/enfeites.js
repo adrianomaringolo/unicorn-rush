@@ -34,12 +34,12 @@ export const metodosDosEnfeites = {
   // falta comprar mostra o preço em corações e o cadeado; o que ele está
   // usando fica aceso.
   showEnfeites({ scroll = null } = {}) {
-    this.fecharViewer();
-    this.state = STATE.READY;
-    this.screen = 'enfeites';
-    this.ui.showPause(false);
-    this.ui.setWallet(this.coracoes, true, '💗');
+    return this.showLoja({ aba: 'enfeites', scroll });
+  },
 
+  // O corpo da aba de enfeites: as seções por parte do corpo, com a grade.
+  // Quem monta a tela (título, abas, botões) é Game.showLoja, em loja.js.
+  htmlDosEnfeites() {
     // As fotos são arquivos prontos (ver miniaturaDeEnfeite).
     const vestindo = this.vestindoDe(this.character.id);
     const cartao = (enfeite) => {
@@ -78,18 +78,9 @@ export const metodosDosEnfeites = {
     };
     const deSempre = ENFEITES_ABERTOS().filter((e) => !e.natal && !e.halloween);
 
-    this.ui.showOverlay({
-      picker: true,
-      title: t('🎀 Enfeites de {nome}', { nome: this.character.name }),
-      html: VAGAS.map((vaga) => secao(PARTES[vaga] || vaga, deSempre.filter((e) => e.vaga === vaga), '', vaga)).join('')
-        + secao(t('🎃 Halloween'), ENFEITES_ABERTOS().filter((e) => e.halloween), ' halloween')
-        + secao(t('🎄 Natal'), ENFEITES_ABERTOS().filter((e) => e.natal), ' natal'),
-      scroll,
-      buttons: [{ label: t('✅ Pronto'), huge: true, onClick: () => this.showHome() }],
-      back: () => this.showHome(),
-    });
-    this.ui.bindExtra((id, el) => this.tocarEnfeite(id, el));
-    this.pedirFotosDosEnfeites();
+    return VAGAS.map((vaga) => secao(PARTES[vaga] || vaga, deSempre.filter((e) => e.vaga === vaga), '', vaga)).join('')
+      + secao(t('🎃 Halloween'), ENFEITES_ABERTOS().filter((e) => e.halloween), ' halloween')
+      + secao(t('🎄 Natal'), ENFEITES_ABERTOS().filter((e) => e.natal), ' natal');
   },
 
   // As miniaturas já são arquivos prontos (assets/enfeites/), então não há o

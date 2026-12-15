@@ -57,6 +57,66 @@ enfeite…):
 Não use emoji que não tenha ícone, nem deixe para depois: o
 `npm run check` falha quando encontra um emoji sem desenho próprio.
 
+## Unicórnio novo: atualizar todas as referências
+
+**Todo unicórnio novo mexe em vários lugares** — não basta a entrada em
+`src/models/characters.js`. Confira cada um:
+
+1. **`characters.js`**: cores, `story`, `title`, `power`, `aura`, `trail`,
+   `price` e **`fast`** (as pistas em que ele corre melhor — e então a ficha
+   da pista já o lista sozinha). Os novos são do **pacote pago**.
+2. **`src/game/capitulos.js`**: o id entra em `UNICORNIOS_CAP2` (o pacote
+   pago; o teste de `tests/capitulos.test.js` confere as contas).
+3. **Figurinhas**: a prateada dele em `PRATEADAS` (`src/models/figurinhasNovas.js`)
+   e, se couber, ele posando numa cena arco-íris de `HISTORIAS`.
+4. **`docs/desenhos-personagens.md`**: a ficha dele (quem é, o que
+   identifica, cores) e os prompts das duas cenas de pintar. O retrato
+   de referência sai com `npm run gravar-referencia -- <id> <número>`. Depois dos PNGs
+   prontos, `pintar/referencias/`, `DESENHOS` em `pintura.js` e o `sw.js`
+   (ver "Desenho novo de pintar").
+5. **Emoji**: ícone em `scripts/icones/` se ainda não houver (ver "Ícones").
+6. **`src/game/i18n-en.js`**: nome, título, história, poder e a frase da
+   figurinha.
+7. **README** (tabela de unicórnios), `docs/monetizacao.md` se mudar a conta
+   do pacote, e `CHARACTER_SLOTS` se for do elenco principal.
+8. Poder novo que mexe no jogo (como o `hover` do Elfo): teste em `tests/`
+   para a regra e a mecânica no `Game.js`.
+
+**Extras** (`extra: true`): unicórnios de bônus, **fora da história** — não
+contam para libertar os amigos nem para o fim do livro, e ficam na seção
+"✨ Extras" da grade. São sempre do pacote pago.
+
+## Pista nova: atualizar todas as referências
+
+**Toda pista nova mexe em vários lugares** — não basta a entrada em
+`src/game/tracks.js`. Confira cada um:
+
+1. **`tracks.js`**: cores, `decorations`, `obstacles`, `ambience`, `price`
+   (a pista nova é do **pacote pago**) e `TRACK_SLOTS`. Modelo novo de cenário
+   entra em `DECORATIONS`/`OBSTACLES` (`src/models/scenery.js`) e ganha o nome
+   em `src/modelos.js`; a pista precisa de entrada em `BARRIER_LOOKS` (e em
+   `CORTINAS`, com `PINGENTE`/`FOLHAGEM` se for o caso).
+2. **`src/game/capitulos.js`**: o id entra em `PISTAS_CAP2`.
+3. **Música**: um tema novo em `src/game/music.js` (nome traduzido no
+   `i18n-en.js`).
+4. **Figurinhas**: as 4 douradas em `PAGINAS` (`src/models/stickers.js`) e as
+   4 arco-íris em `HISTORIAS` (`src/models/figurinhasNovas.js`). Depois,
+   `npm run gravar-fotos` (`figurinhas` e `pistas`) e a foto da pista
+   (`assets/pistas/<id>.webp`) na lista do `sw.js`. Os testes falham sem elas.
+5. **`characters.js`**: acrescente a pista no **`fast`** de quem combina com
+   ela (e então a ficha da pista já os lista sozinha).
+6. **`docs/desenhos-personagens.md`**: o prompt da cena de pintar da pista
+   (em "Pistas"; renumere as cenas seguintes e a contagem do começo). Depois
+   dos PNGs prontos, `DESENHOS` em `pintura.js` e o `sw.js` (ver "Desenho
+   novo de pintar").
+7. **Emoji**: ícone em `scripts/icones/` se ainda não houver (ver "Ícones").
+8. **`src/game/i18n-en.js`**: nome, tagline, história, nome das figurinhas e
+   das cenas do álbum, e do tema de música.
+9. **README** (tabela de pistas, contagens de pistas, fases e figurinhas, e a
+   tabela de `fast` dos unicórnios) e `docs/monetizacao.md` (a conta do
+   pacote: número de pistas, preço máximo e total de chaves).
+10. `npm run check`, `npm run check:telas` e `npm run bump -- minor`.
+
 ## Ordem de trabalho
 
 Rode `npm run check` antes de considerar qualquer mudança pronta — ele monta

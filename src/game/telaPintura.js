@@ -550,7 +550,10 @@ export function criarTelaPintura(raiz) {
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
   };
 
+  // O `dblclick` não diz se veio de dedo ou de mouse: guarda o do último toque.
+  let ultimoPonteiro = 'mouse';
   canvas.addEventListener('pointerdown', (e) => {
+    ultimoPonteiro = e.pointerType;
     if (!pagina) return;
     try { canvas.setPointerCapture(e.pointerId); } catch { /* dedo que o navegador já soltou */ }
     dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -602,8 +605,11 @@ export function criarTelaPintura(raiz) {
     ampliarEm(zoom * Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY);
     redesenharLogo();
   }, { passive: false });
+  // Duplo clique amplia só com o mouse; dois toques rápidos no celular
+  // pintam duas áreas e não mexem no zoom.
   canvas.addEventListener('dblclick', (e) => {
-    if (!pagina || e.pointerType === 'touch') return;
+    e.preventDefault();
+    if (!pagina || ultimoPonteiro !== 'mouse') return;
     if (zoom > 1) zerarZoom(); else ampliarEm(2.5, e.clientX, e.clientY);
     redesenharLogo();
   });

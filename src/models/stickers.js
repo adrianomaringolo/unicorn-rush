@@ -131,8 +131,20 @@ const PAGINAS = {
     ['hangingVine', 'Cipó', 'O balanço favorito dos macaquinhos da selva.'],
     ['vineTangle', 'Nó de cipós', 'Os cipós se abraçaram tanto que viraram um nó só.'],
   ],
+  polo: [
+    ['santa', 'Papai Noel', 'Ele já sabe quem foi bonzinho, e este ano foi todo mundo.'],
+    ['christmasTree', 'Árvore de Natal', 'Cada bolinha foi pendurada por um duende diferente.'],
+    ['reindeer', 'Rena', 'O nariz dela brilha tanto que dá para ler um livro no escuro.'],
+    ['sleigh', 'Trenó', 'Cabe o mundo inteiro de presentes, e ainda sobra lugar para um carona.'],
+    // A segunda página do Polo Norte: a pista de Natal tem oito.
+    ['elf', 'Duende de Natal', 'Ele embrulha mais rápido do que o papel consegue rasgar.'],
+    ['santaWorkshop', 'Oficina do Papai Noel', 'De dia e de noite, tem sempre um brinquedo sendo feito lá dentro.'],
+    ['christmasHouse', 'Casinha de Natal', 'A chaminé fumega e a janela brilha, esperando a visita de quem chega do frio.'],
+    ['giftStack', 'Pilha de presentes', 'Ninguém mexe, mas todo mundo dá uma espiadinha no cartão.'],
+  ],
 };
 
+// Cada pista tem uma página de 4 douradas; o Polo Norte tem duas.
 export const STICKERS_PER_PAGE = 4;
 
 // Quantas chaves fechar cada coleção dá: a página dourada de uma pista, a

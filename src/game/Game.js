@@ -7,7 +7,7 @@ import {
 } from './config.js';
 import { createUnicorn, animateUnicorn, WING_SCALE } from '../models/unicorn.js';
 import {
-  CHARACTERS, CHARACTER_LIST, DEFAULT_CHARACTER, characterPrice, CHARACTER_SLOTS, isFastOn,
+  CHARACTERS, CHARACTER_LIST, DEFAULT_CHARACTER, characterPrice, CHARACTER_SLOTS, isFastOn, hoverTime,
 } from '../models/characters.js';
 import { getPortraits, pararFotos } from '../models/portraits.js';
 import { vestirEnfeites } from '../models/accessories.js';
@@ -1002,7 +1002,8 @@ export class Game {
     this.truque = null;
     // Segundos restantes de cada efeito (`flash` é só o brilho da vida extra).
     // `startShield` é a Chiclete, que começa dentro da bolha de chiclete.
-    this.powers = { shield: this.character.startShield ?? 0, magnet: 0, boost: 0, flash: 0 };
+    this.powers = { shield: this.character.startShield ?? 0, magnet: 0, boost: 0, clone: 0, slow: 0, flash: 0 };
+    this.disposeClone();
     // Quanto cada efeito ativo durava **no total**, ao ligar — é contra isto
     // (e não o `duration` de tabela) que a barrinha do HUD mede o que falta.
     // Sem isto, quem tem powerTime (o Sol) ou nível evoluído via chaves via
@@ -1127,10 +1128,13 @@ export class Game {
             <span class="lobby-logo-uni" aria-hidden="true">${letras}</span>
             <span class="lobby-logo-rush" aria-hidden="true">Rush</span>
           </div>
+          <div class="lobby-cantinho">
+            <button class="cantinho" data-pick="stats" aria-label="${t('Estatísticas')}">📊</button>
+            <button class="cantinho" data-pick="about" aria-label="${t('Sobre')}">ℹ️</button>
+          </div>
           <div class="lobby-rail esq">
             ${bolha('story', '📖', t('A história'), `historia${this.storyEndNew ? ' nova' : ''}`, this.storyEndNew ? '✨' : '')}
-            ${bolha('powers', '⬆️', t('Poderes'), 'poderes')}
-            ${bolha('enfeites', '🎀', t('Enfeites'), 'mini enfeites')}
+            ${bolha('enfeites', '🎀', t('Loja'), 'mini enfeites')}
             ${bolha('album', '📒', t('Álbum'), `mini album${novasNoAlbum ? ' nova' : ''}`, novasNoAlbum ? String(novasNoAlbum) : '')}
           </div>
           <div class="lobby-palco">
@@ -1141,8 +1145,6 @@ export class Game {
             ${bolha('pintar', '🎨', t('Pintar'), 'pintar')}
             ${this.bolhaDaMissao(bolha)}
             ${this.bolhaDosBaus(bolha)}
-            ${bolha('stats', '📊', t('Estatísticas'), 'mini')}
-            ${bolha('about', 'ℹ️', t('Sobre'), 'mini')}
             ${bolha('tutorial', '👆', t('Aprender'), 'mini aprender')}
             ${hasUpdate() ? bolha('update', '🔄', t('Atualizar'), 'mini nova') : ''}
           </div>
@@ -1179,8 +1181,7 @@ export class Game {
       if (qual === 'story') return this.showStory(0);
       if (qual === 'tutorial') return this.startTutorial();
       if (qual === 'stats') return this.showStats();
-      if (qual === 'powers') return this.showPowerShop();
-      if (qual === 'enfeites') return this.showEnfeites();
+      if (qual === 'enfeites') return this.showLoja();
       if (qual === 'album') return this.showAlbum();
       if (qual === 'pintar') return this.showPinturaModos();
       if (qual === 'missao') return this.showMissao();
@@ -1368,7 +1369,7 @@ export class Game {
 
   // Quantos unicórnios ainda faltam libertar (para a ficha do Eco).
   get missingFriends() {
-    return unicorniosAbertos(CHARACTER_LIST).filter((c) => !c.earned && !this.isOwned('character', c.id)).length;
+    return unicorniosAbertos(CHARACTER_LIST).filter((c) => !c.earned && !c.extra && !this.isOwned('character', c.id)).length;
   }
 
   // As duas últimas páginas do livro — a resposta de "quem trancou?" — só
@@ -1384,7 +1385,8 @@ export class Game {
     if (capituloAberto() < 2) return false;
     // `!c.earned` evita a volta em círculo: o Eco é conquistado *por* esta
     // condição, então ele não pode fazer parte dela.
-    return CHARACTER_LIST.filter((c) => !c.earned)
+    // Os extras (`extra`) ficam de fora: são bônus, a história não os pede.
+    return CHARACTER_LIST.filter((c) => !c.earned && !c.extra)
       .every((c) => this.isOwned('character', c.id));
   }
 
@@ -1393,7 +1395,7 @@ export class Game {
   // existem estão livres — o livro ganha a página da interrogação.
   get storyCap1Unlocked() {
     if (capituloAberto() >= 2) return false;
-    return unicorniosAbertos(CHARACTER_LIST).filter((c) => !c.earned)
+    return unicorniosAbertos(CHARACTER_LIST).filter((c) => !c.earned && !c.extra)
       .every((c) => this.isOwned('character', c.id));
   }
 
@@ -1746,9 +1748,22 @@ export class Game {
       // (isso já é o `jumpBoost` do power-up, no impulso inicial), fica
       // também mais longo — demora mais para voltar ao chão.
       const arGlide = (this.character.airGlide ?? 1) * (this.powers.feather > 0 ? POWERUPS.feather.airGlide : 1);
-      p.vy -= GRAVITY * (this.track.gravity ?? 1) * arGlide * dt;
-      p.y += p.vy * dt;
-      if (p.y <= 0) { p.y = 0; p.vy = 0; p.grounded = true; p.jumps = 0; }
+      // `hover` é o Elfo: no ápice do segundo pulo ele para de subir e paira
+      // por um tempo — maior quanto mais rápida a corrida (ver `hoverTime`).
+      // Só uma vez por pulo; encostar no chão rearma.
+      if (this.character.hover && p.jumps >= 2 && !p.hoverUsado && p.vy <= 0) {
+        p.hoverUsado = true;
+        p.hover = hoverTime(this.character, this.progress);
+      }
+      if (p.hover > 0) {
+        p.hover -= dt;
+        p.vy = 0;
+        p.y += Math.sin(this.elapsed * 9) * 0.35 * dt;     // boiando de leve
+      } else {
+        p.vy -= GRAVITY * (this.track.gravity ?? 1) * arGlide * dt;
+        p.y += p.vy * dt;
+      }
+      if (p.y <= 0) { p.y = 0; p.vy = 0; p.grounded = true; p.jumps = 0; p.hover = 0; p.hoverUsado = false; }
     }
 
     if (this.powers.shield > 0) p.invulnerable = 0;
@@ -1792,9 +1807,13 @@ export class Game {
       // alcance normal, senão ele apanharia da pista do lado.
       const alcance = e.userData.halfWidth
         ?? (e.userData.kind === 'obstacle' ? 1.1 : 1.1 * (this.character.reach ?? 1));
-      if (Math.abs(e.position.x - p.x) > alcance) continue;
+      // O clone (power-up) pega o que se coleta na faixa dele, mas é
+      // intangível: obstáculo só olha para o unicórnio de verdade.
+      const naFaixa = (x) => Math.abs(e.position.x - x) <= alcance;
+      const ehObstaculo = e.userData.kind === 'obstacle';
+      if (!naFaixa(p.x) && (ehObstaculo || !this.clone || !naFaixa(this.clone.x))) continue;
 
-      if (e.userData.kind === 'obstacle') {
+      if (ehObstaculo) {
         if (e.userData.knocked) continue;      // esse já foi lá para cima
         // A onda da Bomba Arco-Íris já o pegou: ele está encolhendo e subindo,
         // não machuca mais ninguém.
@@ -1963,10 +1982,75 @@ export class Game {
       return;
     }
 
+    if (power.id === 'clone') this.startClone();
+
     // `powerTime` é o Sol: o dia dele é mais longo.
     this.powers[power.id] = power.duration * (this.character.powerTime ?? 1) * bonusNivel;
     this.powerDurations[power.id] = this.powers[power.id];
     if (power.id === 'shield') this.player.invulnerable = 0;   // para de piscar
+  }
+
+  // Clone: uma cópia translúcida do unicórnio que se separa dele, vai para
+  // uma faixa sorteada (outra que não a de agora), corre lá pegando o que se
+  // coleta — sem nunca bater em obstáculo, ver `checkCollisions` — e, no
+  // fim do tempo, volta e some dentro do original. É um unicórnio de
+  // verdade, como os ecos (`buildEchoes`), só que pintado de um material só.
+  startClone() {
+    if (this.clone) return;        // pegou outro: o tempo é renovado, o clone fica
+    const p = this.player;
+    const faixas = this.faixas();
+    const opcoes = faixas.map((_, i) => i).filter((i) => i !== p.lane);
+    const lane = opcoes[Math.floor(Math.random() * opcoes.length)] ?? p.lane;
+
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xcfe6ff, transparent: true, opacity: 0, depthWrite: false, fog: false,
+    });
+    const mesh = createUnicorn(this.character);
+    mesh.traverse((o) => {
+      if (!o.isMesh) return;
+      const antigo = o.material;
+      Array.isArray(antigo) ? antigo.forEach((m) => m.dispose()) : antigo.dispose();
+      o.material = material;
+      o.castShadow = false;
+      o.receiveShadow = false;
+    });
+    mesh.renderOrder = 1;
+    mesh.position.copy(this.unicorn.position);
+    this.scene.add(mesh);
+    this.clone = { mesh, material, x: p.x, alvoX: faixas[lane], saida: 0 };
+    this.world.burst(new THREE.Vector3(p.x, p.y + 1, 0), POWERUPS.clone.color);
+  }
+
+  disposeClone() {
+    if (!this.clone) return;
+    this.scene.remove(this.clone.mesh);
+    this.clone.mesh.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+    this.clone.material.dispose();
+    this.clone = null;
+  }
+
+  updateClone(dt, worldSpeed, playing) {
+    const c = this.clone;
+    if (!c) return;
+    const p = this.player;
+    if (playing) c.saida += dt;
+    const cfg = POWERUPS.clone;
+    // Acabou o tempo (ou a corrida): o clone já voltou, não há mais o que mostrar.
+    if (this.powers.clone <= 0 && playing) { this.disposeClone(); return; }
+
+    const suave = (k) => { const a = THREE.MathUtils.clamp(k, 0, 1); return a * a * (3 - 2 * a); };
+    const indo = suave(c.saida / cfg.leaveTime);
+    const voltando = suave(this.powers.clone / cfg.returnTime);
+    const k = Math.min(indo, voltando);          // 0 = dentro do unicórnio, 1 = na faixa
+    c.x = THREE.MathUtils.lerp(p.x, c.alvoX, k);
+    c.material.opacity = cfg.opacity * Math.min(1, k * 3);
+
+    const visivel = this.state === STATE.PLAYING || this.state === STATE.PAUSED;
+    c.mesh.visible = visivel && k > 0.02;
+    if (!visivel) return;
+    c.mesh.position.set(c.x, this.unicorn.position.y, this.unicorn.position.z);
+    c.mesh.rotation.x = this.unicorn.rotation.x;
+    animateUnicorn(c.mesh, this.elapsed - 0.12, worldSpeed * 0.14, p.grounded);
   }
 
   // Ímã ligado: os corações e estrelas por perto vêm voando até o unicórnio.
@@ -2176,13 +2260,16 @@ export class Game {
     // E com uma tela de escolha aberta: a pista corria atrás da lista, sem
     // ninguém olhar, só gastando bateria e quadros.
     const parada = congelado || resultado || this.screen === 'bau' || this.emTelaDeEscolha();
+    // O Desacelerador multiplica por cima do resto: a pista toda anda mais
+    // devagar, e dá mais tempo de olhar e desviar.
+    const devagar = playing && this.powers.slow > 0 ? POWERUPS.slow.speed : 1;
     const worldSpeed = playing
-      ? this.speed * (boosting ? POWERUPS.boost.speed : rushing ? RUSH_SPEED : 1)
+      ? this.speed * (boosting ? POWERUPS.boost.speed : rushing ? RUSH_SPEED : 1) * devagar
       : parada ? 0 : this.mode.startSpeed * 0.35;
 
     // No turbo a câmera abre um pouco: dá sensação de velocidade. No ⚡ ela
     // abre menos, porque ali o unicórnio continua no chão.
-    const wantedFov = this.baseFov + (boosting ? 7 : rushing ? 4 : 0);
+    const wantedFov = this.baseFov + (boosting ? 7 : rushing ? 4 : devagar < 1 ? -3 : 0);
     if (Math.abs(this.camera.fov - wantedFov) > 0.05) {
       this.camera.fov += (wantedFov - this.camera.fov) * Math.min(1, 5 * dt);
       this.camera.updateProjectionMatrix();
@@ -2223,8 +2310,9 @@ export class Game {
     const semItens = pistaDeMenu || this.state === STATE.OVER || parada;
     this.world.update(dt, worldSpeed, playing ? this.progress : 0, this.elapsed, { semItens });
     if (!congelado) {
-      animateUnicorn(this.unicorn, this.elapsed, worldSpeed * 0.14, this.player.grounded, this.powers.feather > 0);
+      animateUnicorn(this.unicorn, this.elapsed, worldSpeed * 0.14, this.player.grounded, this.powers.feather > 0 || this.player.hover > 0);
       this.updateEchoes(worldSpeed);
+      this.updateClone(dt, worldSpeed, playing);
       updateCharacterAura(this.charAura, dt, this.elapsed, worldSpeed);
     }
     updateAuras(this.auras, this.powers, this.elapsed);

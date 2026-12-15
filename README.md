@@ -3,7 +3,7 @@
 **Jogar: <https://unicorn-rush-ten.vercel.app>**
 
 Jogo infantil de corrida feito com [three.js](https://threejs.org/): vinte e
-dois unicórnios correm por dezessete pistas mágicas juntando corações e chaves,
+dois unicórnios correm por dezoito pistas mágicas juntando corações e chaves,
 desviando de obstáculos e pegando power-ups. Fala português e inglês, e lê as
 fichas em voz alta para quem ainda não lê. Roda no navegador, sem build e sem
 nada vindo de fora — dá até para instalar no celular e jogar offline.
@@ -162,7 +162,7 @@ corrida. Fora das pistas dele o botão nem aparece.
 | 🫧 Chiclete | Doces | os doces são a casa dela |
 | 🍃 Musgo | Campo, Selva | o campo e a mata fechada são o quintal dele |
 | 🌊 Onda | Oceano, Praia | nasceu na espuma: o mar inteiro é dela |
-| 🧊 Floco | Geada, Noite | a geada é dele, e a noite gela do mesmo jeito |
+| 🧊 Floco | Geada, Polo Norte, Noite | a geada é dele, e a noite gela do mesmo jeito |
 | 🥥 Coco | Praia, Frutas, Outono | a praia é dele, no pomar também se dá bem, e é o único marrom do elenco — a cor do tapete de folhas e troncos |
 | ☄️ Cometa | Espaço | ele é de lá |
 | 🍒 Cereja | **Parque**, Doces | o parque é dela: é onde mais se desvia |
@@ -208,12 +208,18 @@ Cada um tem corpo, crina, chifre, asas, marca na anca e rastro próprios:
 | 🍿 | **Pipoca** 🔑 75 | **creme de pipoca** com o vermelho da caixa listrada, crina de milho estourando, estrela vermelha na anca; **cada coração vale 2** | Mora onde a música nunca para, entre o carrossel do Parque e as pedras do Vilarejo. Onde ele passa cheira a manteiga. |
 | 🐚 | **Pérola** 🔑 81 | **branco-perolado** com reflexo rosa e azul, asa de véu, concha na anca; **acha mais chaves mágicas** | Cresceu dentro de uma concha, no escuro do fundo do mar. Enxerga onde ninguém enxerga — e acha chaves que passariam despercebidas. |
 | 💫 | **Eco** 🏆 | **branco-lilás de neblina**, asa de véu, coração roxo na anca; **o eco dele pega o que está na faixa ao lado**. Não tem preço: aparece quando os 21 amigos estiverem livres | Era invisível, e só a alegria podia deixá-lo visível. De tanto esperar sozinho, achou que prendendo todo mundo teria amigos. Foi a Uni quem o encontrou. |
+| 🎄 | **Elfo** 🔑 99 · *extra* | **creme de gengibre**, crina vermelha, verde e branca, chifre vermelho, sino dourado na anca; **no segundo pulo paira no ar — quanto mais rápido corre, mais tempo** (de 1 s a ~1,5 s). Voa no Polo Norte, na Geada e na Noite | Passou tanto tempo entre as renas do Papai Noel que aprendeu a voar como elas; no reino mágico ainda não voa longe, só boia um pouco. |
+
+**Extras** (`extra: true` em `characters.js`, como o Elfo) são unicórnios de
+bônus: fazem parte do pacote pago (capítulo 2), compram-se com chaves, mas
+**não contam** para libertar os amigos nem para o fim da história. Têm uma
+seção própria ("✨ Extras") no fim da grade de unicórnios.
 
 Tudo isso é dado, não código: cada personagem é uma entrada em
 `src/models/characters.js` com as cores, o estilo do chifre, das asas
 (`feather`, `ray`, `veil` ou `bat`), a marca da anca (`rainbow`, `sun`, `moon`,
 `star`, `heart`, `flame`, `leaf`, `wave`, `bubble`, `snowflake`, `comet`,
-`shell`, `bolt`, `diamond`), as cores e a largura do rastro e, se quiser, o `price` em chaves, o tamanho
+`shell`, `bolt`, `diamond`, `bell`), as cores e a largura do rastro e, se quiser, o `price` em chaves, o tamanho
 (`scale`), as proporções (`proportions`: cabeça, olhos e pernas — é o que faz
 a Lulu parecer um bebê e o Brasa parecer adulto), o `fiery` (que acende a
 crina e o rabo em chamas) e a `voice`, que é o tom dos sons de coleta (1 é o
@@ -381,7 +387,7 @@ nada girando nem caindo.
 
 Também dá para escolher por onde correr — a pista muda o céu, a neblina, a
 luz, o chão, os enfeites das laterais, os bichinhos que voam por perto e até
-os obstáculos. São **17 pistas**, e **as dezessete estão prontas** — a grade de
+os obstáculos. São **18 pistas**, e **as dezoito estão prontas** — a grade de
 pistas não tem mais espaço vazio (`TRACK_SLOTS`, em `tracks.js`). Só o
 **Campo** vem liberado — as outras são trocadas por chaves:
 
@@ -401,6 +407,7 @@ pistas não tem mais espaço vazio (`TRACK_SLOTS`, em `tracks.js`). Só o
 | 🚀 | **Espaço** | **Não tem chão, nem serra no horizonte, nem nuvem** — só a faixa da pista flutuando no vazio, e é isso que dá a sensação de voo. As **estrelas ficam em cima e embaixo** da linha da pista, então dá para vê-las por baixo. Em volta, **discos voadores** com cúpula de vidro, luzinhas e facho apontando para baixo, muito **cascalho e pedaços de asteroide** espalhados, e — raros, mais ou menos um em dez enfeites — **planetas**, que saem em quatro tipos sorteados: listrado como Júpiter, de anéis múltiplos, cheio de crateras ou com lua e órbita próprias; atravessando o campo de visão, **meteoritos** com núcleo de pedra irregular, a frente em brasa, cauda de três camadas que pulsa e fagulhas tremendo na esteira. O unicórnio acende e ganha halo, e a **gravidade é baixa**: o pulo sobe 1,85× e desce devagar. |
 | 🍂 | **Outono** | Chão e céu em tons quentes: árvores de copa rala em laranja, vermelho e dourado (a mesma construção da árvore do Campo, só que com menos folha e outra paleta), montinhos de folhas caídas rente ao chão, cogumelos e pedras com musgo. **Folhas caindo de verdade** no ar — mais devagar que a neve da Geada, e balançando de lado a lado em vez de girar reto — e passarinhos cruzando o céu. Obstáculos de abóbora, tronco caído e pedra. |
 | 🦜 | **Selva** | Mata fechada: mais árvore que qualquer outra pista de mato, com **raízes que se espalham na base**, folhas largas saindo da copa bem verde e saturada (nada do tom pastel do Campo), e de vez em quando uma **árvore bem maior que as outras** (mesma árvore, escala 2,3×). Cipós pendurados de um galho com apoio de tronco até o chão — sem tronco, o cipó parecia flutuar no nada — em elos com folhinhas de vez em quando, e pedras com musgo. No ar, **borboletas, papagaios coloridos e moscas** — o papagaio é o passarinho do Céu com cor viva e cauda comprida, a mosca é bem menor e mais escura que a abelha, com voo em ziguezague nervoso em vez da curva suave de qualquer outro bichinho. Obstáculos de nó de cipós, tronco caído e pedra. |
+| 🎅 | **Polo Norte** | Véspera de Natal no gelo: **árvores de Natal** (quatro andares, fio dourado, bolas, luzinhas acesas e a estrela), a **oficina do Papai Noel** (toras, telhado vermelho nevado, janela acesa, chaminé e fio de luzinhas), o **Papai Noel** acenando (**raríssimo**: `raros: { santa: 0.02 }` na pista, ~2 em cada 100 enfeites), **elfos** de gorro com sininho levando presentes, **casinhas de Natal** (parede de cor de bala, telhado nevado, pingentes, luzinhas e pinheirinho ao lado), o **trenó** com o saco de presentes, a **rena de nariz vermelho** e pilhas de presentes — além do pinheiro nevado e do boneco de neve da Geada e da bengala doce dos Doces. Céu azul-noite com lua grande, faixas vermelhas no chão, neve caindo e chão escorregadio (mas menos que a Geada). Obstáculos de **presente gigante**, bloco de gelo e pedra; a cortina de pingentes tem trave vermelha e a barreira vem com presentinhos em cima. Música: *Guizos de Natal*. |
 
 As montanhas do fundo nascem sempre a pelo menos 20 unidades do meio da
 pista, então nenhuma cai em cima do caminho.
@@ -1185,7 +1192,7 @@ O custo cresce devagar no começo e vai dobrando a cada uns três níveis:
 232 chaves só para o décimo nível de **um** power-up, dos cinco que evoluem
 — de propósito: é a única coisa no jogo sem fim, para quem já conquistou
 tudo o mais. Os números ficam em `POWER_LEVEL_PERCENT` e `powerLevelCost`,
-em `src/models/powerups.js`; a tela em `Game.showPowerShop`.
+em `src/models/powerups.js`; a tela é a aba Poderes da loja (`Game.showLoja`).
 
 ### A Bomba Arco-Íris
 
@@ -1249,7 +1256,10 @@ estouro visual já é o "uau".
 
 ## Enfeites
 
-A bolha **🎀 Enfeites**, no lobby, abre a tela de enfeitar o unicórnio
+A bolha **🎀 Loja**, no lobby, abre a loja, com três abas: **🎀 Enfeites**,
+**⬆️ Poderes** (evoluir power-ups, com chaves; `Game.htmlDosPoderes`) e
+**🔄 Trocar** (50 💗 = 1 chave, 500 💗 = 1 baú; regras em `src/game/troca.js`).
+A aba de enfeites é a tela de enfeitar o unicórnio
 escolhido: a grade embaixo e o próprio unicórnio 3D em cima, girando. Cada
 toque num enfeite que já é seu veste ou tira na hora, e a criança vê o
 resultado nele, não num ícone.
@@ -1405,8 +1415,8 @@ São **158 figurinhas**, de três tipos:
 
 | Tipo | Quantas | O que é | Onde nasce | Fechar a coleção dá |
 | --- | --- | --- | --- | --- |
-| 📒 **Dourada** | 4 por pista (68) | um modelo da pista: o papagaio da Selva, o disco voador do Espaço, o boneco de neve da Geada | só na própria pista | 3 chaves (a página) |
-| 🌈 **Arco-íris** | 4 por pista (68) | um **capítulo da historinha** daquela pista: uma cena do cenário, com o chão, o céu e a luz dela, alguns modelos arrumados e, às vezes, um unicórnio posado | só na própria pista, **em ordem** (sempre o próximo capítulo) | 5 chaves (a história) |
+| 📒 **Dourada** | 4 por pista (72) | um modelo da pista: o papagaio da Selva, o disco voador do Espaço, o boneco de neve da Geada | só na própria pista | 3 chaves (a página) |
+| 🌈 **Arco-íris** | 4 por pista (72) | um **capítulo da historinha** daquela pista: uma cena do cenário, com o chão, o céu e a luz dela, alguns modelos arrumados e, às vezes, um unicórnio posado | só na própria pista, **em ordem** (sempre o próximo capítulo) | 5 chaves (a história) |
 | 🦄 **Prateada** | uma por unicórnio (22) | o unicórnio numa pose (dormindo, dando oi, empinando…) | em **qualquer** pista | 12 chaves (todas) |
 
 Na corrida, de vez em quando, nasce numa faixa um **cartão** girando — com a
@@ -2155,7 +2165,7 @@ torre da neblina, o selo de preço, o caminho das doze fases).
 ## A tela de carregamento
 
 Antes de qualquer coisa aparecer, o navegador baixa **1,9 MB de three.js** e
-só então o jogo monta 21 unicórnios, 17 pistas e o mundo 3D — tempo
+só então o jogo monta 21 unicórnios, 18 pistas e o mundo 3D — tempo
 suficiente, num celular, para uma criança achar que travou.
 
 A espera é uma **barra de progresso, e quem a enche é a Uni**: ela galopa da
@@ -2655,7 +2665,10 @@ antena de uma borboleta. Então quem corrige é quem põe o desenho:
 - deixe abertas as linhas que só passam perto uma da outra.
 
 Foi o que se fez nas páginas da Uni e do Sol: os olhos do Sol e as pétalas
-das flores. Nos olhos da Uni, quem fechou foi o próprio desenho, refeito.
+das flores. Nos olhos da Uni, quem fechou foi o próprio desenho, refeito. E no
+Polo Norte (`cena-polo`): o floco de neve do canto de cima, à direita, tinha
+as duas pontas de baixo abertas (3 a 4 px) e o céu entrava no floco; dois
+traços de 8 px fecharam.
 
 **Pôr um desenho novo:**
 
@@ -2755,10 +2768,10 @@ Quem joga só a parte grátis termina pistas inteiras, ganha troféu e baú.
 
 | O quê | No pacote |
 | --- | --- |
-| Pistas | as outras 12: Praia, Oceano, Noite, Geada, Vulcão, Parque, Espaço, Tempestade, Bruma, Caverna, Outono e Selva (**144 fases**) |
+| Pistas | as outras 13: Praia, Oceano, Noite, Geada, Vulcão, Parque, Espaço, Tempestade, Bruma, Caverna, Outono, Selva e Polo Norte (**156 fases**) |
 | Unicórnios | os outros 14 (Onda a Pérola) e o Eco |
 | Enfeites | os outros ~34: todas as asas, as caudas que trocam o rabo, os sapatos e os de Natal |
-| Álbum | as outras 12 páginas |
+| Álbum | as outras 13 páginas |
 | História | o final |
 
 - **Preço:** compra única, de R$ 19,90 a R$ 24,90.

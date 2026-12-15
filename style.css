@@ -333,7 +333,11 @@ html, body {
   mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 18px), transparent 100%);
 }
 
+/* Sem barra de rolagem: as grades rolam com o dedo ou a roda do mouse, e a
+   borda desbotada (.rola, acima) já avisa que tem mais. A barra clássica
+   (15px no computador) tirava largura da grade e deixava a tela feia. */
 #overlay-text, #overlay-extra {
+  scrollbar-width: none;
   overflow-y: auto;
   flex-shrink: 1;
   min-height: 0;
@@ -350,6 +354,7 @@ html, body {
    já sabe fazer e anuncia com as pontas desbotadas. A fileira ainda encolhe
    (e rola) depois disso, para o caso de a tela ser baixa demais até para
    ela. */
+#overlay-text::-webkit-scrollbar, #overlay-extra::-webkit-scrollbar { display: none; }
 #overlay-extra { flex-shrink: 100; }
 .card h1 {
   margin: 0 0 6px;
@@ -979,6 +984,13 @@ html, body {
   grid-template-columns: repeat(3, 1fr);
   gap: clamp(6px, 2vw, 10px);
   margin: 4px 0;
+}
+.cast-secao {
+  grid-column: 1 / -1;
+  margin: 10px 2px 0;
+  font-size: 15px;
+  color: var(--purple, #7a4ec7);
+  text-align: left;
 }
 .cast-card {
   position: relative;
@@ -2609,6 +2621,7 @@ html, body {
 #stage.lobby .card.home .wallet.coracoes:not([hidden]) { display: inline; }
 
 .lobby {
+  position: relative;
   flex: 1;
   width: 100%;
   display: grid;
@@ -3663,7 +3676,7 @@ html, body {
   margin: 14px 0 8px; text-align: center; font-size: clamp(15px, 4vw, 19px);
   color: var(--purple); display: flex; align-items: center; gap: 10px;
 }
-.enfeites-secao:first-child { margin-top: 2px; }
+.enfeites-secao:first-child, .loja-abas + .enfeites-secao { margin-top: 2px; }
 .enfeites-secao::before, .enfeites-secao::after {
   content: ''; flex: 1; height: 3px; border-radius: 3px;
   background: repeating-linear-gradient(90deg, #ff8fc0 0 10px, #c9b3ff 10px 20px);
@@ -4498,3 +4511,33 @@ html, body {
   height: 100%;
 }
 .book-3d { position: absolute; inset: 0; background: linear-gradient(#bfe9ff, #ffe3f4); }
+
+/* As abas da loja (enfeites, poderes, trocar): ficam coladas no topo da
+   área que rola, para dar para trocar de aba em qualquer ponto da grade. */
+.loja-abas {
+  position: sticky; top: 0; z-index: 2; display: flex; gap: 6px;
+  margin: 0 0 10px; padding: 2px 0 6px; background: var(--cream);
+}
+.loja-aba {
+  flex: 1; padding: 8px 6px; border-radius: 999px; border: 2px solid #d9c9f5;
+  background: #fff; color: var(--purple); cursor: pointer;
+  font: 700 clamp(12px, 3.4vw, 15px) inherit; font-family: inherit; white-space: nowrap;
+}
+.loja-aba.ativa { background: linear-gradient(180deg, #ff9ccb, #ff6fa9); border-color: #ff6fa9; color: #fff; }
+.loja-aba:active { transform: scale(.96); }
+
+/* Estatísticas e Sobre são para os adultos: dois botõezinhos apagados, no
+   canto de cima, ao lado do 👑 — sem nome e sem boiar, para não chamar a
+   atenção das crianças. */
+.lobby-cantinho {
+  position: absolute; top: 0; right: clamp(52px, 13vw, 62px); z-index: 3;
+  display: flex; gap: 6px;
+}
+.cantinho {
+  width: 30px; height: 30px; padding: 0; border-radius: 50%;
+  border: 2px solid #f3dcef; background: rgba(255, 255, 255, .7);
+  font-size: 14px; line-height: 1; opacity: .5; cursor: pointer;
+  touch-action: manipulation;
+}
+.cantinho .fi { width: 16px; height: 16px; }
+.cantinho:active { opacity: 1; transform: translateY(1px); }

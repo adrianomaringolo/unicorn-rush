@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Retrato de referência</title>
+<link rel="stylesheet" href="../fonts.css">
+<script type="importmap">
+  { "imports": { "three": "../vendor/three.module.js", "three/": "../vendor/" } }
+</script>
+<style>
+  html, body { margin: 0; background: transparent; }
+  body { width: 1024px; height: 1174px; position: relative; font-family: 'Fredoka', system-ui, sans-serif; text-align: center; }
+  canvas { position: absolute; left: 0; top: 0; width: 1024px; height: 1000px; }
+  h1 { position: absolute; left: 0; right: 0; top: 1000px; margin: 0; font-size: 72px; color: #45276a; }
+  p { position: absolute; left: 0; right: 0; top: 1096px; margin: 0; font-size: 34px; font-weight: 500; color: #8a6ca8; }
+</style></head><body>
+<canvas id="c" width="1024" height="1000"></canvas>
+<h1 id="nome"></h1><p id="titulo"></p>
+<script type="module">
+// O retrato de referência de um unicórnio (pintar/referencias/NN-id.png): o
+// modelo 3D de três quartos, fundo transparente, com o nome e o título.
+// `npm run gravar-referencia -- <id>` tira a foto desta página.
+import * as THREE from 'three';
+import { createUnicorn } from '../src/models/unicorn.js';
+import { CHARACTERS } from '../src/models/characters.js';
+
+const ANGULO = Number(new URLSearchParams(location.search).get('giro') ?? 0.6);
+const personagem = CHARACTERS[new URLSearchParams(location.search).get('id')];
+document.getElementById('nome').textContent = personagem.name;
+document.getElementById('titulo').textContent = personagem.title;
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true });
+renderer.setSize(1024, 1000, false);
+const scene = new THREE.Scene();
+// A mesma luz dos retratos e da ficha 3D (models/viewer3d.js).
+scene.add(new THREE.HemisphereLight(0xffffff, 0xffc3e6, 1.15));
+const sol = new THREE.DirectionalLight(0xfff3d6, 1.35);
+sol.position.set(4, 6, 6);
+scene.add(sol);
+
+const camera = new THREE.PerspectiveCamera(34, 1024 / 1000, 0.1, 60);
+
+const pivo = new THREE.Group();
+const unicornio = createUnicorn(personagem);
+const centro = new THREE.Box3().setFromObject(unicornio).getCenter(new THREE.Vector3());
+unicornio.position.sub(centro);
+pivo.position.copy(centro);
+pivo.add(unicornio);
+pivo.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(camera.up, ANGULO));   // três quartos
+scene.add(pivo);
+
+// Enquadra: afasta a câmera até a silhueta (em qualquer ângulo) caber na
+// moldura, com uma folga pequena — os de perna comprida e os grandes saem
+// do mesmo tamanho na página, só proporcionais entre si pela ficha.
+scene.updateMatrixWorld(true);
+const caixa = new THREE.Box3().setFromObject(pivo);
+const alvo = caixa.getCenter(new THREE.Vector3());
+let d = 3;
+for (; d < 30; d += 0.1) {
+  camera.position.set(alvo.x - d, alvo.y + 0.35, alvo.z + 0.2);
+  camera.lookAt(alvo);
+  camera.updateMatrixWorld(true);
+  let cabe = true;
+  for (const x of [caixa.min.x, caixa.max.x]) for (const y of [caixa.min.y, caixa.max.y]) for (const z of [caixa.min.z, caixa.max.z]) {
+    const v = new THREE.Vector3(x, y, z).project(camera);
+    if (Math.abs(v.x) > 0.9 || Math.abs(v.y) > 0.92) cabe = false;
+  }
+  if (cabe) break;
+}
+renderer.render(scene, camera);
+document.title = 'pronto';
+</script></body></html>

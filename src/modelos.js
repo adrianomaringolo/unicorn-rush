@@ -53,6 +53,9 @@ const NOMES = {
   autumnTree: 'Árvore de outono', leafPile: 'Monte de folhas', pumpkin: 'Abóbora',
   jungleTree: 'Árvore da selva', bigJungleTree: 'Árvore gigante da selva',
   hangingVine: 'Cipó pendurado',
+  christmasTree: 'Árvore de Natal', santaWorkshop: 'Oficina do Papai Noel', giftStack: 'Pilha de presentes',
+  santa: 'Papai Noel', sleigh: 'Trenó', reindeer: 'Rena',
+  christmasHouse: 'Casinha de Natal', elf: 'Elfo de Natal',
   // obstáculos
   rock: 'Pedra', jumpBar: 'Barra de saltar', bush: 'Arbusto espinhoso',
   gumdrop: 'Bala de goma', donut: 'Rosquinha', crystalSpike: 'Espeto de cristal',
@@ -61,7 +64,7 @@ const NOMES = {
   watermelon: 'Melancia', pineapple: 'Abacaxi', coconutPile: 'Monte de cocos',
   seaUrchin: 'Ouriço-do-mar', clam: 'Concha', lavaBoulder: 'Rocha de lava',
   iceBlock: 'Bloco de gelo', meteor: 'Meteoro', popcornBox: 'Caixa de pipoca',
-  barrel: 'Barril', crate: 'Caixote', logObstacle: 'Tronco', vineTangle: 'Emaranhado de cipó',
+  barrel: 'Barril', crate: 'Caixote', logObstacle: 'Tronco', vineTangle: 'Emaranhado de cipó', giftBox: 'Presente',
   // bichinhos
   firefly: 'Vagalume', butterfly: 'Borboleta', bee: 'Abelha', fly: 'Mosquinha',
   bird: 'Passarinho', fish: 'Peixinho', bubble: 'Bolha', ant: 'Formiga',

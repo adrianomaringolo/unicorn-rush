@@ -842,6 +842,20 @@ function markShape(kind) {
     return shape;
   }
 
+  if (kind === 'bell') {
+    // Sino: a cúpula alargando até a boca, com o badalo pendurado embaixo.
+    shape.moveTo(-0.52, -0.32);
+    shape.bezierCurveTo(-0.38, -0.28, -0.34, 0.0, -0.3, 0.2);
+    shape.bezierCurveTo(-0.28, 0.46, 0.28, 0.46, 0.3, 0.2);
+    shape.bezierCurveTo(0.34, 0.0, 0.38, -0.28, 0.52, -0.32);
+    shape.lineTo(0.52, -0.4);
+    shape.lineTo(0.17, -0.4);
+    shape.absarc(0, -0.4, 0.17, 0, Math.PI, true);   // o badalo, para baixo
+    shape.lineTo(-0.52, -0.4);
+    shape.closePath();
+    return shape;
+  }
+
   if (kind === 'diamond') {
     // Brilhante lapidado: a mesa em cima e o pavilhão em ponta.
     shape.moveTo(0, 0.52);

@@ -114,7 +114,9 @@ export const metodosDasEscolhas = {
     const retratos = loja.retratos();
     const atualId = loja.atual().id;
 
-    const cartoes = loja.lista.map((item) => {
+    // Os extras (`extra`, ver characters.js) vão numa seção própria no fim da
+    // grade: o elenco principal fecha primeiro, com os vagos de "em breve".
+    const cartao = (item) => {
       const escolhido = item.id === atualId;
       const meu = this.isOwned(kind, item.id);
       const classes = ['cast-card', escolhido ? 'escolhido' : '', meu ? '' : 'trancado']
@@ -142,12 +144,20 @@ export const metodosDasEscolhas = {
         + `${meu ? '' : '<span class="cast-lock">🔒</span>'}`
         + raio
         + `<span class="cast-name">${rodape}</span></button>`;
-    });
+    };
 
-    for (let i = loja.lista.length; i < loja.slots; i++) {
+    const principais = loja.lista.filter((item) => !item.extra);
+    const extras = loja.lista.filter((item) => item.extra);
+    const cartoes = principais.map(cartao);
+
+    for (let i = principais.length; i < loja.slots; i++) {
       cartoes.push(`<button class="cast-card vazio" data-pick="vazio" aria-label="${t('ainda não existe')}">`
         + '<span class="cast-soon">?</span>'
         + `<span class="cast-name">${t('em breve')}</span></button>`);
+    }
+
+    if (extras.length) {
+      cartoes.push(`<h3 class="cast-secao">${t('✨ Extras')}</h3>`, ...extras.map(cartao));
     }
 
     // O tipo vai na classe: no estilo do lobby a figurinha do unicórnio é

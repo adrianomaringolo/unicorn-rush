@@ -1100,6 +1100,63 @@ export const GABARITOS = {
     areia: [46, 47, 76, 78],
     cinzaEscuro: [56, 58, 60, 62, 64, 69, 71, 73, 75],
   },
+  'cena-polo': {
+    // Véspera de Natal: céu escuro, neve branca. Os losangos dos flocos (6–12, 19)
+    // e as janelas da casa (quatro vidraças cada) são áreas pequenas. A pista
+    // tem três faixas: 50 (esquerda), 48 e 118 (meio) e 49 e 125 (direita);
+    // 118 e 125 são o pedaço de baixo, partido pelo presente no caminho.
+    noite: [0, 6, 7, 8, 9, 10, 11, 12, 19],
+    dourado: [1, 22, 30, 45, 99, 57, 58, 64, 65, 67, 97, 98, 115, 116, 117, 68, 69, 71, 74, 75],
+    azulClaro: [2, 3, 4, 15, 16, 29, 72, 70, 48, 118],
+    branco: [25, 38, 44, 47, 51, 56, 63, 66, 76, 78, 79, 111, 113, 121],
+    cinza: [5, 13, 18, 28],
+    verde: [14, 20, 26, 39, 80, 81, 85, 91, 119, 122, 123],
+    vermelho: [17, 23, 35, 87, 88, 89, 101, 103, 104, 105, 109, 120, 124],
+    rosa: [24, 84, 83, 90, 92],
+    vinho: [21, 77, 82, 95, 96],
+    caramelo: [27, 32],
+    marrom: [31, 53, 59, 73],
+    amarelo: [33, 34, 36, 37, 40, 41, 42, 43, 60, 61, 106, 108],
+    gelo: [50, 49, 125],
+    verdeEscuro: [46, 52, 54, 55, 86, 100, 102, 110, 112, 114],
+    laranja: [62, 107, 94, 93],
+  },
+  'elfo-renas': {
+    // Céu de noite. O Elfo é creme, de crina e cauda vermelhas, verdes e brancas,
+    // chifre e cascos vermelhos, asas brancas e verde-pinheiro, sino dourado.
+    // As renas são caramelo, de chifres e cascos marrons. 11, 13 e 14 são o olho
+    // dele (fora, íris, brilho); 38 e 56 são o brilho do olho das renas.
+    noite: [0, 23],
+    dourado: [1, 17, 55, 29, 34, 47, 64],
+    branco: [3, 61, 9, 11, 14, 33, 38, 56, 15, 16, 30, 41, 60],
+    creme: [4, 5, 25, 37],
+    vermelho: [2, 6, 12, 27, 32, 36, 40, 43, 44, 62],
+    verde: [7, 28, 21],
+    verdeClaro: [8, 10, 19, 24],
+    verdeMusgo: [18, 22],
+    rosa: [20, 39, 59],
+    roxoEscuro: [13],
+    caramelo: [35, 46, 48, 49, 50, 51, 53, 63, 65, 66, 67, 71],
+    marrom: [26, 31, 42, 45, 52, 54, 57, 58, 68, 69, 70, 72],
+  },
+  'elfo-natal': {
+    // O Elfo ao lado da árvore, com o mesmo traje de cores. O céu é de noite;
+    // 38 é o vão de fundo entre o pescoço dele, a árvore e os presentes.
+    // 24, 25 e 28 são o olho (fora, íris, brilho); 3, 5, 7, 8 e 13 as listras do chifre.
+    noite: [0, 38, 42, 62, 67, 77],
+    dourado: [1, 16, 19, 29, 32, 43, 45, 52, 56, 51, 55, 9, 34, 61, 54, 58, 66, 83, 90, 70, 71, 73, 72],
+    branco: [2, 4, 5, 8, 23, 24, 27, 28, 39, 44, 63],
+    creme: [12, 17, 64, 68],
+    vermelho: [3, 7, 13, 15, 22, 31, 46, 49, 53, 65, 92, 93, 95, 97, 21, 47, 82, 84, 85, 91, 94, 96, 98, 81],
+    verde: [6, 10, 11, 14, 18, 30, 36, 40, 41, 48, 50, 60],
+    verdeClaro: [20],
+    verdeMusgo: [33],
+    rosa: [37, 57],
+    roxoEscuro: [25, 26],
+    azulClaro: [35, 59, 88, 89, 87, 100, 101, 99, 86],
+    marrom: [69],
+    amarelo: [74, 75, 76, 79, 80, 78],
+  },
 };
 
 // O gabarito de um desenho pronto para a tela: `cores` é a paleta (hex, na

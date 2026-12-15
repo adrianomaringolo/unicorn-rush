@@ -76,7 +76,7 @@ for (const character of CHARACTER_LIST) {
   for (const pista of TRACK_LIST) {
     for (const tipo of ['dourada', 'arcoiris']) {
       const n = FIGURINHAS.filter((f) => f.pista === pista.id && f.tipo === tipo).length;
-      if (n !== STICKERS_PER_PAGE) throw new Error(`a pista ${pista.id} tem ${n} figurinhas ${tipo}, e não ${STICKERS_PER_PAGE}`);
+      if (n === 0 || n % STICKERS_PER_PAGE !== 0 || (tipo === 'arcoiris' && n !== STICKERS_PER_PAGE)) throw new Error(`a pista ${pista.id} tem ${n} figurinhas ${tipo}, e não um múltiplo de ${STICKERS_PER_PAGE}`);
     }
   }
   if (FIGURINHAS.some((f) => f.tipo !== 'prateada' && !TRACK_LIST.some((p) => p.id === f.pista))) throw new Error('figurinha de pista que não existe');

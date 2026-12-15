@@ -3,7 +3,8 @@
 // O jogo se divide em dois (ver docs/monetizacao.md):
 //
 //   Capítulo 1 (grátis): Campo → Parque, Uni → Floco.
-//   Capítulo 2: o resto do mapa — mais pistas, mais amigos presos e o Eco.
+//   Capítulo 2: o resto do mapa — mais pistas, mais amigos presos, o Eco e os
+//               unicórnios extras (que a história não pede).
 //
 // Quem não tem o capítulo 2 simplesmente **não vê** o que é dele: sem
 // cadeado, sem preço, sem "em breve". O capítulo 1 termina numa página do
@@ -24,10 +25,12 @@
 // chamar `abrirCapitulo(2)`.
 
 // O que pertence ao capítulo 2.
-export const PISTAS_CAP2 = ['espaco', 'tempestade', 'bruma', 'caverna', 'outono', 'selva'];
+export const PISTAS_CAP2 = ['espaco', 'tempestade', 'bruma', 'caverna', 'outono', 'selva', 'polo'];
 export const UNICORNIOS_CAP2 = [
   'coco', 'cometa', 'cereja', 'limao', 'violeta', 'cristal',
   'vovo', 'sombra', 'relampago', 'pipoca', 'perola', 'eco',
+  // Os extras (`extra: true`) também são do pacote pago.
+  'elfo',
 ];
 
 const CHAVE = 'unicornrush-capitulos';

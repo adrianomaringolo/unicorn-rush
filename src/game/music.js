@@ -777,6 +777,53 @@ export const THEMES = {
     fill: 'tambores',
   },
 
+  // O estribilho de "Jingle Bells" (1857, de domínio público), em dó maior,
+  // com guizos de trenó no chimbal e um timbre de sino (onda senoidal com a
+  // oitava de cima, que o agendador já soma). A forma é a da canção: "jingle
+  // bells…" (A), "oh what fun…" (B), "jingle bells" de novo (A) e o final (C).
+  polo: {
+    name: 'Guizos de Natal',
+    bpm: 116, wave: 'sine', bassWave: 'triangle', gain: 0.085,
+    reverb: 0.3, cutoff: 6500, pad: 'sine', bassStyle: 'root-fifth',
+    form: ['A', 'B', 'A', 'C'],
+    parts: {
+      A: {
+        groove: 'guizo',
+        chords: ['C', 'C', 'C', 'C', 'C', 'G7', 'C', 'C'],
+        melody: [
+          76, null, 76, null, 76, null, null, null,
+          76, null, 76, null, 76, null, null, null,
+          76, null, 79, null, 72, null, null, 74,
+          76, null, null, null, null, null, null, null,
+        ],
+      },
+      B: {
+        groove: 'trenó', arp: true,
+        chords: ['F', 'F', 'F', 'C', 'C', 'G7', 'G7', 'G7'],
+        melody: [
+          77, null, 77, null, 77, null, null, 77,
+          77, null, 76, null, 76, null, 76, 76,
+          76, null, 74, null, 74, null, 76, null,
+          74, null, null, null, 79, null, null, null,
+        ],
+      },
+      C: {
+        groove: 'trenó', arp: true,
+        chords: ['F', 'F', 'F', 'C', 'C', 'F', 'G7', 'C'],
+        melody: [
+          77, null, 77, null, 77, null, null, 77,
+          77, null, 76, null, 76, null, 76, 76,
+          79, null, 79, null, 77, null, 74, null,
+          72, null, null, null, null, null, null, null,
+        ],
+      },
+    },
+    grooves: {
+      guizo: { h: 'o.o.o.o.o.o.o.o.' },
+      trenó: { k: 'x.......x.......', s: '....o.......o...', h: 'o.o.o.o.o.o.o.o.' },
+    },
+  },
+
   // A fanfarra de vencer uma pista inteira — as doze fases, uma atrás da
   // outra (ver Game.trackComplete). Mais rápida e mais brilhante que
   // qualquer tema de pista, para não se confundir com "só mais uma fase":

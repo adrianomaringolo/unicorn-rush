@@ -55,7 +55,7 @@ const DEFAULTS = {
   // O nível de evolução de cada power-up (nunca desce, sem teto) — o jeito
   // de continuar gastando chaves depois de já ter todo mundo (ver
   // Game.showPowerShop e POWER_LEVEL_PERCENT em models/powerups.js).
-  powerLevels: { shield: 0, magnet: 0, boost: 0, feather: 0, bomb: 0 },
+  powerLevels: { shield: 0, magnet: 0, boost: 0, feather: 0, clone: 0, slow: 0, bomb: 0 },
   // Os enfeites (models/accessories.js). `coracoes` é a carteira deles: cada
   // coração pego entra aqui **além** de contar para a próxima chave, e
   // gastar daqui não tira chave nenhuma. `null` = save de antes dos

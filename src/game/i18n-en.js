@@ -30,6 +30,8 @@ export const EN = {
   'Pipoca': 'Popcorn',
   'Pérola': 'Pearl',
   'Eco': 'Echo',
+  'Elfo': 'Elf',
+  '✨ Extras': '✨ Extras',
 
   // --- Unicórnios: quem é cada um -----------------------------------------
   'a unicórnia arco-íris': 'the rainbow unicorn',
@@ -54,6 +56,7 @@ export const EN = {
   'o unicórnio do parque': 'the carnival unicorn',
   'a unicórnia do fundo do mar': 'the deep-sea unicorn',
   'o unicórnio que ninguém via': 'the unicorn nobody could see',
+  'o unicórnio que aprendeu a voar com as renas': 'the unicorn who learned to fly from the reindeer',
 
   // --- Unicórnios: o poder de cada um -------------------------------------
   'os power-ups duram mais tempo com ele': 'power-ups last longer with him',
@@ -76,6 +79,7 @@ export const EN = {
   'o vento da Tempestade não desvia ele nem um pouco': "the wind at Storm doesn't push him even a little",
   'cada coração vale 2 com ele': 'every heart is worth 2 with him',
   'as chaves mágicas aparecem mais com ela': 'magic keys turn up more often with her',
+  'no segundo pulo ele paira no ar — quanto mais rápido, mais tempo': 'on the second jump he hovers in the air — the faster he runs, the longer',
   'o eco dele pega os itens da faixa ao lado': 'his echo picks up the items in the lane beside him',
 
   // --- Unicórnios: a historinha de cada um ---------------------------------
@@ -119,6 +123,8 @@ export const EN = {
     'Lightning was born in the crack of a lightning bolt, on a stormy night. The wind that throws everyone else off course does not push him even a little: he cuts straight through the Storm.',
   'Pipoca mora onde a música nunca para: entre o carrossel do Parque e as ruas de pedra do Vilarejo. Onde ele passa cheira a manteiga, e todo coração que ele encontra vale por dois.':
     'Popcorn lives where the music never stops: between the carousel at the Carnival and the cobbled streets of the Village. Where he goes by it smells of butter, and every heart he finds counts for two.',
+  'Elfo passou tanto tempo morando entre as renas do Papai Noel que aprendeu a voar como elas. No reino mágico ele ainda não voa longe, mas no segundo pulo fica boiando no ar — e, quanto mais rápido corre, mais tempo consegue ficar lá em cima.':
+    "Elf spent so long living among Santa's reindeer that he learned to fly just like them. In the magic kingdom he can't fly far yet, but on the second jump he floats in the air — and the faster he runs, the longer he can stay up there.",
   'Pérola cresceu dentro de uma concha, no escuro do fundo do mar. Enxerga onde ninguém enxerga — no Oceano e na Bruma — e por isso acha chaves mágicas que passariam despercebidas por qualquer outro.':
     'Pearl grew up inside a shell, down in the dark at the bottom of the sea. She can see where nobody else can — in the Ocean and in the Mist — and so she finds magic keys that anyone else would have gone straight past.',
   'Eco era invisível, e só a alegria podia deixá-lo visível. De tanto esperar sozinho na torre, achou que prendendo todo mundo teria amigos — e ficou mais triste ainda. Foi a Uni quem o encontrou. Agora ele nunca mais corre sozinho: o eco dele corre ao lado.':
@@ -142,6 +148,7 @@ export const EN = {
   'Caverna': 'Cave',
   'Outono': 'Autumn',
   'Selva': 'Jungle',
+  'Polo Norte': 'North Pole',
 
   'O campo encantado do arco-íris': 'The enchanted rainbow meadow',
   'Pirulitos, bolinhos e calda de morango': 'Lollipops, cupcakes and strawberry syrup',
@@ -159,6 +166,7 @@ export const EN = {
   'Névoa fechada: o caminho aparece na hora': 'Thick fog: the path shows up just in time',
   'Cristais acesos no escuro e poças que brilham': 'Crystals glowing in the dark and puddles that shine',
   'Folhas caindo e um tapete quentinho no chão': 'Leaves falling and a cozy carpet on the ground',
+  'Neve, luzinhas e a oficina do Papai Noel': 'Snow, twinkling lights and Santa\'s workshop',
   'Verde fechado, cipós e som de passarinho': 'Thick green, vines and the sound of birdsong',
 
   // --- Pistas: a descrição da ficha ----------------------------------------
@@ -197,6 +205,9 @@ export const EN = {
   "Mata fechada, cipós pendurados e raízes grossas espalhadas pelo chão. Os papagaios gritam de galho em galho, e ninguém nunca conta a mesma coisa duas vezes por lá.":
     "Thick jungle, vines hanging down and thick roots spread across the ground. Parrots shriek from branch to branch, and no one ever tells the same story about it twice.",
 
+  "É véspera de Natal lá no topo do mundo: árvores enfeitadas, luzinhas piscando e a fumaça da oficina do Papai Noel subindo no céu escuro. O trenó está carregado, a rena de nariz vermelho espera, e o chão de gelo escorrega só um pouquinho.":
+    "It is Christmas Eve at the top of the world: decorated trees, blinking lights and smoke from Santa's workshop rising into the dark sky. The sleigh is loaded, the red-nosed reindeer is waiting, and the icy ground is only a little bit slippery.",
+
   '⚡ Correm mais rápido aqui: {unicornios}': '⚡ These run faster here: {unicornios}',
 
   // --- Power-ups ------------------------------------------------------------
@@ -204,12 +215,16 @@ export const EN = {
   'Ímã': 'Magnet',
   'Turbo': 'Boost',
   'Pena Mágica': 'Magic Feather',
+  'Clone': 'Clone',
+  'Desacelerador': 'Slow-down',
   'Vida extra': 'Extra life',
   'Bomba Arco-Íris': 'Rainbow Bomb',
   'Invencível!': 'Invincible!',
   'Os corações vêm sozinhos!': 'The hearts come to you!',
   'Super velocidade!': 'Super speed!',
   'Pulo gigante!': 'Giant jump!',
+  'Um clone para ajudar!': 'A clone to help out!',
+  'Mais devagar!': 'Slower!',
   'Mais uma vida!': 'One more life!',
   'Tudo pelos ares!': 'Everything goes flying!',
 
@@ -299,6 +314,8 @@ export const EN = {
   '🪶 Pena Mágica: pula muito mais alto por um tempo': '🪶 Magic Feather: jump much higher for a while',
   '🧲 Ímã: os corações vêm sozinhos até você': '🧲 Magnet: the hearts come to you all by themselves',
   '⚡ Turbo: o unicórnio decola e voa por cima': '⚡ Boost: the unicorn takes off and flies over everything',
+  '👥 Clone: uma cópia sua corre numa faixa e pega os corações': '👥 Clone: a copy of you runs in another lane and grabs the hearts',
+  '🐢 Desacelerador: o unicórnio corre mais devagar': '🐢 Slow-down: the unicorn runs more slowly',
   '💖 Vida extra: devolve um coração da vida': '💖 Extra life: gives you one of your life hearts back',
   '🌈 A Bomba Arco-Íris some com tudo pela frente!': '🌈 The Rainbow Bomb makes everything ahead disappear!',
   '⚡ Toque no RÁPIDO! Cada unicórnio só acelera nas pistas dele':
@@ -443,6 +460,8 @@ export const EN = {
   'Pérola e a chave mágica': 'Pearl and the magic key',
   'Eco na torre': 'Echo in the tower',
   'Eco e o seu eco': 'Echo and his echo',
+  'Elfo voando com as renas': 'Elf flying with the reindeer',
+  'Elfo e a árvore de Natal': 'Elf and the Christmas tree',
   'Campo do arco-íris': 'Rainbow meadow',
   'Terra dos doces': 'Candy land',
   'O vilarejo': 'The village',
@@ -675,10 +694,23 @@ export const EN = {
   'Eco de cristal': 'Crystal echo',
   'Folhas ao vento': 'Leaves in the wind',
   'Batida da selva': 'Jungle beat',
+  'Guizos de Natal': 'Sleigh bells',
   'Era uma vez': 'Once upon a time',
   'Fanfarra da vitória': 'Victory fanfare',
   // Enfeites
   'Enfeites': 'Dress up',
+  'Loja': 'Shop',
+  '🎀 Loja': '🎀 Shop',
+  '🎀 Loja · {nome}': '🎀 {nome}\'s shop',
+  '🎀 Enfeites': '🎀 Dress up',
+  '⬆️ Poderes': '⬆️ Powers',
+  '🔄 Trocar': '🔄 Swap',
+  'Troque corações por chaves e baús arco-íris.': 'Swap hearts for keys and rainbow chests.',
+  '1 chave mágica': '1 magic key',
+  '1 baú arco-íris': '1 rainbow chest',
+  'você tem {n}': 'you have {n}',
+  '🔑 Ganhou 1 chave!': '🔑 You got 1 key!',
+  '🎁 Ganhou 1 baú! Abra na bolha 🎁 do início': '🎁 You got 1 chest! Open it from the 🎁 bubble on the home screen',
   '🎀 Enfeites de {nome}': '🎀 {nome}\'s accessories',
   '💗 Faltam {n} corações': '💗 {n} more hearts needed',
   '{emoji} {nome} é seu!': '{emoji} The {nome} is yours!',
@@ -814,6 +846,7 @@ export const EN = {
   'Relâmpago galopando mais rápido que o trovão.': 'Lightning galloping faster than thunder.',
   'Pipoca dançando no ritmo da música do Parque.': 'Popcorn dancing to the music of the Park.',
   'Pérola sentada, guardando um segredo do fundo do mar.': 'Pearl sitting, keeping a secret from the bottom of the sea.',
+  'Elfo pairando no ar, como as renas que o ensinaram a voar.': 'Elf hovering in the air, just like the reindeer who taught him to fly.',
   'Eco brincando com uma borboleta que só ele consegue ver.': 'Echo playing with a butterfly only he can see.',
 
   'Bom dia, Campo!': 'Good morning, Meadow!',
@@ -952,6 +985,15 @@ export const EN = {
   'Os macaquinhos usam o cipó de balanço, e as borboletas usam de escorregador.': 'The little monkeys use the vine as a swing, and the butterflies use it as a slide.',
   'O nó desatado': 'The untied knot',
   'O Musgo desatou o nó de cipós com toda a calma, e a Selva fez festa.': 'Moss calmly untied the knot of vines, and the whole Jungle celebrated.',
+
+  'Véspera de Natal': 'Christmas Eve',
+  'No Polo Norte as luzinhas já estavam acesas, e a neve caía devagarinho.': 'At the North Pole the little lights were already on, and the snow was falling softly.',
+  'A oficina': 'The workshop',
+  'A fumaça da chaminé subia cheirando a biscoito, e lá dentro os duendes não paravam de embrulhar.': 'Smoke rose from the chimney smelling of cookies, and inside the elves kept wrapping and wrapping.',
+  'A rena de nariz vermelho': 'The red-nosed reindeer',
+  'O Floco encontrou a rena, e o nariz dela acendeu o caminho inteiro.': 'Snowflake found the reindeer, and its nose lit up the whole way.',
+  'Presentes para todos': 'Presents for everyone',
+  'O Papai Noel carregou o trenó, deu um aceno e prometeu um presente para cada amigo.': 'Santa loaded the sleigh, gave a wave and promised a present for every friend.',
 
   'Nova!': 'New!',
   '📖 Ler': '📖 Read',
@@ -1153,6 +1195,22 @@ export const EN = {
   'Árvore da selva': 'Jungle tree',
   'Cipó': 'Vine',
   'Nó de cipós': 'Vine knot',
+  'Papai Noel': 'Santa Claus',
+  'Duende de Natal': 'Christmas elf',
+  'Ele embrulha mais rápido do que o papel consegue rasgar.': 'He wraps faster than paper can tear.',
+  'Oficina do Papai Noel': "Santa's workshop",
+  'De dia e de noite, tem sempre um brinquedo sendo feito lá dentro.': 'Day and night, there is always a toy being made inside.',
+  'Casinha de Natal': 'Christmas cottage',
+  'A chaminé fumega e a janela brilha, esperando a visita de quem chega do frio.': 'The chimney smokes and the window glows, waiting for whoever comes in from the cold.',
+  'Pilha de presentes': 'Pile of presents',
+  'Ninguém mexe, mas todo mundo dá uma espiadinha no cartão.': 'Nobody touches them, but everybody peeks at the tag.',
+  'Ele já sabe quem foi bonzinho, e este ano foi todo mundo.': 'He already knows who was good, and this year it was everybody.',
+  'Árvore de Natal': 'Christmas tree',
+  'Cada bolinha foi pendurada por um duende diferente.': 'Every ornament was hung by a different elf.',
+  'Rena': 'Reindeer',
+  'O nariz dela brilha tanto que dá para ler um livro no escuro.': 'Her nose shines so bright you could read a book in the dark.',
+  'Trenó': 'Sleigh',
+  'Cabe o mundo inteiro de presentes, e ainda sobra lugar para um carona.': 'It fits presents for the whole world, with room left for a passenger.',
 
   // Missão do dia e baú arco-íris
   'Missão': 'Quest',

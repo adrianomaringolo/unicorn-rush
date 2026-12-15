@@ -1,7 +1,7 @@
 # Desenhos dos personagens (páginas de colorir)
 
 Guia para gerar no ChatGPT as páginas da área **🎨 Pintar**: uma ficha de
-cada unicórnio e duas cenas por personagem, mais vinte e duas cenas do mundo do
+cada unicórnio e duas cenas por personagem, mais vinte e três cenas do mundo do
 jogo sem personagem (ver *Cenas do jogo*), com os prompts prontos para colar.
 
 O jogo pinta por **toque**: a criança escolhe a cor e toca numa área
@@ -46,7 +46,8 @@ fechados.
    `assets/pintar/lua-sonhos.png`) e siga o passo a passo de *Pintar* no
    README: a linha em `DESENHOS` com `personagem: '<id>'`, e o `sw.js`.
 
-Os retratos de `pintar/referencias/` saem do modelo 3D do jogo. Ponha no
+Os retratos de `pintar/referencias/` saem do modelo 3D do jogo
+(`npm run gravar-referencia -- <id> [número da ficha]` tira o de um unicórnio novo). Ponha no
 prompt que eles são **referência de personagem, não de estilo**: o desenho
 final deve ser 2D, fofo e de contorno, nunca low poly.
 
@@ -633,6 +634,30 @@ Página de colorir com o personagem da imagem anexada: Eco, um unicórnio menino
 Página de colorir com o personagem da imagem anexada: Eco, um unicórnio menino, adulto e feliz, de crina suave e ondulada, chifre, asas de véu e um coração na anca. Cena: ele correndo num campo e, logo atrás, o "eco" dele — uma segunda figura igualzinha a ele, um pouco menor, desenhada com a mesma linha contínua (não tracejada) —, os dois sorrindo, com três corações e duas flores grandes. Siga as regras da página de colorir desta conversa.
 ```
 
+### 23. Elfo (`elfo`) — extra
+
+- **Quem é:** menino, adulto, tamanho normal. Viveu entre as renas do Papai
+  Noel e aprendeu a voar como elas; no reino mágico só consegue pairar um
+  pouco no ar.
+- **O que identifica:**
+  - crina em mechas grandes e fechadas;
+  - chifre comprido (vermelho no jogo);
+  - asas de pena;
+  - um **sino** na anca;
+  - expressão animada, de quem está flutuando.
+- **Cores do jogo:** corpo creme de gengibre; crina vermelha, verde e branca;
+  chifre e cascos vermelhos; asas brancas e verde-pinheiro; sino dourado.
+
+**Cena A, "voando com as renas"** → `elfo-renas.png`
+```text
+Página de colorir com o personagem da imagem anexada: Elfo, um unicórnio menino, adulto e animado, com crina em mechas grandes e fechadas, chifre comprido, asas de pena e um sino na anca. Cena: ele pairando no ar, com as asas abertas, ao lado de duas renas de chifres grandes e fechados que voam também, com três estrelas grandes e duas nuvens em volta. Siga as regras da página de colorir desta conversa.
+```
+
+**Cena B, "a árvore de Natal"** → `elfo-natal.png`
+```text
+Página de colorir com o personagem da imagem anexada: Elfo, um unicórnio menino, adulto e feliz, de crina em mechas grandes e fechadas, chifre comprido, asas de pena e um sino na anca. Cena: ele ao lado de uma árvore de Natal grande enfeitada com cinco bolas redondas grandes e uma estrela no topo, com dois presentes grandes no chão e um floco de neve grande de cada lado. Siga as regras da página de colorir desta conversa.
+```
+
 ---
 
 ## Cenas do jogo (sem personagem)
@@ -738,31 +763,36 @@ Página de colorir, sem personagem: uma pista de três faixas num dia de tempest
 Página de colorir, sem personagem: uma pista de três faixas entrando numa floresta de névoa. A névoa são três faixas largas e onduladas, como nuvens compridas e fechadas, passando atrás das árvores e por cima da pista — sem cinza, sem sombra, só contorno. Dos lados: duas árvores de tronco torto e galhos grossos (sem rosto), uma pedra grande com musgo em manchas fechadas e quatro lanternas de papel flutuando no ar, cada uma com faixas largas e uma chama em gota. Lá no fundo, aparecendo por cima da névoa, a ponta de uma torre de pedra com uma janela redonda. Siga as regras da página de colorir desta conversa.
 ```
 
+**18. "Polo Norte"** → `cena-polo.png`
+```text
+Página de colorir, sem personagem: uma pista de três faixas na neve, na véspera de Natal. Dos lados: uma árvore de Natal grande de quatro andares, com uma estrela grande de cinco pontas no alto e cinco bolas grandes e redondas (cada bola uma forma fechada), uma casinha de telhado nevado com porta, duas janelas redondas e uma chaminé soltando três baforadas grandes e fechadas, uma pilha de três presentes de tamanhos diferentes com laços grandes (cada laço com duas voltas fechadas) e um trenó com a frente enrolada e um saco de presentes. Em cima, seis flocos de neve grandes de seis pontas. Na pista, um presente grande de laço largo. Sem bichos e sem pessoas. Siga as regras da página de colorir desta conversa.
+```
+
 ### O que se pega no caminho
 
-**18. "Corações, estrelas e a chave mágica"** → `cena-coletaveis.png`
+**19. "Corações, estrelas e a chave mágica"** → `cena-coletaveis.png`
 ```text
 Página de colorir, sem personagem: no centro, uma chave mágica grande e antiga, com a cabeça em forma de coração e uma estrela fechada no meio, e dentes largos. Em volta dela, flutuando: quatro corações grandes e gordinhos e quatro estrelas de cinco pontas arredondadas, cada um com um brilho redondo fechado dentro. Embaixo, três nuvens fofas segurando tudo. Siga as regras da página de colorir desta conversa.
 ```
 
-**19. "Os poderes mágicos"** → `cena-poderes.png`
+**20. "Os poderes mágicos"** → `cena-poderes.png`
 ```text
 Página de colorir, sem personagem: seis bolhas mágicas grandes e redondas, arrumadas em duas fileiras de três, cada uma com um desenho grande e simples dentro: um escudo com uma estrela, um ímã em forma de ferradura com as pontas listradas, um raio, uma pena grande, um coração com uma cruz pequena e um arco-íris de cinco faixas. Em volta das bolhas, estrelinhas fechadas, poucas. Siga as regras da página de colorir desta conversa.
 ```
 
-**20. "O baú arco-íris"** → `cena-bau.png`
+**21. "O baú arco-íris"** → `cena-bau.png`
 ```text
 Página de colorir, sem personagem: no centro, um baú de tesouro grande com a tampa aberta, de tábuas largas (cada tábua fechada), cantoneiras e um fecho em forma de coração. De dentro do baú sai um arco-íris de cinco faixas largas e, saltando dele, corações, estrelas e duas chaves mágicas grandes. O baú fica em cima de um monte de grama com três flores redondas. Siga as regras da página de colorir desta conversa.
 ```
 
 ### Obstáculos e partida
 
-**21. "Pula, desvia!"** → `cena-obstaculos.png`
+**22. "Pula, desvia!"** → `cena-obstaculos.png`
 ```text
 Página de colorir, sem personagem: uma pista de três faixas vista de frente, que vai até o fundo, cheia de obstáculos grandes e simples com carinha sorridente e travessa: uma pedra redonda, um arbusto fofo, uma barra listrada de pular apoiada em dois postes, um barril de madeira com aros, uma bala de goma gigante e uma melancia inteira. Cada obstáculo bem separado do outro. Uma nuvem fofa no céu. Siga as regras da página de colorir desta conversa.
 ```
 
-**22. "O portal de partida"** → `cena-partida.png`
+**23. "O portal de partida"** → `cena-partida.png`
 ```text
 Página de colorir, sem personagem: um portal de partida grande em cima de uma pista de três faixas, visto de frente: dois postes grossos com uma bandeirinha triangular no alto de cada um, um travessão em cima com um varal de bandeirolas triangulares grandes (cada bandeirola fechada) e, no chão, logo embaixo, uma faixa quadriculada atravessando a pista inteira, em quadrados grandes. Atrás do portal, a pista some num campo com duas colinas, três balões e um sol simples. Sem nenhuma letra ou número. Siga as regras da página de colorir desta conversa.
 ```

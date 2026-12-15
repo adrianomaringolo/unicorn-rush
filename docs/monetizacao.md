@@ -37,8 +37,8 @@ app infantil nem com os pais. Complementa as checklists de publicação
 ## Sugestão: o pacote abre um novo capítulo
 
 A essência do jogo é **juntar chaves para libertar os amigos e as pistas**.
-Hoje só a **Uni** e o **Campo** vêm livres; as outras 16 pistas custam de 4
-a 60 chaves, os outros 20 unicórnios de 3 a 81 (1.167 chaves ao todo), e
+Hoje só a **Uni** e o **Campo** vêm livres; as outras 17 pistas custam de 4
+a 66 chaves, os outros 20 unicórnios de 3 a 81 (1.233 chaves ao todo), e
 quando todos estão livres o **Eco** aparece e a história ganha o fim. Os
 desenhos de pintar abrem junto com o unicórnio de cada um.
 
@@ -62,9 +62,9 @@ Pela ordem de preço, que já é a ordem da história:
 
 | | Capítulo 1 (grátis) | Pacote |
 | --- | --- | --- |
-| Pistas | Campo → Parque (11) | Espaço → Selva (6) |
-| Unicórnios | Uni → Floco (10) | Coco → Pérola (10) + o Eco no fim |
-| Chaves para completar | ~320 (pouco mais de ¼ da jornada) | ~850 |
+| Pistas | Campo → Parque (11) | Espaço → Polo Norte (7) |
+| Unicórnios | Uni → Floco (10) | Coco → Pérola (10) + o Eco no fim + os extras (Elfo…), que a história não pede |
+| Chaves para completar | ~320 (pouco mais de ¼ da jornada) | ~915 |
 
 - Um quarto da jornada já são muitas horas de jogo: o grátis é um jogo de
   verdade, não uma demonstração. Se a criança bate na parede em 5 minutos,

@@ -40,6 +40,7 @@ export const DESENHOS = [
   { id: 'cena-caverna', nome: 'A caverna de cristal', arquivo: './assets/pintar/cena-caverna.png' },
   { id: 'cena-outono', nome: 'Outono', arquivo: './assets/pintar/cena-outono.png' },
   { id: 'cena-selva', nome: 'Na selva', arquivo: './assets/pintar/cena-selva.png' },
+  { id: 'cena-polo', nome: 'Polo Norte', arquivo: './assets/pintar/cena-polo.png' },
   { id: 'cena-coletaveis', nome: 'Corações, estrelas e a chave mágica', arquivo: './assets/pintar/cena-coletaveis.png' },
   { id: 'cena-poderes', nome: 'Os poderes mágicos', arquivo: './assets/pintar/cena-poderes.png' },
   { id: 'cena-bau', nome: 'O baú arco-íris', arquivo: './assets/pintar/cena-bau.png' },
@@ -90,6 +91,8 @@ export const DESENHOS = [
   { id: 'perola-chave', personagem: 'perola', nome: 'Pérola e a chave mágica', arquivo: './assets/pintar/perola-chave.png' },
   { id: 'eco-torre', personagem: 'eco', nome: 'Eco na torre', arquivo: './assets/pintar/eco-torre.png' },
   { id: 'eco-amigos', personagem: 'eco', nome: 'Eco e o seu eco', arquivo: './assets/pintar/eco-amigos.png' },
+  { id: 'elfo-renas', personagem: 'elfo', nome: 'Elfo voando com as renas', arquivo: './assets/pintar/elfo-renas.png' },
+  { id: 'elfo-natal', personagem: 'elfo', nome: 'Elfo e a árvore de Natal', arquivo: './assets/pintar/elfo-natal.png' },
 ];
 export const DESENHO = Object.fromEntries(DESENHOS.map((d) => [d.id, d]));
 
