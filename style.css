@@ -4526,12 +4526,14 @@ html, body {
 .loja-aba.ativa { background: linear-gradient(180deg, #ff9ccb, #ff6fa9); border-color: #ff6fa9; color: #fff; }
 .loja-aba:active { transform: scale(.96); }
 
-/* Estatísticas e Sobre são para os adultos: dois botõezinhos apagados, no
-   canto de cima, ao lado do 👑 — sem nome e sem boiar, para não chamar a
+/* Estatísticas e Sobre são para os adultos: dois botõezinhos apagados, em
+   coluna logo abaixo do 👑 — sem nome e sem boiar, para não chamar a
    atenção das crianças. */
 .lobby-cantinho {
-  position: absolute; top: 0; right: clamp(52px, 13vw, 62px); z-index: 3;
-  display: flex; gap: 6px;
+  position: absolute; top: calc(clamp(40px, 11vw, 48px) + 8px); right: 4px; z-index: 3;
+  display: flex; flex-direction: column; gap: 6px;
+  /* na mesma coluna do 👑 (que é mais largo que eles), logo abaixo */
+  width: clamp(40px, 11vw, 48px); align-items: center;
 }
 .cantinho {
   width: 30px; height: 30px; padding: 0; border-radius: 50%;
