@@ -1305,6 +1305,8 @@ export function animateUnicorn(unicorn, time, speed, grounded, flapBoost = false
 
   ears.forEach((ear) => {
     ear.rotation.z = ear.userData.side * (0.25 + Math.sin(time * 7 + ear.userData.side) * 0.12);
+    // A orelha de enfeite (a de gatinho) no lugar dela mexe junto.
+    if (ear.userData.troca) ear.userData.troca.rotation.z = ear.rotation.z;
   });
 
   // Vento: quanto mais rápido, mais a crina e o rabo voam para trás.

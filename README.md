@@ -1291,11 +1291,11 @@ patas, da cauda e do chifre.
 
 | Vaga | Enfeites (preço em 💗) |
 | --- | --- |
-| cabeça | 🎀 Laço 60 · 🪶 Pena no cabelo 70 · 🌸 Coroa de flores 100 · 🧢 Boné 120 · 🧶 Gorro de lã 130 · 🎉 Chapéu de festa 140 · 👒 Chapéu de palha 150 · 🎧 Fones de ouvido 160 · 🍄 Chapéu de cogumelo 170 · 🎓 Capelo de formatura 180 · 🤠 Chapéu de caubói 200 · 🎩 Cartola 250 · 👑 Coroa 400 · 🎅 Gorro de Papai Noel 200 · 🦌 Chifres de rena 250 · 🧙 Chapéu de bruxa 220 |
-| rosto | 😊 Bochechas coradas 80 · 🍒 Brincos de cereja 90 · 🤡 Nariz de palhaço 90 · 💍 Brincos de argola 100 · 👓 Óculos de leitura 110 · 🥸 Bigode 110 · 🕶️ Óculos escuros 120 · 💕 Brincos de coração 120 · 🥽 Óculos de natação 130 · 🧐 Monóculo 150 · 🫧 Bola de chiclete 150 · 😍 Óculos de coração 180 · 🤩 Óculos de estrela 190 · 🤖 Óculos futurista 260 · 🎭 Máscara de fantasia 160 |
-| pescoço | 🦋 Gravatinha 80 · 👔 Gravata 130 · 🌺 Colar havaiano 140 · 📿 Colar de pérolas 150 · 🧣 Cachecol 150 · 🎪 Gola de palhaço 160 · 🔮 Colar de cristal 170 · 🏅 Medalha 200 · 📷 Câmera fotográfica 210 · 🔑 Colar da chave mágica 230 · 🎄 Guirlanda 180 · 🎃 Colar de abóboras 190 |
+| cabeça | 🎀 Laço 60 · 🪶 Pena no cabelo 70 · 🌸 Coroa de flores 100 · 🧢 Boné 120 · 🧶 Gorro de lã 130 · 🎉 Chapéu de festa 140 · 👒 Chapéu de palha 150 · 🎧 Fones de ouvido 160 · 🍄 Chapéu de cogumelo 170 · 🎓 Capelo de formatura 180 · 🤠 Chapéu de caubói 200 · 🎩 Cartola 250 · 👑 Coroa 400 · 🎅 Gorro de Papai Noel 200 · 🦌 Chifres de rena 250 · 🧙 Chapéu de bruxa 220 · 😺 Orelhas de gatinho 160 |
+| rosto | 😊 Bochechas coradas 80 · 🍒 Brincos de cereja 90 · 🤡 Nariz de palhaço 90 · 💍 Brincos de argola 100 · 👓 Óculos de leitura 110 · 🥸 Bigode 110 · 🕶️ Óculos escuros 120 · 💕 Brincos de coração 120 · 🥽 Óculos de natação 130 · 🧐 Monóculo 150 · 🫧 Bola de chiclete 150 · 😍 Óculos de coração 180 · 🤩 Óculos de estrela 190 · 🤖 Óculos futurista 260 · 🎭 Máscara de fantasia 160 · 😽 Bigodes e nariz de gatinho 110 |
+| pescoço | 🦋 Gravatinha 80 · 👔 Gravata 130 · 🌺 Colar havaiano 140 · 📿 Colar de pérolas 150 · 🧣 Cachecol 150 · 🎪 Gola de palhaço 160 · 🔮 Colar de cristal 170 · 🏅 Medalha 200 · 📷 Câmera fotográfica 210 · 🔑 Colar da chave mágica 230 · 🎄 Guirlanda 180 · 🎃 Colar de abóboras 190 · 🐈 Coleira de gatinho 140 |
 | asas | 🦇 Asas de morcego 180 · 🦋 Asas de borboleta 220 · 🍭 Asas de doce 230 · ☁️ Asas de nuvem 240 · 🧊 Asas de gelo 260 · 🌈 Asas de arco-íris 280 · ⭐ Asas de estrela 290 · 🛡️ Asas de ferro 300 · 🔥 Asas de fogo 320 · 🐉 Asas de dragão 340 · 🦎 Asas camaleão 340 · 🫧 Asas invisíveis 350 |
-| patas | 🌼 Tornozeleira de flores 90 · 🩴 Chinelos 90 · 🐚 Pulseiras de concha 100 · 🧦 Polainas 120 · 🌟 Tornozeleira de estrelinhas 130 · 🐰 Pantufas de coelhinho 150 · 🔔 Sininhos 150 · 👢 Galochas 140 · 🩰 Sapatilhas de balé 150 · 👟 Tênis 160 · 🍓 Sapatinhos de morango 160 · ☁️ Botinhas de nuvem 170 · 🪽 Asinhas nos pés 210 · 🛼 Patins 220 · 🕷️ Aranhinhas 140 |
+| patas | 🌼 Tornozeleira de flores 90 · 🩴 Chinelos 90 · 🐚 Pulseiras de concha 100 · 🧦 Polainas 120 · 🌟 Tornozeleira de estrelinhas 130 · 🐰 Pantufas de coelhinho 150 · 🔔 Sininhos 150 · 👢 Galochas 140 · 🩰 Sapatilhas de balé 150 · 👟 Tênis 160 · 🍓 Sapatinhos de morango 160 · ☁️ Botinhas de nuvem 170 · 🪽 Asinhas nos pés 210 · 🛼 Patins 220 · 🕷️ Aranhinhas 140 · 🐾 Patas de gatinho 150 |
 | cauda | 🌺 Flor na cauda 90 · 💖 Coração na cauda 100 · ⭐ Estrela na cauda 110 · 🎈 Balão na cauda 120 · 🎁 Laço de presente 130 · 🦊 Cauda de raposa 240 · 🦁 Cauda de leão 250 · 🪢 Cauda trançada 260 · 🦚 Cauda de pavão 320 · 🔥 Cauda de fogo 340 · 🦎 Cauda camaleão 330 · 🐱 Cauda de gatinho 200 · 🎊 Cauda de serpentina 220 · 🐿️ Cauda de esquilo 240 · ☁️ Cauda de nuvem 260 · 🐉 Cauda de dragão 290 · 🐠 Cauda de sereia 310 · ☄️ Cauda de cometa 350 · 👻 Fantasminha na cauda 170 |
 | chifre | 🌈 Chifre arco-íris 220 · 💎 Chifre de cristal 260 · ✨ Chifre de ouro 300 · 🌙 Chifre de noite estrelada 200 · 🧊 Chifre de gelo 240 · 🔥 Chifre de fogo 280 · 🥕 Chifre de cenoura 140 · ✏️ Chifre de lápis 160 · 🌵 Chifre de cacto 170 · 🕯️ Chifre de vela de aniversário 190 · 🍦 Chifre de sorvete 210 · ⚡ Chifre de raio 250 · 🫥 Chifre invisível 350 · 🦎 Chifre camaleão 300 · 🍭 Chifre de bengala doce 180 · 🍬 Chifre de bala de milho 200 |
 
@@ -1344,7 +1344,7 @@ patas, da cauda e do chifre.
     costas e ponta de lança) e **nuvem** (tufos brancos, arco-íris e
     gotas de chuva pingando) ondulam a partir de bolotas ao longo de um
     caminho (`bolotasAoLongo`);
-  - **gatinho** (listrada, subindo em ponto de interrogação, com laço e
+  - **gatinho** (laranja tigrada, subindo em ponto de interrogação, com laço e
     sininho) e **esquilo** (enorme e fofa, colada às costas, com a
     sacudida de esquilo a cada 2,5 s) **sobem** em vez de cair: montam num
     grupo `emPe()`, que desfaz a inclinação de -0,72 do rabo;
@@ -1353,6 +1353,23 @@ patas, da cauda e do chifre.
   - **cometa**: a estrela dourada acesa na raiz e o rastro de três véus
     (amarelo, rosa e lilás) com estrelinhas correndo por ele. Tudo
     `ownGlow`.
+  - A **cauda de gatinho** começou como um tubo liso e fino de listras, e
+    lia como rabo de **rato**: o que faz o rabo ser de gato é o pelo. Agora
+    é uma fila de bolotas facetadas como a do esquilo, grossa do começo ao
+    fim e de ponta branca redonda (rabo de rato afina até virar um fio), e
+    a onda do abano corre da raiz para a ponta.
+- **Conjunto gatinho**: a cauda ganhou companhia, uma peça por vaga, no
+  mesmo laranja tigrado com o rosa do laço — 😺 **orelhas** (tiara rosa),
+  😽 **bigodes e nariz** (narizinho rosa de triângulo, almofadinhas brancas
+  e três bigodes de cada lado, compridos o bastante para passar da
+  silhueta e aparecer de trás), 🐈 **coleira** (couro rosa de bolinhas,
+  fivela, sininho grande e plaquinha de peixe) e 🐾 **patas** (luvinhas
+  brancas de punho tigrado, dedinhos na frente e, atrás, a almofada e os
+  quatro feijõezinhos rosa — a foto da loja é tirada de trás, por eles).
+  As **orelhas trocam as do unicórnio**, como o chifre: o enfeite devolve
+  `orelha(lado)`, as dele somem e as de gato entram no mesmo lugar,
+  mexendo junto (`ear.userData.troca`, em `animateUnicorn`). Por cima
+  das dele seriam quatro orelhas e um chifre na mesma cabeça.
 - **Chifres** trocam o chifre do unicórnio: a peça é montada nas medidas
   do chifre de quem veste (o da Lulu é curtinho, o do Brasa comprido), no
   mesmo lugar, e o original fica escondido enquanto ela estiver vestida.

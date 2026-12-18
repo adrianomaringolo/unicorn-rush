@@ -645,6 +645,52 @@ export const ENFEITES = {
       + `<path d="M8 84 L34 88 M10 98 L34 94 M120 84 L94 88 M118 98 L94 94" fill="none" stroke="${O}" stroke-width="3.5" stroke-linecap="round"/>`
       + brilho(40, 52, 10, 5, -25, 0.6),
   },
+  // --- Conjunto gatinho ------------------------------------------------------
+  smiley_cat: {
+    emoji: '😺',
+    // As orelhas de gatinho: a tiara rosa em arco com as duas orelhas
+    // laranja, de ponta mais escura e o rosa por dentro.
+    desenho: (c) => `<path d="M14 112 C14 54 114 54 114 112" fill="none" stroke="${O}" stroke-width="${14 + 2 * 6}" stroke-linecap="round"/>`
+      + `<path d="M14 112 C14 54 114 54 114 112" fill="none" stroke="${c.g('rosa', 56, 112)}" stroke-width="14" stroke-linecap="round"/>`
+      + [[1, 34], [-1, 94]].map(([lado, x]) => `<g transform="rotate(${-lado * 14} ${x} 70)">`
+        + `<path d="M${x - 24} 76 L${x - lado * 4} 10 L${x + 24} 76 Z" fill="${c.g(['#ffa95a', '#e8621a'], 10, 76)}" ${st()}/>`
+        + `<path d="M${x - lado * 4 - 7} 30 L${x - lado * 4} 10 L${x - lado * 4 + 7} 30 Z" fill="#c8641e"/>`
+        + `<path d="M${x - 10} 68 L${x - lado * 3} 38 L${x + 10} 68 Z" fill="${c.g(['#ffd2e4', '#ff8fbf'], 38, 68)}" ${st(4)}/>`
+        + `</g>`).join('')
+      + brilho(22, 58, 3, 8, -20, 0.55),
+  },
+  kissing_cat: {
+    emoji: '😽',
+    // Os bigodes e o nariz: o focinho creme de duas almofadas, o narizinho
+    // rosa de triângulo e três bigodes de cada lado.
+    desenho: (c) => `<path d="M6 58 L40 66 M4 78 L40 76 M8 98 L40 86 M122 58 L88 66 M124 78 L88 76 M120 98 L88 86" fill="none" stroke="${O}" stroke-width="5" stroke-linecap="round"/>`
+      + uniao(`<circle cx="48" cy="80" r="24"/><circle cx="80" cy="80" r="24"/>`, c.g('creme', 56, 104))
+      + `<path d="M64 80 V94" stroke="${O}" stroke-width="4" stroke-linecap="round" opacity=".5"/>`
+      + `<path d="M42 44 Q40 34 50 34 H78 Q88 34 86 44 Q80 62 64 70 Q48 62 42 44 Z" fill="${c.g('rosa', 34, 70)}" ${st()}/>`
+      + brilho(54, 42, 7, 3.5, -10, 0.7) + brilho(40, 72, 6, 3, -30, 0.55),
+  },
+  cat: {
+    emoji: '🐈',
+    // A coleira de gatinho: o anel rosa de bolinhas brancas visto de
+    // frente, a fivela dourada, o sininho grande e a plaquinha de peixe.
+    desenho: (c) => `<ellipse cx="64" cy="44" rx="48" ry="25" fill="none" stroke="${O}" stroke-width="${15 + 12}"/>`
+      + `<ellipse cx="64" cy="44" rx="48" ry="25" fill="none" stroke="${c.g('rosa', 19, 69)}" stroke-width="15"/>`
+      + [[16, 44], [31, 26], [64, 19], [97, 26], [112, 44]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#fff"/>`).join('')
+      + `<rect x="26" y="54" width="13" height="21" rx="3" fill="${c.g('ouro', 54, 75)}" ${st(4)} transform="rotate(-35 32 64)"/>`
+      + `<path d="M88 90 Q98 82 108 90 L118 83 V97 L108 91 Q98 98 88 90 Z" fill="${c.g('azul', 82, 98)}" ${st(4)}/>`
+      + `<circle cx="64" cy="118" r="7" fill="${c.g(['#d9a020', '#8a5a00'], 111, 125)}" ${st(4)}/>`
+      + `<path d="M64 70 Q44 72 44 96 Q44 108 36 114 H92 Q84 108 84 96 Q84 72 64 70 Z" fill="${c.g('ouro', 70, 114)}" ${st()}/>`
+      + `<circle cx="64" cy="69" r="5" fill="none" stroke="${O}" stroke-width="4"/>`
+      + brilho(54, 92, 3.5, 9, 10, 0.6) + brilho(30, 30, 8, 3, -25, 0.55),
+  },
+  paw_prints: {
+    emoji: '🐾',
+    // As patas de gatinho: a marca da pata em rosa, a almofada grande e os
+    // quatro feijõezinhos em leque.
+    desenho: (c) => `<path d="M64 62 C80 62 100 78 100 96 C100 110 88 114 78 110 C70 107 58 107 50 110 C40 114 28 110 28 96 C28 78 48 62 64 62 Z" fill="${c.g('rosa', 62, 114)}" ${st()}/>`
+      + [[20, 56, -25], [46, 30, -8], [82, 30, 8], [108, 56, 25]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="13" ry="17" fill="${c.g('rosa', y - 17, y + 17)}" ${st()} transform="rotate(${r} ${x} ${y})"/>`).join('')
+      + brilho(48, 76, 9, 4, -25, 0.6) + brilho(42, 24, 3, 6, -10, 0.6) + brilho(78, 24, 3, 6, 10, 0.6),
+  },
   confetti_ball: {
     emoji: '🎊',
     // A cauda de serpentina: a bola de festa partida em duas metades que

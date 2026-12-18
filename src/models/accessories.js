@@ -533,6 +533,50 @@ function sininho(tamanho = 1) {
   return g;
 }
 
+// A orelha de gato da tiara: triângulo pontudo laranja, com a ponta mais
+// escura, o rosa por dentro e um tufinho branco. Nasce em pé, na origem,
+// com a frente para -z, como a orelha do unicórnio (um cone em pé) — quem
+// veste põe no lugar dela e copia o giro.
+function orelhaDeGatinho(lado) {
+  const g = new THREE.Group();
+  // Aberta para fora e um pouco mais afastada do meio: a do unicórnio é
+  // inclinada para dentro, e ali o topete da crina tapava o rosa da frente.
+  const ajuste = new THREE.Group();
+  ajuste.rotation.z = -lado * 0.5;
+  ajuste.position.set(lado * 0.05, 0.05, 0);
+  g.add(ajuste);
+  // Pirâmide de quatro lados achatada: a face da frente fica lisa e
+  // inclinada para trás, e o rosa vai deitado em cima dela.
+  const ALTURA = 0.36, BASE = 0.17, ACHATA = 0.5;
+  // O giro vai na geometria: no objeto, a escala viria antes dele e
+  // achataria a pirâmide na diagonal, de quina para a frente.
+  const piramide = (r, h) => new THREE.ConeGeometry(r, h, 4).rotateY(Math.PI / 4);
+  const fora = new THREE.Mesh(piramide(BASE, ALTURA), mat(0xffb35c));
+  fora.scale.z = ACHATA;
+  const ponta = new THREE.Mesh(piramide(BASE * 0.36, ALTURA * 0.36), mat(0xc8641e));
+  ponta.scale.z = ACHATA * 1.08;
+  ponta.position.y = ALTURA * 0.33;
+  // A face da frente vai de z = -frente (na base) a 0 (na ponta).
+  const frente = BASE * Math.SQRT1_2 * ACHATA;
+  const tri = new THREE.Shape();
+  tri.moveTo(-BASE * 0.48, -ALTURA * 0.36);
+  tri.lineTo(BASE * 0.48, -ALTURA * 0.36);
+  tri.lineTo(0, ALTURA * 0.22);
+  tri.closePath();
+  const dentro = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, {
+    depth: 0.006, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.012, bevelSegments: 1,
+  }), mat(0xff9cc6));
+  dentro.rotation.x = Math.PI + Math.atan2(frente, ALTURA);   // virado para a frente, deitado na face
+  dentro.rotation.z = Math.PI;
+  const yDentro = -ALTURA * 0.05;
+  dentro.position.set(0, yDentro, -frente * (ALTURA / 2 - yDentro) / ALTURA - 0.004);
+  const tufo = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.12, 4), mat(0xfffaf3));
+  tufo.position.set(lado * 0.035, -ALTURA * 0.3, -frente * 0.85);
+  tufo.rotation.set(-0.25, 0, lado * 0.45);
+  ajuste.add(fora, ponta, dentro, tufo);
+  return g;
+}
+
 // --- Chifres ----------------------------------------------------------------
 // Os chifres novos **trocam** o do unicórnio: `chifre({ length, radius })`
 // monta a peça nas medidas do chifre de quem veste (a Lulu tem chifre
@@ -1111,52 +1155,61 @@ function caudaDeCometa() {
   return g;
 }
 
-// Cauda de gatinho: fina, laranja de listras, que sai para trás e **sobe**,
+// Cauda de gatinho: laranja de listras, que sai para trás e **sobe**,
 // virando um gancho na ponta (o ponto de interrogação do gato contente). A
 // ponta é branca, e tem um laço rosa com sininho perto da raiz.
+//
+// Era um tubo liso e fino, e lia como rabo de **rato**: o que faz um rabo
+// ser de gato é o pelo. Agora é uma fila de bolotas facetadas (o facetado
+// dá o pelo, como no esquilo), grossa do começo ao fim e de ponta redonda —
+// rabo de rato afina até virar um fio, o de gato não. As listras vêm em
+// faixas de duas ou três bolotas, largas o bastante para ler de longe.
 function caudaDeGatinho() {
   const g = new THREE.Group();
   const pe = emPe();
   g.add(pe);
   const curva = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0, -0.12, 0.22),
-    new THREE.Vector3(0, 0.05, 0.45),
-    new THREE.Vector3(0, 0.45, 0.55),
-    new THREE.Vector3(0, 0.82, 0.48),
-    new THREE.Vector3(0, 0.98, 0.3),
-    new THREE.Vector3(0, 0.9, 0.16),
+    new THREE.Vector3(0, -0.1, 0.22),
+    new THREE.Vector3(0, 0.06, 0.44),
+    new THREE.Vector3(0, 0.42, 0.55),
+    new THREE.Vector3(0, 0.78, 0.5),
+    new THREE.Vector3(0, 0.95, 0.32),
+    new THREE.Vector3(0, 0.88, 0.17),
   ]);
-  // Faixas de tubo, uma de cada cor: dá a listra nítida. Uma bolinha em
-  // cada emenda esconde o corte.
   const cauda = new THREE.Group();
-  const N = 14;
-  for (let i = 0; i < N; i++) {
-    const a = i / N, b = (i + 1) / N;
-    const pedaco = new THREE.CatmullRomCurve3([0, 1 / 3, 2 / 3, 1].map((k) => curva.getPoint(a + (b - a) * k)));
-    const raio = 0.062 - a * 0.012;
-    const cor = i >= N - 2 ? 0xfffaf0 : i % 2 ? 0xd9772b : 0xffa64d;
-    cauda.add(new THREE.Mesh(new THREE.TubeGeometry(pedaco, 3, raio, 7), mat(cor)));
-    const junta = new THREE.Mesh(new THREE.SphereGeometry(raio, 7, 5), mat(cor));
-    junta.position.copy(curva.getPoint(b));
-    cauda.add(junta);
-  }
-  const raiz = new THREE.Mesh(new THREE.SphereGeometry(0.075, 7, 5), mat(0xffa64d));
-  cauda.add(raiz);
-  // O laço com o sininho.
-  const onde = curva.getPoint(0.2);
-  const lacinho = laco(0xff5d8f, 0.75, { pontas: false });
-  lacinho.position.copy(onde).add(new THREE.Vector3(0, 0.02, 0.06));
-  lacinho.rotation.x = -0.4;
+  const N = 34;
+  const LISTRA = [0xffb35c, 0xffb35c, 0xffb35c, 0xc8641e, 0xc8641e];
+  const bolotas = bolotasAoLongo(N, (t) => curva.getPoint(t),
+    // Grossa e quase do mesmo raio até o fim; a última bolota arredonda.
+    (t) => (0.1 - t * 0.014) * (t > 0.98 ? 0.8 : 1),
+    (t, i) => (t > 0.86 ? 0xfffaf0 : LISTRA[(i + 2) % LISTRA.length]));
+  bolotas.forEach((b, i) => {
+    // Cada bolota girada de um jeito: as facetas não se alinham, e o
+    // contorno fica de pelo arrepiado, não de gomos de lagarta.
+    b.rotation.set(i * 1.7, i * 2.3, i * 0.9);
+    b.scale.set(1.08, 1, 1.02);
+    cauda.add(b);
+  });
+  // O laço com o sininho, por cima do pelo.
+  const onde = curva.getPoint(0.14);
+  const lacinho = laco(0xff5d8f, 1, { pontas: false });
+  lacinho.position.copy(onde).add(new THREE.Vector3(0, 0.06, 0.12));
+  lacinho.rotation.x = -0.6;
   cauda.add(lacinho);
-  const sino = sininho(0.9);
-  sino.position.copy(onde).add(new THREE.Vector3(0, -0.06, 0.07));
+  const sino = sininho(1.05);
+  sino.position.copy(onde).add(new THREE.Vector3(0, -0.04, 0.16));
   cauda.add(sino);
   pe.add(cauda);
   g.userData.animar = (tempo) => {
-    // O gato abana devagar e a ponta dá umas viradinhas.
-    cauda.rotation.z = Math.sin(tempo * 1.8) * 0.22;
-    cauda.rotation.x = Math.sin(tempo * 2.7) * 0.06;
+    // O gato abana devagar, e a ponta vai atrás com um atraso — a onda
+    // corre pela cauda, em vez de ela girar dura como um gancho.
+    cauda.rotation.z = Math.sin(tempo * 1.8) * 0.16;
+    cauda.rotation.x = Math.sin(tempo * 2.7) * 0.05;
+    for (const b of bolotas) {
+      const t = b.userData.t;
+      b.position.x = b.userData.descanso.x + Math.sin(tempo * 1.8 - t * 2.6) * 0.09 * t * t;
+    }
     sino.rotation.z = Math.sin(tempo * 7) * 0.4;
   };
   return g;
@@ -2971,6 +3024,158 @@ export const ENFEITES = [
 
   // --- Natal ---------------------------------------------------------------
   // `natal` junta estes numa seção própria na tela dos enfeites.
+  // --- Conjunto gatinho ------------------------------------------------------
+  // Combina com a cauda de gatinho: o mesmo laranja tigrado, o rosa do laço
+  // e o sininho dourado. Cada peça mora numa vaga diferente, então dá para
+  // vestir o gatinho inteiro de uma vez.
+  {
+    id: 'orelhasDeGatinho', vaga: 'cabeca', emoji: '😺', name: 'Orelhas de gatinho', preco: 160,
+    vista: [-0.25, 0.2, -1],
+    montar() {
+      // Tiara de orelhas: o arco rosa passa por cima da cabeça, atrás do
+      // chifre, e as orelhas de gato **tomam o lugar** das do unicórnio
+      // (`orelha`, ver vestirEnfeites). Por cima das dele seriam quatro
+      // orelhas e um chifre — cinco pontas saindo da mesma cabeça.
+      const arco = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.026, 6, 24, Math.PI), mat(0xff5d8f));
+      arco.position.set(0, 0.02, 0.05);
+      arco.rotation.x = -0.12;
+      return { cabeca: arco, orelha: orelhaDeGatinho };
+    },
+  },
+  {
+    id: 'bigodesDeGatinho', vaga: 'rosto', emoji: '😽', name: 'Bigodes e nariz de gatinho', preco: 110,
+    vista: [-0.4, 0.15, -1],
+    montar() {
+      // O narizinho rosa de triângulo na ponta do focinho, as duas
+      // almofadinhas brancas de onde saem os bigodes, e três fios de cada
+      // lado abrindo em leque — passam da silhueta da cabeça, então se vê
+      // de trás, na corrida.
+      const g = new THREE.Group();
+      g.position.set(0, -0.06, -0.49);
+      const s = new THREE.Shape();
+      s.moveTo(0, -0.045);
+      s.quadraticCurveTo(-0.012, -0.04, -0.05, 0.012);
+      s.quadraticCurveTo(-0.056, 0.03, -0.035, 0.03);
+      s.lineTo(0.035, 0.03);
+      s.quadraticCurveTo(0.056, 0.03, 0.05, 0.012);
+      s.quadraticCurveTo(0.012, -0.04, 0, -0.045);
+      const geo = new THREE.ExtrudeGeometry(s, {
+        depth: 0.03, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.012, bevelSegments: 2, curveSegments: 6,
+      });
+      geo.translate(0, 0, -0.03);
+      const nariz = new THREE.Mesh(geo, mat(0xff7fb0, { emissive: 0x3a0820 }));
+      nariz.rotation.x = -0.45;   // deitado sobre o focinho, olhando para a frente
+      const brilho = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 5), mat(0xffffff, { emissive: 0x999999 }));
+      brilho.scale.z = 0.4;
+      brilho.position.set(-0.02, 0.014, -0.046);
+      nariz.add(brilho);
+      g.add(nariz);
+      const branco = mat(0xfffaf3);
+      const fio = mat(0x45276a);
+      for (const lado of [-1, 1]) {
+        const almofada = new THREE.Mesh(new THREE.IcosahedronGeometry(0.048, 1), branco);
+        almofada.scale.set(1, 0.8, 0.75);
+        almofada.position.set(lado * 0.042, -0.07, 0);
+        g.add(almofada);
+        for (const [sobe, frente] of [[0.05, -0.01], [0, 0], [-0.05, 0.015]]) {
+          const curva = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(lado * 0.07, -0.065 + sobe * 0.2, 0.01),
+            new THREE.Vector3(lado * 0.19, -0.06 + sobe * 0.8, 0.05 + frente),
+            new THREE.Vector3(lado * 0.31, -0.07 + sobe * 1.5, 0.1 + frente * 2),
+          ]);
+          g.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 8, 0.009, 5), fio));
+        }
+      }
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'coleiraDeGatinho', vaga: 'pescoco', emoji: '🐈', name: 'Coleira de gatinho', preco: 140,
+    vista: [-0.35, 0.2, -1],
+    montar() {
+      // Coleira de couro rosa, larga, com bolinhas brancas e a fivela
+      // dourada do lado; na frente, o sininho grande e uma plaquinha de
+      // peixinho — o que faz ler "gato" e não "colar".
+      const pescoco = noPescoco();
+      const faixa = anel(0.278, 0.03, 0xff5d8f, -0.03);
+      faixa.scale.z = 1.7;      // o toro deitado: z vira a altura da faixa
+      pescoco.add(faixa);
+      const bolinha = mat(0xffffff);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + 0.26;
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 5), bolinha);
+        b.scale.set(1, 1, 0.5);
+        b.position.set(Math.cos(a) * 0.308, -0.03, Math.sin(a) * 0.308);
+        b.lookAt(b.position.clone().multiplyScalar(2).setY(-0.03));
+        pescoco.add(b);
+      }
+      const ouro = mat(0xffc53d, { emissive: 0x4a3000 });
+      const fivela = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.09, 0.075), ouro);
+      fivela.position.set(-0.31, -0.03, 0.02);
+      pescoco.add(fivela);
+      const sino = sininho(2);
+      sino.position.set(0, 1.18, -0.9);
+      sino.rotation.x = 0.15;
+      const argola = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.007, 5, 10), ouro);
+      argola.rotation.y = Math.PI / 2;
+      argola.position.set(0, 1.29, -0.87);
+      // A plaquinha de peixe, ao lado do sino, pendurada na mesma argola.
+      const peixe = new THREE.Shape();
+      peixe.moveTo(-0.05, 0);
+      peixe.quadraticCurveTo(-0.01, 0.04, 0.03, 0);
+      peixe.lineTo(0.06, 0.03);
+      peixe.lineTo(0.06, -0.03);
+      peixe.lineTo(0.03, 0);
+      peixe.quadraticCurveTo(-0.01, -0.04, -0.05, 0);
+      const geoPeixe = new THREE.ExtrudeGeometry(peixe, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 1 });
+      geoPeixe.translate(0, 0, -0.005);
+      const placa = new THREE.Mesh(geoPeixe, mat(0x7fd4ff, { emissive: 0x0a2a3a }));
+      placa.position.set(0.085, 1.2, -0.885);
+      placa.rotation.set(0.15, 0, -1.2);
+      return { torso: [pescoco, sino, argola, placa] };
+    },
+  },
+  {
+    id: 'patasDeGatinho', vaga: 'patas', emoji: '🐾', name: 'Patas de gatinho', preco: 150,
+    // A foto é de trás: o que diz "gato" são as almofadinhas rosa.
+    vista: [0.45, 0.3, 1],
+    montar: () => ({
+      perna(L) {
+        // Luvinha de pata: branca e fofa, com o punho laranja tigrado, os
+        // quatro dedinhos redondos na frente e, atrás (o lado que a câmera
+        // da corrida vê), as almofadinhas rosa — a almofada grande e quatro
+        // feijõezinhos em cima, como a marca de uma pata.
+        const { g, base, altura, raio, solaAlta } = sapato(L, { cor: 0xfffaf3, sola: 0xfff0e6, cano: 1, solaAlta: 0.03 });
+        const topo = base + solaAlta + altura;
+        // O punho fofo, justo no cano (largo demais, virava rosquinha solta).
+        const punho = anel(raio - 0.012, 0.03, 0xffb35c, topo - 0.03);
+        punho.scale.z = 1.3;
+        g.add(punho, anel(raio + 0.004, 0.011, 0xc8641e, topo - 0.03));
+        const creme = mat(0xfffaf3);
+        for (let i = 0; i < 4; i++) {
+          const a = (i - 1.5) * 0.42;
+          const dedo = new THREE.Mesh(new THREE.IcosahedronGeometry(0.042, 1), creme);
+          dedo.scale.set(1, 0.85, 1.1);
+          dedo.position.set(Math.sin(a) * (raio + 0.012), base + solaAlta + 0.032, -Math.cos(a) * (raio + 0.012) - 0.03);
+          g.add(dedo);
+        }
+        const rosa = mat(0xff8fbf, { emissive: 0x2a0818 });
+        const atras = raio + 0.012;
+        const almofada = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), rosa);
+        almofada.scale.set(1.2, 0.85, 0.45);
+        almofada.position.set(0, base + solaAlta + 0.058, atras);
+        g.add(almofada);
+        for (let i = 0; i < 4; i++) {
+          const a = (i - 1.5) * 0.5;
+          const feijao = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 6), rosa);
+          feijao.scale.set(0.9, 1.1, 0.5);
+          feijao.position.set(Math.sin(a) * 0.075, base + solaAlta + 0.125 + Math.cos(a) * 0.022, atras - 0.006);
+          g.add(feijao);
+        }
+        return g;
+      },
+    }),
+  },
   {
     id: 'gorroDeNatal', vaga: 'cabeca', emoji: '🎅', name: 'Gorro de Papai Noel', preco: 200, natal: true,
     montar() {
@@ -3302,10 +3507,14 @@ function descartar(objeto) {
 // `vestindo` é `{ cabeca: 'coroa', rosto: null, pescoco: 'colar' }`. Tira
 // antes o que ele vestia, então serve tanto para montar quanto para trocar.
 export function vestirEnfeites(unicornio, vestindo = {}) {
-  const { head, torso, tail, legs, horn, character } = unicornio.userData;
+  const { head, torso, tail, legs, horn, ears, character } = unicornio.userData;
   // O chifre de verdade volta a aparecer; quem trocar de chifre esconde
-  // de novo logo abaixo. O mesmo com as mechas do rabo.
+  // de novo logo abaixo. O mesmo com as mechas do rabo e as orelhas.
   if (horn) horn.visible = true;
+  for (const orelha of ears || []) {
+    orelha.visible = true;
+    orelha.userData.troca = null;
+  }
   if (head) head.userData.animarChifre = null;
   if (tail) {
     for (const mecha of tail.userData.locks || []) mecha.visible = true;
@@ -3345,6 +3554,18 @@ export function vestirEnfeites(unicornio, vestindo = {}) {
       // O chifre de fogo tremula (ver animate, em unicorn.js).
       head.userData.animarChifre = chifre.userData.animar || null;
       horn.visible = false;
+    }
+    // Orelhas: as do enfeite no lugar de cada uma das dele, que somem. A
+    // nova fica em `troca`, para mexer junto (ver animateUnicorn).
+    if (montado.orelha && ears) {
+      for (const orelha of ears) {
+        const nova = montado.orelha(orelha.userData.side);
+        nova.position.copy(orelha.position);
+        nova.rotation.copy(orelha.rotation);
+        colocar(nova, head);
+        orelha.userData.troca = nova;
+        orelha.visible = false;
+      }
     }
     // Rabo: a cauda inteira trocada — as mechas de verdade somem e a nova
     // entra no mesmo grupo, herdando o balanço dele.
@@ -3389,6 +3610,15 @@ export function montarEnfeiteSozinho(id) {
     rabo.add(montado.rabo);
     montado.rabo.userData.animar?.(0.6, 0.3);
     g.add(rabo);
+  }
+  // As orelhas no lugar das da Uni (createUnicorn).
+  if (montado.orelha) {
+    for (const lado of [-1, 1]) {
+      const orelha = montado.orelha(lado);
+      orelha.position.set(lado * 0.185, 0.3, 0.03);
+      orelha.rotation.set(-0.12, 0, lado * 0.3);
+      g.add(orelha);
+    }
   }
   // O chifre nas medidas do chifre da Uni.
   if (montado.chifre) g.add(montado.chifre({ length: 0.62, radius: 0.09 }));

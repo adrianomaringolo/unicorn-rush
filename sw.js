@@ -5,7 +5,7 @@
 //
 // O nome do cache carrega a versão do jogo: ao subi-la (com `npm run bump`),
 // o cache velho é apagado sozinho no aparelho de quem já jogou.
-const VERSION = 'unicornrush-v0.73.2';
+const VERSION = 'unicornrush-v0.74.0';
 
 const SHELL = [
   './',
@@ -36,6 +36,10 @@ const SHELL = [
   './assets/pistas/vilarejo.webp',
   './assets/pistas/vulcao.webp',
   './assets/enfeites/aranhinhas.webp',
+  './assets/enfeites/orelhasDeGatinho.webp',
+  './assets/enfeites/bigodesDeGatinho.webp',
+  './assets/enfeites/coleiraDeGatinho.webp',
+  './assets/enfeites/patasDeGatinho.webp',
   './assets/enfeites/asasCamaleao.webp',
   './assets/enfeites/asasDeArcoIris.webp',
   './assets/enfeites/asasDeBorboleta.webp',
@@ -406,6 +410,10 @@ const SHELL = [
   './assets/icones/candle.svg',
   './assets/icones/lizard.svg',
   './assets/icones/cat_face.svg',
+  './assets/icones/smiley_cat.svg',
+  './assets/icones/kissing_cat.svg',
+  './assets/icones/cat.svg',
+  './assets/icones/paw_prints.svg',
   './assets/icones/confetti_ball.svg',
   './assets/icones/chipmunk.svg',
   './assets/icones/ice.svg',
