@@ -489,6 +489,33 @@ export const TRACKS = {
     obstacles: ['vineTangle', 'logObstacle', 'rock'],
     ambience: [{ kind: 'butterfly', count: 14 }, { kind: 'parrot', count: 10 }, { kind: 'fly', count: 12 }],
   },
+  polo: {
+    id: 'polo',
+    name: 'Polo Norte',
+    emoji: '🎅',
+    tagline: 'Neve, luzinhas e a oficina do Papai Noel',
+    story: 'É véspera de Natal lá no topo do mundo: árvores enfeitadas, luzinhas piscando e a fumaça da oficina do Papai Noel subindo no céu escuro. O trenó está carregado, a rena de nariz vermelho espera, e o chão de gelo escorrega só um pouquinho.',
+    price: 66,
+    sky: ['#14306b', '#8fc0ee'],
+    fog: { color: 0xa9c9ee, near: 34, far: 90 },
+    ground: 0xf4f8ff,
+    path: 0xe3eefc,
+    kerb: 0xffffff,
+    stripe: 0xd62839,
+    stripeOpacity: 0.4,
+    hemisphere: { sky: 0xdbe9ff, ground: 0xa6bde6, intensity: 1.15 },
+    sun: { color: 0xffe3bd, intensity: 1.15 },
+    backdrop: 'moon',
+    cloud: 0xeaf2ff,
+    mountains: [0xc4d6f0, 0x9db6df, 0xdfe9f8],
+    decorations: ['christmasTree', 'snowPine', 'christmasHouse', 'elf', 'giftStack', 'christmasTree', 'snowman', 'santaWorkshop', 'candyCane', 'christmasHouse', 'reindeer', 'elf', 'sleigh'],
+    // O Papai Noel quase não aparece: umas 2 vezes em cada 100 enfeites.
+    raros: { santa: 0.02 },
+    obstacles: ['giftBox', 'iceBlock', 'giftBox', 'rock'],
+    ambience: [{ kind: 'snow', count: 80 }],
+    // Gelo, como na Geada, só que menos: dá para trocar de faixa sem medo.
+    laneGrip: 0.65,
+  },
 };
 
 export const TRACK_LIST = Object.values(TRACKS);
@@ -499,4 +526,4 @@ export const trackPrice = (track) => track?.price || 0;
 
 // O tamanho final do mapa. A grade desenha um espaço vazio para cada pista
 // que ainda falta criar.
-export const TRACK_SLOTS = 17;
+export const TRACK_SLOTS = 18;

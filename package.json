@@ -1,17 +1,21 @@
 {
   "name": "unicornrush",
-  "version": "0.53.1",
+  "version": "0.73.2",
   "description": "Jogo infantil de corrida com um unicórnio, feito com three.js",
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "check": "node scripts/smoke-test.js",
+    "check": "node scripts/smoke-test.js && node --test \"tests/**/*.test.js\"",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "check:telas": "node scripts/conferir-telas.mjs",
+    "cobertura": "node --test --experimental-test-coverage --test-coverage-exclude=\"node_modules/**\" --test-coverage-exclude=\"vendor/**\" --test-coverage-exclude=\"scripts/**\" --test-coverage-exclude=\"tests/**\" scripts/smoke-test.js \"tests/**/*.test.js\"",
     "sync-three": "cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js vendor/",
     "bump": "node scripts/bump-version.js",
     "gravar-uni": "node scripts/gravar-uni.js",
+    "gravar-fotos": "node scripts/gravar-fotos.mjs",
+    "gravar-referencia": "node scripts/gravar-referencia.mjs",
     "anuncio": "node scripts/anuncio.js",
-    "video": "node scripts/video.js",
-    "vozes": "node scripts/vozes.mjs"
+    "video": "node scripts/video.js"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

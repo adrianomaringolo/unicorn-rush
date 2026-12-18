@@ -7,6 +7,26 @@ const seta = '<path d="M30 64 L60 36 L60 52 L96 52 L96 76 L60 76 L60 92 Z" fill=
 const branco = (d, w = 10) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 export const INTERFACE = {
+  // Guardar a cópia de segurança: o disquete azul, com a etiqueta branca e
+  // a janelinha de metal.
+  floppy_disk: {
+    emoji: '💾',
+    desenho: (c) => `<path d="M22 24 Q22 16 30 16 H90 L110 36 V100 Q110 110 100 110 H30 Q22 110 22 102 Z" fill="${c.g('azul', 16, 110)}" ${st()}/>`
+      + `<rect x="40" y="16" width="44" height="30" rx="4" fill="${c.g('cinza', 16, 46)}" ${st(5)}/>`
+      + `<rect x="68" y="22" width="9" height="18" rx="2" fill="${O}"/>`
+      + `<rect x="36" y="62" width="58" height="40" rx="6" fill="${c.g('branco', 62, 102)}" ${st(5)}/>`
+      + `<path d="M46 76 H84 M46 88 H74" stroke="#c6b8e6" stroke-width="5" stroke-linecap="round"/>`
+      + brilho(32, 30, 7, 4, -30, 0.55),
+  },
+  // Restaurar a cópia: a pasta aberta, com uma folha saindo de dentro.
+  open_file_folder: {
+    emoji: '📂',
+    desenho: (c) => `<path d="M14 34 Q14 26 22 26 H48 L56 36 H98 Q106 36 106 44 V98 Q106 106 98 106 H22 Q14 106 14 98 Z" fill="${c.g('laranja', 26, 106)}" ${st()}/>`
+      + `<rect x="34" y="22" width="52" height="52" rx="6" fill="${c.g('branco', 22, 74)}" ${st(5)} transform="rotate(-8 60 48)"/>`
+      + `<path d="M44 38 H74 M44 50 H68" stroke="#c6b8e6" stroke-width="5" stroke-linecap="round" transform="rotate(-8 60 48)"/>`
+      + `<path d="M10 58 Q8 52 16 52 H110 Q118 52 116 58 L106 100 Q104 106 98 106 H22 Q16 106 14 100 Z" fill="${c.g('ouro', 52, 106)}" ${st()}/>`
+      + brilho(34, 64, 10, 4, -10, 0.55),
+  },
   left_arrow: { emoji: '⬅️', desenho: (c) => botao(c, 'azul', seta) },
   right_arrow: { emoji: '➡️', desenho: (c) => botao(c, 'azul', `<g transform="matrix(-1 0 0 1 128 0)">${seta}</g>`) },
   up_arrow: { emoji: '⬆️', desenho: (c) => botao(c, 'azul', `<g transform="rotate(90 64 64)">${seta}</g>`) },
@@ -35,6 +55,41 @@ export const INTERFACE = {
     desenho: (c) => botao(c, 'roxo',
       branco('M32 44 H46 C64 44 64 84 82 84 H94') + branco('M32 84 H46 C64 84 64 44 82 44 H94')
       + branco('M86 34 L96 44 L86 54') + branco('M86 74 L96 84 L86 94')),
+  },
+  // Desfazer: a seta que dá meia-volta para a esquerda.
+  right_arrow_curving_left: {
+    emoji: '↩️',
+    desenho: (c) => botao(c, 'roxo', branco('M90 40 V58 Q90 76 72 76 H38') + branco('M52 60 L36 76 L52 92')),
+  },
+  // A paleta de pintor: a tábua de madeira clara com o furo do dedão e
+  // cinco montinhos de tinta do arco-íris.
+  artist_palette: {
+    emoji: '🎨',
+    desenho: (c) => `<path d="M64 14 C98 14 118 36 116 62 C114 84 96 84 88 80 C80 76 74 82 78 92 C82 104 72 114 58 114 C30 114 12 92 12 64 C12 36 34 14 64 14 Z" fill="${c.g('creme', 14, 114)}" ${st()}/>`
+      + `<ellipse cx="66" cy="90" rx="9" ry="8" fill="#fff" stroke="${O}" stroke-width="4"/>`
+      + [[38, 44, 'vermelho'], [62, 32, 'ouro'], [88, 42, 'verde'], [32, 72, 'azul'], [96, 64, 'roxo']]
+        .map(([x, y, cor]) => `<circle cx="${x}" cy="${y}" r="10" fill="${c.g(cor, y - 10, y + 10)}" stroke="${O}" stroke-width="4"/>`).join('')
+      + brilho(40, 26, 9, 4, -25, 0.55),
+  },
+  // A pintura livre: um giz de cera deitado na diagonal, ponta para baixo.
+  crayon: {
+    emoji: '🖍️',
+    desenho: (c) => `<g transform="rotate(45 64 64)">`
+      + `<path d="M50 30 H78 V96 H50 Z" fill="${c.g('rosa', 30, 96)}" ${st()}/>`
+      + `<path d="M50 96 H78 L66 120 Q64 124 62 120 Z" fill="${c.g('rosa', 96, 122)}" ${st()}/>`
+      + `<path d="M50 30 Q50 14 64 14 Q78 14 78 30 Z" fill="${c.g('rosa', 14, 30)}" ${st()}/>`
+      + `<rect x="50" y="44" width="28" height="36" fill="${c.g('creme', 44, 80)}" ${st()}/>`
+      + `<path d="M56 54 H72 M56 70 H72" stroke="${O}" stroke-width="4" stroke-linecap="round"/>`
+      + `</g>`
+      + brilho(46, 40, 9, 4, -45, 0.6),
+  },
+  // A pintura por números: um botão com "1 2 3".
+  input_numbers: {
+    emoji: '🔢',
+    desenho: (c) => botao(c, 'azul',
+      branco('M28 50 L37 43 V86', 11)
+      + branco('M52 52 Q52 43 61 43 Q70 43 70 52 Q70 61 52 86 H72', 11)
+      + branco('M84 46 Q92 40 99 46 Q104 54 92 62 Q105 66 100 78 Q94 88 83 82', 11)),
   },
   check_mark_button: { emoji: '✅', desenho: (c) => botao(c, 'verde', branco('M36 66 L56 86 L94 42', 14)) },
   plus: { emoji: '➕', desenho: (c) => botao(c, 'rosa', branco('M64 36 V92 M36 64 H92', 15)) },

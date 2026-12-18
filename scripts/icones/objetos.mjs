@@ -41,6 +41,26 @@ export const OBJETOS = {
       + `<path d="M98 30 L100 10 L112 16 Z M98 30 L118 28 L112 16 Z" fill="${c.g('rosa', 10, 30)}" ${st(4)}/>`
       + brilho(40, 44, 5, 12, -40, 0.6),
   },
+  stopwatch: {
+    emoji: '⏱️',
+    // O cronômetro: o botão em cima, o mostrador branco e um ponteiro só,
+    // apontando para o "dois" (fica claro que é um relógio em 28px).
+    desenho: (c) => `<rect x="54" y="8" width="20" height="14" rx="4" fill="${c.g('rosa', 8, 22)}" ${st(5)}/>`
+      + `<rect x="60" y="20" width="8" height="12" fill="${c.g('rosa', 20, 32)}" ${st(4)}/>`
+      + `<line x1="94" y1="38" x2="103" y2="29" stroke="${O}" stroke-width="12" stroke-linecap="round"/>`
+      + `<line x1="94" y1="38" x2="103" y2="29" stroke="#ffb8d2" stroke-width="4" stroke-linecap="round"/>`
+      + `<circle cx="64" cy="74" r="44" fill="${c.g('rosa', 30, 118)}" ${st()}/>`
+      + `<circle cx="64" cy="74" r="33" fill="#fff" stroke="${O}" stroke-width="4"/>`
+      + [0, 90, 180, 270].map((a) => {
+        const r = (a * Math.PI) / 180;
+        const x1 = 64 + Math.sin(r) * 26, y1 = 74 - Math.cos(r) * 26;
+        const x2 = 64 + Math.sin(r) * 31, y2 = 74 - Math.cos(r) * 31;
+        return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${O}" stroke-width="4" stroke-linecap="round"/>`;
+      }).join('')
+      + `<line x1="64" y1="74" x2="79" y2="55" stroke="${O}" stroke-width="6" stroke-linecap="round"/>`
+      + `<circle cx="64" cy="74" r="6" fill="${O}"/>`
+      + brilho(40, 50, 6, 11, -35, 0.6),
+  },
   trophy: {
     emoji: '🏆',
     desenho: (c) => traco('M36 34 H22 Q16 34 18 46 Q22 62 40 64', c.g('ouro', 30, 66), 7)
@@ -171,6 +191,15 @@ export const OBJETOS = {
         + `<rect x="44" y="10" width="40" height="12" rx="6" fill="${c.g('cinza', 10, 22)}" ${st()}/>`
         + brilho(58, 44, 2.5, 12, 0, 0.8) + '</g>';
     },
+  },
+  busts_in_silhouette: {
+    emoji: '👥',
+    // O clone: a silhueta de trás, apagada, e a da frente, cheia.
+    desenho: (c) => `<g opacity=".6"><circle cx="82" cy="40" r="20" fill="${c.g('azul', 20, 60)}" ${st()}/>`
+      + `<path d="M46 112 Q46 72 82 72 Q118 72 118 112 Z" fill="${c.g('azul', 72, 112)}" ${st()}/></g>`
+      + `<circle cx="48" cy="50" r="22" fill="${c.g('roxo', 28, 72)}" ${st()}/>`
+      + `<path d="M8 116 Q8 82 48 82 Q88 82 88 116 Z" fill="${c.g('roxo', 82, 116)}" ${st()}/>`
+      + brilho(40, 42, 6, 3.5, -40, 0.7),
   },
   magnet: {
     emoji: '🧲',

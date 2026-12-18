@@ -17,7 +17,7 @@ import { EN } from './i18n-en.js';
 import { update } from './storage.js';
 import { CHARACTER_LIST } from '../models/characters.js';
 import { TRACK_LIST } from './tracks.js';
-import { STORY, STORY_END } from './story.js';
+import { STORY, STORY_END, STORY_CAP1 } from './story.js';
 import { POWERUP_LIST } from '../models/powerups.js';
 import { MODES, TUTORIAL_MODE } from './config.js';
 import { THEMES } from './music.js';
@@ -99,6 +99,7 @@ function aplicaIdioma() {
   traduzItens(TRACK_LIST);
   traduzItens(STORY);
   traduzItens(STORY_END);
+  traduzItens(STORY_CAP1);
   traduzItens(POWERUP_LIST);
   traduzItens(Object.values(MODES));
   traduzItens([TUTORIAL_MODE]);

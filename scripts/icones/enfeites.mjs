@@ -4,7 +4,7 @@
 // na tela (o toast de "é seu!", o título da tela de enfeites): sem o ícone
 // aqui, a tela voltava a mostrar o emoji do aparelho.
 import {
-  O, st, brilho, traco, estrela, coracao,
+  O, st, brilho, traco, estrela, coracao, uniao, faisca,
 } from './base.mjs';
 
 // As quatro asas da borboleta, de um lado; o outro é o espelho.
@@ -302,5 +302,373 @@ export const ENFEITES = {
       + `<path d="M64 14 Q34 16 32 54 Q30 78 18 90 Q16 98 26 98 H102 Q112 98 110 90 Q98 78 96 54 Q94 16 64 14 Z" fill="${c.g('ouro', 14, 98)}" ${st()}/>`
       + `<path d="M64 6 V14" stroke="${O}" stroke-width="7" stroke-linecap="round"/>`
       + brilho(46, 44, 5, 14, 15, 0.6),
+  },
+  // --- Halloween ---
+  mage: {
+    emoji: '🧙',
+    // No jogo é o chapéu de bruxa: roxo, a ponta caindo de lado, a faixa
+    // laranja com fivela e uma estrelinha.
+    desenho: (c) => `<ellipse cx="64" cy="102" rx="56" ry="15" fill="${c.g(['#9a7ae0', '#3d2a66'], 87, 117)}" ${st()}/>`
+      + `<path d="M34 100 Q48 64 58 36 Q64 18 80 12 Q98 8 110 22 Q96 18 88 28 Q80 40 88 70 Q92 86 96 100 Q64 108 34 100 Z" fill="${c.g(['#a58ae8', '#4a3380'], 10, 104)}" ${st()}/>`
+      + `<path d="M40 82 Q64 90 91 82 L95 98 Q64 106 35 98 Z" fill="${c.g('laranja', 82, 104)}" ${st(4)}/>`
+      + `<rect x="56" y="84" width="16" height="15" rx="3" fill="none" stroke="${O}" stroke-width="8"/>`
+      + `<rect x="56" y="84" width="16" height="15" rx="3" fill="none" stroke="#ffd166" stroke-width="3.5"/>`
+      + `<polygon points="${estrela(70, 56, 10, 4.5)}" fill="${c.g('ouro', 46, 66)}" ${st(3)}/>`
+      + brilho(52, 52, 4, 12, 20, 0.5),
+  },
+  performing_arts: {
+    emoji: '🎭',
+    // No jogo é a máscara de fantasia: roxa, de gatinho, com os furos dos
+    // olhos e uma estrelinha no canto.
+    desenho: (c) => `<path fill-rule="evenodd" d="M8 46 Q12 32 30 36 Q50 40 64 50 Q78 40 98 36 Q116 32 120 46 Q124 74 104 86 Q86 96 72 82 Q68 78 64 78 Q60 78 56 82 Q42 96 24 86 Q4 74 8 46 Z M30 60 Q40 50 52 60 Q40 70 30 60 Z M76 60 Q88 50 98 60 Q88 70 76 60 Z" fill="${c.g('roxo', 32, 94)}" ${st()}/>`
+      + traco('M8 46 Q2 38 4 28', '#ffb02e', 4)
+      + `<path d="${faisca(108, 30, 12)}" fill="${c.g('ouro', 18, 42)}" ${st(3)}/>`
+      + brilho(26, 48, 8, 3.5, -20, 0.6),
+  },
+  jack_o_lantern: {
+    emoji: '🎃',
+    desenho: (c) => uniao('<ellipse cx="40" cy="74" rx="28" ry="38"/><ellipse cx="88" cy="74" rx="28" ry="38"/><ellipse cx="64" cy="74" rx="30" ry="40"/>', c.g('laranja', 34, 114))
+      + `<path d="M50 40 Q40 74 50 108 M78 40 Q88 74 78 108" fill="none" stroke="${O}" stroke-width="3.5" opacity=".45" stroke-linecap="round"/>`
+      + `<path d="M58 38 Q56 22 64 12 Q74 12 72 20 Q66 28 70 38 Z" fill="${c.g('verde', 12, 40)}" ${st(5)}/>`
+      + `<path d="M34 68 L46 50 L58 70 Z M70 70 L82 50 L94 68 Z" fill="${c.g(['#fff3a6', '#ffb000'], 50, 70)}" ${st(4)}/>`
+      + `<path d="M30 82 Q64 112 98 82 L90 84 L84 92 L76 86 L64 96 L52 86 L44 92 L38 84 Z" fill="${c.g(['#fff3a6', '#ffb000'], 82, 100)}" ${st(4)}/>`
+      + brilho(24, 58, 5, 12, 15, 0.5),
+  },
+  spider: {
+    emoji: '🕷️',
+    // Aranhinha fofa: corpo redondo, olhões e bochechas.
+    desenho: (c) => {
+      const pernas = ['M54 62 Q34 38 16 46', 'M52 72 Q28 62 10 76', 'M52 84 Q30 88 18 106', 'M56 92 Q44 106 40 120'];
+      const lado = pernas.map((d) => traco(d, c.g('escuro', 36, 120), 5)).join('');
+      return lado + `<g transform="translate(128 0) scale(-1 1)">${lado}</g>`
+        + `<ellipse cx="64" cy="84" rx="26" ry="28" fill="${c.g('escuro', 56, 112)}" ${st()}/>`
+        + `<circle cx="64" cy="50" r="20" fill="${c.g('escuro', 30, 70)}" ${st()}/>`
+        + `<circle cx="56" cy="48" r="8" fill="#fff" ${st(3)}/><circle cx="72" cy="48" r="8" fill="#fff" ${st(3)}/>`
+        + `<circle cx="57" cy="49" r="3.5" fill="${O}"/><circle cx="73" cy="49" r="3.5" fill="${O}"/>`
+        + `<ellipse cx="50" cy="60" rx="4" ry="2.5" fill="#ff8fb8"/><ellipse cx="78" cy="60" rx="4" ry="2.5" fill="#ff8fb8"/>`
+        + brilho(52, 76, 4, 10, 20, 0.45);
+    },
+  },
+  ghost: {
+    emoji: '👻',
+    desenho: (c) => `<path d="M28 106 V58 Q28 16 64 16 Q100 16 100 58 V106 Q91 96 82 106 Q73 116 64 106 Q55 96 46 106 Q37 116 28 106 Z" fill="${c.g('branco', 16, 112)}" ${st()}/>`
+      + `<path d="M28 66 Q14 70 12 60 M100 66 Q114 70 116 60" fill="none" stroke="${O}" stroke-width="6" stroke-linecap="round"/>`
+      + `<ellipse cx="50" cy="56" rx="7" ry="10" fill="${O}"/><ellipse cx="78" cy="56" rx="7" ry="10" fill="${O}"/>`
+      + `<circle cx="52" cy="52" r="2.5" fill="#fff"/><circle cx="80" cy="52" r="2.5" fill="#fff"/>`
+      + `<ellipse cx="64" cy="76" rx="6" ry="7" fill="${O}"/>`
+      + `<ellipse cx="40" cy="70" rx="6" ry="3.5" fill="#ff9cc2"/><ellipse cx="88" cy="70" rx="6" ry="3.5" fill="#ff9cc2"/>`
+      + brilho(44, 32, 10, 5, -30, 0.7),
+  },
+  candy: {
+    emoji: '🍬',
+    // No jogo é a bala de milho do chifre: amarela, laranja e branca.
+    desenho: (c) => {
+      const d = 'M64 10 Q72 10 76 20 L108 100 Q112 116 96 116 H32 Q16 116 20 100 L52 20 Q56 10 64 10 Z';
+      const recorte = c.clip(`<path d="${d}"/>`);
+      return `<g clip-path="${recorte}">`
+        + `<rect x="0" y="0" width="128" height="46" fill="${c.g('branco', 8, 46)}"/>`
+        + `<rect x="0" y="46" width="128" height="36" fill="${c.g('laranja', 46, 82)}"/>`
+        + `<rect x="0" y="82" width="128" height="40" fill="${c.g('ouro', 82, 118)}"/></g>`
+        + `<path d="M40 46 H88 M27 82 H101" stroke="${O}" stroke-width="3.5" opacity=".4"/>`
+        + `<path d="${d}" fill="none" ${st()}/>`
+        + brilho(54, 36, 4, 12, 20, 0.6);
+    },
+  },
+  // --- Chapéus (leva 4) -----------------------------------------------------
+  womans_hat: {
+    emoji: '👒',
+    // O chapéu de palha: aba larga, fita rosa e uma flor do lado.
+    desenho: (c) => `<ellipse cx="64" cy="84" rx="58" ry="20" fill="${c.g(['#fff0b8', '#e0a845'], 64, 104)}" ${st()}/>`
+      + `<path d="M30 84 Q28 40 64 36 Q100 40 98 84 Q64 92 30 84 Z" fill="${c.g(['#fff3c4', '#e8b456'], 36, 90)}" ${st()}/>`
+      + `<path d="M30 70 Q64 80 98 70 L98 82 Q64 92 30 82 Z" fill="${c.g('rosa', 70, 90)}" ${st(4)}/>`
+      + `<path d="M18 92 Q64 104 110 92" fill="none" stroke="${O}" stroke-width="3" opacity=".35" stroke-linecap="round"/>`
+      + [0, 72, 144, 216, 288].map((a) => `<circle cx="94" cy="68" r="7" fill="#fff" ${st(3)} transform="rotate(${a} 94 76)"/>`).join('')
+      + `<circle cx="94" cy="76" r="6" fill="#ffd166" ${st(3)}/>`
+      + brilho(48, 52, 5, 11, 20, 0.55),
+  },
+  billed_cap: {
+    emoji: '🧢',
+    // O boné de aba virada, azul, com o botão no alto e uma estrelinha.
+    desenho: (c) => `<path d="M66 84 Q104 74 122 88 Q122 102 100 102 Q80 100 66 94 Z" fill="${c.g(['#8fd2ff', '#1f7fd1'], 76, 102)}" ${st()}/>`
+      + `<path d="M14 90 Q12 34 62 28 Q110 30 110 86 Q64 96 14 90 Z" fill="${c.g('azul', 28, 94)}" ${st()}/>`
+      + `<path d="M62 30 Q58 60 62 92 M36 36 Q30 60 34 90" fill="none" stroke="${O}" stroke-width="3.5" opacity=".35" stroke-linecap="round"/>`
+      + `<circle cx="62" cy="26" r="7" fill="${c.g('vermelho', 19, 33)}" ${st(4)}/>`
+      + `<polygon points="${estrela(86, 62, 13, 6)}" fill="${c.g('ouro', 49, 75)}" ${st(3.5)}/>`
+      + brilho(34, 52, 5, 12, 25, 0.55),
+  },
+  cowboy_hat_face: {
+    emoji: '🤠',
+    // No jogo é o chapéu de caubói, sozinho: marrom, aba curvada e uma
+    // estrela de xerife na faixa.
+    desenho: (c) => `<path d="M6 70 Q14 92 36 92 H92 Q114 92 122 70 Q118 104 64 106 Q10 104 6 70 Z" fill="${c.g(['#e3b27f', '#7a4420'], 70, 106)}" ${st()}/>`
+      + `<path d="M30 88 Q26 42 42 28 Q54 38 64 30 Q74 38 86 28 Q102 42 98 88 Q64 96 30 88 Z" fill="${c.g('marrom', 26, 94)}" ${st()}/>`
+      + `<path d="M30 74 Q64 82 98 74 L98 86 Q64 94 30 86 Z" fill="${c.g(['#7a4a2a', '#3d2314'], 74, 94)}" ${st(4)}/>`
+      + `<polygon points="${estrela(64, 82, 11, 5)}" fill="${c.g('ouro', 71, 93)}" ${st(3)}/>`
+      + brilho(46, 50, 5, 12, 15, 0.45),
+  },
+  graduation_cap: {
+    emoji: '🎓',
+    // O capelo: a placa em losango, a touca embaixo e a borla dourada.
+    desenho: (c) => `<path d="M30 54 V80 Q64 98 98 80 V54 Q64 70 30 54 Z" fill="${c.g('escuro', 54, 96)}" ${st()}/>`
+      + `<polygon points="64,16 122,42 64,68 6,42" fill="${c.g(["#8a82ad", "#2a2438"], 16, 68)}" ${st()}/>`
+      + traco('M64 42 Q96 44 106 52 L106 88', c.g('ouro', 40, 90), 5)
+      + `<path d="M98 86 H114 L118 112 H94 Z" fill="${c.g('ouro', 86, 112)}" ${st(4)}/>`
+      + `<circle cx="64" cy="42" r="6" fill="${c.g('ouro', 36, 48)}" ${st(3)}/>`
+      + brilho(42, 38, 4, 10, -60, 0.45),
+  },
+  yarn: {
+    emoji: '🧶',
+    // No jogo é o gorro de lã: roxo, barra rosa canelada e pompom.
+    desenho: (c) => `<path d="M18 86 Q16 36 64 30 Q112 36 110 86 Z" fill="${c.g('roxo', 30, 88)}" ${st()}/>`
+      + `<path d="M24 60 Q64 50 104 60" fill="none" stroke="#ff8fc6" stroke-width="9" stroke-linecap="round"/>`
+      + `<rect x="12" y="78" width="104" height="30" rx="14" fill="${c.g('rosa', 78, 108)}" ${st()}/>`
+      + `<path d="M30 84 V102 M46 84 V102 M62 84 V102 M78 84 V102 M94 84 V102" stroke="${O}" stroke-width="3" opacity=".35" stroke-linecap="round"/>`
+      + `<circle cx="64" cy="24" r="16" fill="${c.g('branco', 8, 40)}" ${st()}/>`
+      + brilho(40, 50, 5, 11, 25, 0.5) + brilho(58, 18, 4, 3, -30, 0.9),
+  },
+  mushroom: {
+    emoji: '🍄',
+    // O chapéu de cogumelo: vermelho de bolinhas brancas sobre o pé creme.
+    desenho: (c) => `<rect x="44" y="66" width="40" height="46" rx="14" fill="${c.g('creme', 66, 112)}" ${st()}/>`
+      + `<path d="M8 74 Q10 20 64 18 Q118 20 120 74 Q64 88 8 74 Z" fill="${c.g('vermelho', 18, 84)}" ${st()}/>`
+      + [[38, 44, 10], [70, 32, 8], [96, 54, 10], [60, 62, 7], [24, 64, 6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" ${st(3.5)}/>`).join('')
+      + brilho(34, 34, 4, 9, 30, 0.5),
+  },
+  // --- Óculos (leva 4) ------------------------------------------------------
+  goggles: {
+    emoji: '🥽',
+    // Os óculos de natação: conchas azuis de borda rosa e a tira atrás.
+    desenho: (c) => traco('M6 64 Q64 44 122 64', c.g(['#ff8fc6', '#d9306a'], 44, 70), 12)
+      + [36, 92].map((x) => `<circle cx="${x}" cy="66" r="27" fill="${c.g('rosa', 39, 93)}" ${st()}/>`
+        + `<circle cx="${x}" cy="66" r="17" fill="${c.g('azul', 49, 83)}" ${st(4)}/>`
+        + brilho(x - 6, 59, 5, 3.5, -30, 0.9)).join('')
+      + traco('M58 62 Q64 58 70 62', '#ff4f88', 5),
+  },
+  eyeglasses: {
+    emoji: '👓',
+    // Os óculos de leitura: aros de ouro retangulares e vidro clarinho.
+    desenho: (c) => traco('M14 58 L4 46 M114 58 L124 46', c.g('ouro', 40, 60), 5)
+      + [[10, 'M12 52'], [70, 'M72 52']].map(([x]) => `<rect x="${x}" y="50" width="48" height="34" rx="12" fill="${c.g(['#f4fbff', '#bfe3ff'], 50, 84)}" stroke="${O}" stroke-width="${6 + 12}"/>`
+        + `<rect x="${x}" y="50" width="48" height="34" rx="12" fill="${c.g(['#f4fbff', '#bfe3ff'], 50, 84)}" stroke="${c.g('ouro', 44, 90)}" stroke-width="8"/>`
+        + brilho(x + 14, 60, 4, 8, 30, 0.8)).join('')
+      + traco('M58 60 Q64 54 70 60', c.g('ouro', 50, 64), 5),
+  },
+  star_struck: {
+    emoji: '🤩',
+    // No jogo são os óculos de estrela: duas estrelas amarelas e a ponte rosa.
+    desenho: (c) => traco('M50 62 Q64 54 78 62', '#ff5fa2', 6)
+      + [34, 94].map((x) => `<polygon points="${estrela(x, 66, 32, 15)}" fill="${c.g('ouro', 34, 98)}" ${st()}/>`
+        + brilho(x - 6, 56, 4, 7, 30, 0.75)).join(''),
+  },
+  robot: {
+    emoji: '🤖',
+    // No jogo é o visor futurista: uma faixa de vidro ciano, frisos de
+    // prata e uma luzinha rosa em cada ponta.
+    desenho: (c) => `<path d="M14 48 Q64 34 114 48 L114 82 Q64 96 14 82 Z" fill="${c.g('ciano', 40, 92)}" ${st()}/>`
+      + traco('M16 50 Q64 37 112 50', c.g('cinza', 38, 54), 5) + traco('M16 80 Q64 93 112 80', c.g('cinza', 78, 94), 5)
+      + `<path d="M40 54 L60 52 L46 78 L28 80 Z" fill="#fff" opacity=".55"/>`
+      + [12, 116].map((x) => `<circle cx="${x}" cy="65" r="11" fill="${c.g(['#ffc2f0', '#ff3fbf'], 54, 76)}" ${st(4)}/>`).join(''),
+  },
+  face_with_monocle: {
+    emoji: '🧐',
+    // No jogo é o monóculo: aro de ouro, vidro clarinho e a correntinha.
+    desenho: (c) => traco('M64 92 Q70 108 88 112 Q106 114 112 100', c.g('ouro', 90, 116), 4, { extra: 'stroke-dasharray="1 9"' })
+      + `<circle cx="56" cy="54" r="38" fill="${c.g(['#f4fbff', '#bfe3ff'], 16, 92)}" stroke="${O}" stroke-width="22"/>`
+      + `<circle cx="56" cy="54" r="38" fill="none" stroke="${c.g('ouro', 16, 92)}" stroke-width="10"/>`
+      + `<path d="M36 44 Q42 30 56 28" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>`,
+  },
+  // --- Rosto (leva 5) -------------------------------------------------------
+  ring: {
+    emoji: '💍',
+    // No jogo são os brincos de argola: duas argolas de ouro com a
+    // continha rosa embaixo.
+    desenho: (c) => [[38, 60], [90, 68]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="26" fill="none" stroke="${O}" stroke-width="${10 + 2 * 6}"/>`
+      + `<circle cx="${x}" cy="${y}" r="26" fill="none" stroke="${c.g('ouro', y - 26, y + 26)}" stroke-width="10"/>`
+      + `<circle cx="${x}" cy="${y + 30}" r="9" fill="${c.g('rosa', y + 21, y + 39)}" ${st(4)}/>`
+      + `<path d="M${x - 18} ${y - 14} Q${x - 10} ${y - 24} ${x} ${y - 25}" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>`).join(''),
+  },
+  two_hearts: {
+    emoji: '💕',
+    // Os brincos de coração: dois corações rosa pendurados em correntinhas.
+    desenho: (c) => [[36, 0.5], [92, 0.42]].map(([x, k]) => {
+      const t = `translate(${x - 64 * k} ${58 - 20 * k}) scale(${k})`;
+      return traco(`M${x} 8 V${58 - 20 * k + 24 * k}`, c.g('ouro', 8, 50), 3)
+        + `<path d="${coracao}" transform="${t}" fill="${c.g('rosa', 14, 114)}" stroke="${O}" stroke-width="${6 / k}" stroke-linejoin="round"/>`
+        + brilho(x - 12 * k * 2, 58 - 20 * k + 34 * k, 4, 7, -30, 0.7);
+    }).join('')
+      + [36, 92].map((x) => `<circle cx="${x}" cy="10" r="6" fill="${c.g('ouro', 4, 16)}" ${st(3)}/>`).join(''),
+  },
+  disguised_face: {
+    emoji: '🥸',
+    // No jogo é o bigode: dois rolos castanhos que enrolam nas pontas.
+    desenho: (c) => `<path d="M64 58 Q50 46 34 56 Q22 64 14 56 Q8 48 14 40 Q4 44 4 58 Q6 80 30 80 Q50 80 64 68 Q78 80 98 80 Q122 80 124 58 Q124 44 114 40 Q120 48 114 56 Q106 64 94 56 Q78 46 64 58 Z" fill="${c.g('marrom', 36, 82)}" ${st()}/>`
+      + `<path d="M64 60 V70" stroke="${O}" stroke-width="3" opacity=".35" stroke-linecap="round"/>`
+      + brilho(40, 64, 8, 3, -10, 0.45) + brilho(88, 64, 8, 3, 10, 0.45),
+  },
+  clown_face: {
+    emoji: '🤡',
+    // No jogo é o nariz de palhaço: a bolinha vermelha com brilho.
+    desenho: (c) => `<circle cx="64" cy="66" r="44" fill="${c.g('vermelho', 22, 110)}" ${st()}/>`
+      + brilho(48, 46, 12, 8, -35, 0.85) + brilho(84, 92, 5, 3, -35, 0.3),
+  },
+  blush: {
+    emoji: '😊',
+    // No jogo são as bochechas coradas: duas manchinhas rosa com purpurina.
+    desenho: (c) => [[28, 74], [100, 74]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="23" ry="17" fill="${c.g(['#ffc2da', '#ff6fa6'], y - 17, y + 17)}" ${st()}/>`).join('')
+      + [[22, 40, 11], [54, 34, 8], [104, 38, 11], [82, 104, 7]].map(([x, y, r]) => `<polygon points="${estrela(x, y, r, r * 0.45)}" fill="${c.g('ouro', y - r, y + r)}" ${st(3)}/>`).join(''),
+  },
+  // --- Pescoço (leva 6) -----------------------------------------------------
+  necktie: {
+    emoji: '👔',
+    // No jogo é a gravata: azul de bolinhas amarelas, com o colarinho branco.
+    desenho: (c) => `<path d="M56 40 H72 L94 100 L64 124 L34 100 Z" fill="${c.g(['#6fb2ff', '#1f5fd1'], 40, 124)}" ${st()}/>`
+      + [[64, 58], [56, 76], [72, 76], [64, 94], [50, 100], [78, 100], [64, 112]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#ffd23d"/>`).join('')
+      + `<path d="M48 22 H80 L74 44 H54 Z" fill="${c.g(['#6fb2ff', '#1f5fd1'], 22, 44)}" ${st()}/>`
+      + `<path d="M22 10 L56 22 L50 46 Z M106 10 L72 22 L78 46 Z" fill="${c.g('branco', 10, 46)}" ${st()}/>`
+      + brilho(58, 70, 3, 10, 15, 0.45),
+  },
+  camera: {
+    emoji: '📷',
+    // A câmera de turista: corpo escuro com faixa rosa e a lente azul.
+    desenho: (c) => `<rect x="36" y="22" width="30" height="16" rx="4" fill="${c.g('escuro', 22, 38)}" ${st()}/>`
+      + `<rect x="88" y="24" width="16" height="12" rx="4" fill="${c.g('vermelho', 24, 36)}" ${st(4)}/>`
+      + `<rect x="10" y="34" width="108" height="78" rx="16" fill="${c.g('escuro', 34, 112)}" ${st()}/>`
+      + `<rect x="10" y="66" width="108" height="20" fill="${c.g('rosa', 66, 86)}" stroke="${O}" stroke-width="3.5"/>`
+      + `<circle cx="64" cy="74" r="28" fill="${c.g(['#5d5677', '#2a2438'], 46, 102)}" ${st()}/>`
+      + `<circle cx="64" cy="74" r="16" fill="${c.g('azul', 58, 90)}" ${st(4)}/>`
+      + `<rect x="94" y="44" width="14" height="10" rx="3" fill="#fff" ${st(3)}/>`
+      + brilho(58, 68, 5, 3.5, -30, 0.9) + brilho(28, 46, 3, 8, 20, 0.35),
+  },
+  // --- Patas (leva 7) -------------------------------------------------------
+  rabbit_face: {
+    emoji: '🐰',
+    // No jogo são as pantufas de coelhinho: a carinha branca, orelhas em pé.
+    desenho: (c) => [[42, -12], [86, 12]].map(([x, r]) => `<g transform="rotate(${r} ${x} 46)"><ellipse cx="${x}" cy="34" rx="15" ry="30" fill="${c.g('branco', 4, 64)}" ${st()}/><ellipse cx="${x}" cy="36" rx="7" ry="20" fill="#ffa6c9"/></g>`).join('')
+      + `<ellipse cx="64" cy="84" rx="46" ry="38" fill="${c.g('branco', 46, 122)}" ${st()}/>`
+      + `<circle cx="46" cy="80" r="6" fill="${O}"/><circle cx="82" cy="80" r="6" fill="${O}"/>`
+      + `<circle cx="44" cy="78" r="2" fill="#fff"/><circle cx="80" cy="78" r="2" fill="#fff"/>`
+      + `<ellipse cx="64" cy="94" rx="8" ry="6" fill="#ff7fb0" ${st(3)}/>`
+      + `<ellipse cx="32" cy="98" rx="9" ry="6" fill="#ffc2da" opacity="0.8"/><ellipse cx="96" cy="98" rx="9" ry="6" fill="#ffc2da" opacity="0.8"/>`
+      + brilho(44, 62, 10, 6, -30, 0.7),
+  },
+  thong_sandal: {
+    emoji: '🩴',
+    // O chinelo de praia visto de cima: sola azul, palmilha amarela, tira rosa.
+    desenho: (c) => `<path d="M64 8 C92 8 102 34 98 62 C94 90 92 120 64 120 C36 120 34 90 30 62 C26 34 36 8 64 8 Z" fill="${c.g('azul', 8, 120)}" ${st()}/>`
+      + `<path d="M64 18 C86 18 92 38 89 62 C86 86 84 110 64 110 C44 110 42 86 39 62 C36 38 42 18 64 18 Z" fill="${c.g('ouro', 18, 110)}"/>`
+      + traco('M36 72 C40 50 54 38 64 32 C74 38 88 50 92 72', '#ff5d8f', 10)
+      + `<circle cx="64" cy="32" r="9" fill="#fff" ${st(4)}/><circle cx="64" cy="32" r="3.5" fill="#ffd23d"/>`
+      + brilho(48, 30, 4, 10, 15, 0.5),
+  },
+  wing: {
+    emoji: '🪽',
+    // A asinha dos pés: três penas brancas abertas em leque.
+    desenho: (c) => uniao(`<path d="M18 92 C26 54 60 22 112 14 C104 40 90 58 70 66 C92 64 104 70 110 76 C96 88 80 92 62 90 C76 96 84 104 86 110 C64 116 40 112 18 92 Z"/>`, c.g('branco', 14, 116))
+      + `<path d="M34 90 C52 74 72 60 98 30 M40 98 C60 90 76 82 96 78 M46 104 C58 102 68 102 78 106" fill="none" stroke="#c9bfe6" stroke-width="4" stroke-linecap="round"/>`
+      + `<circle cx="22" cy="94" r="11" fill="${c.g('ouro', 83, 105)}" ${st(4)}/>`
+      + brilho(60, 44, 5, 14, 50, 0.6),
+  },
+  glowing_star: {
+    emoji: '🌟',
+    // A estrelinha da tornozeleira, com o brilho em volta.
+    desenho: (c) => `<polygon points="${estrela(64, 66, 54, 24)}" fill="#fff3b0" opacity="0.7"/>`
+      + `<polygon points="${estrela(64, 68, 44, 20)}" fill="${c.g('ouro', 24, 112)}" ${st()}/>`
+      + [[18, 22, 8], [110, 26, 7], [108, 108, 6]].map(([x, y, r]) => `<polygon points="${estrela(x, y, r, r * 0.4, 4)}" fill="#fff" ${st(3)}/>`).join('')
+      + brilho(52, 52, 7, 4, -30, 0.85),
+  },
+  // --- Chifres (leva 8) ------------------------------------------------------
+  dotted_line_face: {
+    emoji: '🫥',
+    // O chifre invisível: um chifre só de contorno tracejado, com cintilâncias.
+    desenho: (c) => `<path d="M64 8 L92 114 H36 Z" fill="#eef7ff" opacity="0.55"/>`
+      + `<path d="M64 8 L92 114 H36 Z" fill="none" stroke="${O}" stroke-width="6" stroke-linejoin="round" stroke-dasharray="11 9"/>`
+      + [[30, 40, 12], [98, 58, 10], [72, 84, 9], [22, 92, 7]].map(([x, y, r]) => `<polygon points="${estrela(x, y, r, r * 0.38, 4)}" fill="${c.g('azul', y - r, y + r)}" ${st(3)}/>`).join(''),
+  },
+  soft_ice_cream: {
+    emoji: '🍦',
+    // O sorvete de máquina: espiral rosa e creme na casquinha, cereja no alto.
+    desenho: (c) => `<path d="M40 70 L64 124 L88 70 Z" fill="${c.g(['#ffd79a', '#d98a3a'], 70, 124)}" ${st()}/>`
+      + `<path d="M50 84 L74 102 M60 74 L82 90 M46 96 L66 110" stroke="#b86d28" stroke-width="3" stroke-linecap="round"/>`
+      + `<path d="M30 72 C22 58 34 48 44 50 C38 36 50 26 62 30 C60 18 72 12 80 20 C90 24 92 38 84 44 C98 46 104 60 96 72 Z" fill="${c.g(['#ffe1ee', '#ff8fbe'], 14, 72)}" ${st()}/>`
+      + `<path d="M40 60 C56 66 74 64 88 56 M50 44 C60 48 72 46 78 40" fill="none" stroke="#fff6fa" stroke-width="5" stroke-linecap="round"/>`
+      + `<circle cx="74" cy="14" r="10" fill="${c.g('vermelho', 4, 24)}" ${st(4)}/>`
+      + brilho(48, 50, 4, 8, -30, 0.6),
+  },
+  carrot: {
+    emoji: '🥕',
+    // O chifre de cenoura: laranja com ranhuras e o tufo de folhas.
+    desenho: (c) => uniao(`<path d="M52 38 C38 18 44 8 54 14 C56 4 70 4 68 18 C78 8 90 14 80 34 Z"/>`, c.g('verde', 4, 40))
+      + `<path d="M40 40 C52 30 76 30 88 40 L66 122 C64 126 62 126 60 122 Z" fill="${c.g('laranja', 34, 124)}" ${st()}/>`
+      + `<path d="M48 58 H62 M70 76 H82 M54 92 H66 M66 106 H72" stroke="#c8540a" stroke-width="4" stroke-linecap="round"/>`
+      + brilho(54, 52, 4, 10, 15, 0.55),
+  },
+  candle: {
+    emoji: '🕯️',
+    // A vela de aniversário: listras em espiral e a chaminha acesa.
+    desenho: (c) => `<rect x="46" y="48" width="36" height="72" rx="6" fill="${c.g('branco', 48, 120)}" ${st()}/>`
+      + `<g clip-path="${c.clip('<rect x="46" y="48" width="36" height="72" rx="6"/>')}">`
+      + [48, 72, 96, 120].map((y) => `<path d="M40 ${y + 10} L90 ${y - 10} L90 ${y + 2} L40 ${y + 22} Z" fill="#ff7fb0"/>`).join('') + `</g>`
+      + `<rect x="46" y="48" width="36" height="72" rx="6" fill="none" ${st()}/>`
+      + `<path d="M64 48 V38" stroke="${O}" stroke-width="4" stroke-linecap="round"/>`
+      + `<path d="M64 6 C76 20 80 30 74 38 C70 43 58 43 54 38 C48 30 54 18 64 6 Z" fill="${c.g('laranja', 6, 42)}" ${st(4)}/>`
+      + `<ellipse cx="64" cy="32" rx="5" ry="8" fill="#fff4b0"/>`
+      + brilho(54, 62, 3, 9, 10, 0.55),
+  },
+  // --- Conjunto camaleão ---------------------------------------------------
+  lizard: {
+    emoji: '🦎',
+    // O camaleão que dá nome ao conjunto que muda de cor: o corpo num
+    // degradê de arco-íris, o rabo enrolado e o olhão.
+    desenho: (c) => {
+      return traco('M44 82 C26 84 14 98 22 110 C30 120 46 112 40 102 C36 96 28 100 30 104', '#ffb347', 12)
+        + `<path d="M36 80 C40 52 66 38 92 42 C110 44 120 58 116 70 C112 82 96 86 80 86 C64 88 46 90 36 80 Z" fill="${c.g(['#ffd23d', '#ff7fb0'], 38, 90)}" ${st()}/>`
+        + `<path d="M58 44 C62 34 74 30 82 36" fill="none" stroke="${O}" stroke-width="5" stroke-linecap="round"/>`
+        + traco('M56 86 L50 102 M88 86 L94 102', '#7fd4ff', 9)
+        + `<circle cx="98" cy="58" r="12" fill="${c.g('verde', 46, 70)}" ${st(4)}/>`
+        + `<circle cx="100" cy="58" r="5" fill="${O}"/>`
+        + `<path d="M112 72 C106 76 100 76 96 74" fill="none" stroke="${O}" stroke-width="3.5" stroke-linecap="round"/>`
+        + [[60, 66, '#7fd4ff'], [74, 58, '#5fd38a'], [72, 76, '#c39bff']].map(([x, y, cor]) => `<circle cx="${x}" cy="${y}" r="6" fill="${cor}"/>`).join('')
+        + brilho(66, 52, 10, 4, -15, 0.6);
+    },
+  },
+  // --- Caudas (leva 9) -------------------------------------------------------
+  cat_face: {
+    emoji: '🐱',
+    // A cauda de gatinho: a carinha laranja listrada, de orelhas pontudas.
+    desenho: (c) => [[1, 30], [-1, 98]].map(([lado, x]) => `<path d="M${x - lado * 4} 60 L${x - lado * 6} 14 L${x + lado * 30} 40 Z" fill="${c.g('laranja', 14, 62)}" ${st()}/><path d="M${x - lado * 2} 50 L${x - lado * 2} 26 L${x + lado * 18} 42 Z" fill="#ffc2da"/>`).join('')
+      + `<ellipse cx="64" cy="76" rx="48" ry="40" fill="${c.g('laranja', 36, 116)}" ${st()}/>`
+      + `<path d="M56 40 L58 52 M64 38 V52 M72 40 L70 52" fill="none" stroke="#c85f1c" stroke-width="5" stroke-linecap="round"/>`
+      + `<ellipse cx="46" cy="74" rx="6" ry="8" fill="${O}"/><ellipse cx="82" cy="74" rx="6" ry="8" fill="${O}"/>`
+      + `<circle cx="44" cy="71" r="2.2" fill="#fff"/><circle cx="80" cy="71" r="2.2" fill="#fff"/>`
+      + `<path d="M58 88 L70 88 L64 95 Z" fill="#ff7fb0" ${st(3)}/>`
+      + `<path d="M64 95 C62 102 54 102 52 98 M64 95 C66 102 74 102 76 98" fill="none" stroke="${O}" stroke-width="3.5" stroke-linecap="round"/>`
+      + `<path d="M8 84 L34 88 M10 98 L34 94 M120 84 L94 88 M118 98 L94 94" fill="none" stroke="${O}" stroke-width="3.5" stroke-linecap="round"/>`
+      + brilho(40, 52, 10, 5, -25, 0.6),
+  },
+  confetti_ball: {
+    emoji: '🎊',
+    // A cauda de serpentina: a bola de festa partida em duas metades que
+    // abrem como concha, com as fitas e os confetes saltando do meio.
+    desenho: (c) => traco('M60 92 C50 70 34 64 26 40 C22 28 30 18 38 24', '#5fb8ff', 7)
+      + traco('M64 90 C66 66 58 46 66 26 C70 16 80 14 82 22', '#ff5d8f', 7)
+      + traco('M68 92 C80 72 98 66 100 44 C102 32 112 28 116 36', '#5fd38a', 7)
+      + `<path d="M64 116 C40 116 22 100 22 78 L64 78 Z" fill="${c.g('ouro', 70, 116)}" ${st()} transform="rotate(-28 64 116)"/>`
+      + `<path d="M64 116 C88 116 106 100 106 78 L64 78 Z" fill="${c.g('ouro', 70, 116)}" ${st()} transform="rotate(28 64 116)"/>`
+      + [[44, 14, '#ffd23d', 20], [100, 14, '#b48cff', -30], [14, 62, '#ff5d8f', 40], [116, 64, '#ffd23d', 10], [84, 46, '#5fb8ff', -20]].map(([x, y, cor, r]) => `<rect x="${x - 6}" y="${y - 4}" width="12" height="8" rx="2" fill="${cor}" ${st(3)} transform="rotate(${r} ${x} ${y})"/>`).join('')
+      + brilho(34, 90, 8, 4, 30, 0.6),
+  },
+  chipmunk: {
+    emoji: '🐿️',
+    // A cauda de esquilo: o rabão fofo enrolado atrás do esquilinho sentado.
+    desenho: (c) => `<path d="M70 112 C112 110 124 72 112 44 C102 20 74 14 66 32 C60 46 78 52 86 44 C96 58 92 82 70 92 Z" fill="${c.g('marrom', 14, 112)}" ${st()}/>`
+      + `<path d="M84 30 C96 30 106 40 108 52" fill="none" stroke="#f3c58a" stroke-width="7" stroke-linecap="round"/>`
+      + `<path d="M28 116 C22 96 26 76 40 68 C56 60 72 72 72 92 C72 106 66 116 56 116 Z" fill="${c.g('laranja', 62, 116)}" ${st()}/>`
+      + `<path d="M40 114 C38 100 42 88 50 86 C58 88 60 100 58 114 Z" fill="#fff1d6"/>`
+      + `<path d="M30 44 L28 22 L44 34 Z" fill="${c.g('laranja', 22, 44)}" ${st(4)}/>`
+      + `<ellipse cx="42" cy="54" rx="24" ry="20" fill="${c.g('laranja', 34, 74)}" ${st()}/>`
+      + `<circle cx="48" cy="50" r="5" fill="${O}"/><circle cx="46.5" cy="48.5" r="1.8" fill="#fff"/>`
+      + `<circle cx="22" cy="58" r="4" fill="${O}"/>`
+      + `<ellipse cx="38" cy="64" rx="7" ry="4" fill="#ffc2da" opacity="0.8"/>`
+      + brilho(36, 42, 8, 4, -25, 0.6),
   },
 };

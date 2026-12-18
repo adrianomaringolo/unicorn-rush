@@ -8,6 +8,11 @@
 // save — ver "Perfis", mais abaixo.
 
 import { CHARACTERS, CHARACTER_LIST } from '../models/characters.js';
+// Importado aqui de propósito: a marca dos capítulos precisa ser decidida
+// antes de o perfil padrão (logo abaixo) nascer — ver capitulos.js.
+import { iniciarCapitulos, capituloAberto, abrirCapituloSeMaior } from './capitulos.js';
+
+iniciarCapitulos();
 
 const LEGACY_KEY = 'unicornrush-save';       // de antes de existirem perfis
 const PROFILES_KEY = 'unicornrush-profiles';
@@ -15,7 +20,8 @@ const saveKeyFor = (id) => `unicornrush-save:${id}`;
 
 const DEFAULTS = {
   version: 1,
-  choices: { character: 'uni', track: 'campo', mode: 'baby', difficulty: 'medio' },
+  // `vistaFases`: as fases como trilha (o caminho com o unicórnio) ou grade.
+  choices: { character: 'uni', track: 'campo', mode: 'baby', difficulty: 'medio', vistaFases: 'trilha' },
   // `null` = ainda não escolheu. É o que faz a tela de idioma aparecer uma
   // vez só, na primeira abertura (ver Game.showFirstScreen).
   idioma: null,
@@ -36,6 +42,7 @@ const DEFAULTS = {
   testMode: false,       // modo teste: tudo liberado e nada é guardado
   storySeen: false,      // a história já foi contada uma vez?
   storyEndSeen: false,   // e o fim dela, que só abre depois das 12 fases?
+  storyCap1Seen: false,  // e a página que fecha o capítulo 1 (ver capitulos.js)?
   babyLevel: 1,          // sobe a cada vitória no modo Livre e aumenta a meta
   // Progresso das fases, uma entrada por pista: { campo: { unlocked, done } }.
   // Cada pista tem o seu caminho de doze fases, então comprar uma pista nova
@@ -48,7 +55,7 @@ const DEFAULTS = {
   // O nível de evolução de cada power-up (nunca desce, sem teto) — o jeito
   // de continuar gastando chaves depois de já ter todo mundo (ver
   // Game.showPowerShop e POWER_LEVEL_PERCENT em models/powerups.js).
-  powerLevels: { shield: 0, magnet: 0, boost: 0, feather: 0, bomb: 0 },
+  powerLevels: { shield: 0, magnet: 0, boost: 0, feather: 0, clone: 0, slow: 0, bomb: 0 },
   // Os enfeites (models/accessories.js). `coracoes` é a carteira deles: cada
   // coração pego entra aqui **além** de contar para a próxima chave, e
   // gastar daqui não tira chave nenhuma. `null` = save de antes dos
@@ -60,6 +67,15 @@ const DEFAULTS = {
   // O álbum (models/stickers.js): quantas vezes cada figurinha foi pega,
   // { 'selva-parrot': 1 }. Quem não está aqui ainda falta.
   figurinhas: {},
+  // As páginas de colorir (src/game/pintura.js): a cor de cada área,
+  // { 'uni-campo': { areas: 107, cores: { 12: 3 } } }.
+  pinturas: {},
+  // A pintura por números (src/game/pinturaNumeros.js), no mesmo formato,
+  // mas com o índice na paleta do gabarito da página. É outra folha: pintar
+  // por números não mexe na pintura livre do mesmo desenho.
+  pinturasNumeros: {},
+  // O último modo escolhido na grade de pintar: 'livre' ou 'numeros'.
+  pinturaModo: 'livre',
   stats: {
     runs: 0,             // corridas começadas
     wins: 0,             // metas do modo Livre completadas
@@ -198,6 +214,15 @@ export function activeProfile() {
   return profiles.list.find((p) => p.id === profiles.activeId) || null;
 }
 
+// O que o cartão de cada perfil mostra no trocador: as fases vencidas e as
+// chaves guardadas. Lê o save do perfil sem carregá-lo como o ativo.
+export function resumoDoPerfil(id) {
+  const s = readFrom(saveKeyFor(id));
+  const fases = Object.values(s.levels || {})
+    .reduce((total, p) => total + Object.keys(p.done || {}).length, 0);
+  return { fases, chaves: s.stats?.keys || 0 };
+}
+
 // Cria um perfil novo (um irmão) e já deixa ele ativo, começando de um save
 // limpo — é gente diferente. Precisa de `location.reload()` logo depois —
 // ver o comentário em `switchProfile`.
@@ -277,7 +302,15 @@ export function persist() {
 // No modo teste o save da sessão continua mudando — chaves entram, fases
 // abrem, a corrida funciona igual —, mas nada disso é escrito no aparelho.
 // Ao recarregar, tudo volta a ser o que era.
-let testMode = !!save.testMode;
+// Só existe em localhost: num aparelho de verdade (o site publicado, o app)
+// o modo teste nem aparece, e uma marca antiga que sobrou no save é ignorada.
+// Fora do navegador (testes automáticos) não há `location`, e vale.
+export function modoTestePermitido() {
+  if (typeof location === 'undefined') return true;
+  return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+}
+
+let testMode = modoTestePermitido() && !!save.testMode;
 
 export function isTestMode() {
   return testMode;
@@ -287,6 +320,7 @@ export function isTestMode() {
 // direto no que está guardado, sem passar pelo `save` da sessão — que no
 // modo teste está sujo de propósito e não pode ir para o disco.
 export function setTestMode(on) {
+  if (!modoTestePermitido()) return false;
   let guardado = {};
   try { guardado = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* save novo */ }
   guardado.testMode = !!on;
@@ -304,4 +338,142 @@ export function update(change) {
 export function resetSave() {
   Object.assign(save, clone(DEFAULTS));
   persist();
+}
+
+// --- Cópia de segurança -------------------------------------------------
+//
+// Tudo o que o jogo lembra mora no localStorage deste navegador: trocar de
+// celular ou limpar os dados do site apagava figurinhas, enfeites, chaves e
+// fases. A cópia é um arquivo JSON com **todos os perfis** do aparelho (o
+// registro e o save de cada um), que o adulto guarda e restaura no cantinho
+// dele (ver Game.guardarCopia e Game.restaurarCopia).
+//
+// Lê do que está gravado, e não do `save` da sessão: no modo teste a sessão
+// está suja de propósito (ver `update`).
+export const FORMATO_DA_COPIA = 'unicornrush-copia';
+
+export function exportarCopia(versaoDoJogo) {
+  const saves = {};
+  for (const perfil of profiles.list) {
+    try { saves[perfil.id] = JSON.parse(localStorage.getItem(saveKeyFor(perfil.id))); } catch { /* save ilegível */ }
+  }
+  return {
+    formato: FORMATO_DA_COPIA,
+    versao: 1,
+    jogo: versaoDoJogo,
+    feitaEm: new Date().toISOString(),
+    perfis: profiles,
+    saves,
+    capitulos: capituloAberto(),
+  };
+}
+
+// Confere se um objeto lido de um arquivo é uma cópia que dá para usar.
+// Devolve uma mensagem curta do problema, ou null se está tudo certo.
+export function problemaDaCopia(dados) {
+  if (!dados || dados.formato !== FORMATO_DA_COPIA) return 'formato';
+  const lista = dados.perfis?.list;
+  if (!Array.isArray(lista) || !lista.length || lista.length > MAX_PROFILES) return 'perfis';
+  if (lista.some((p) => typeof p?.id !== 'string' || !/^[\w-]{1,40}$/.test(p.id))) return 'perfis';
+  if (!dados.saves || typeof dados.saves !== 'object') return 'saves';
+  return null;
+}
+
+// Troca tudo o que está no aparelho pelo que veio na cópia. Os perfis que
+// existiam aqui e não estão na cópia são apagados — a cópia é o retrato do
+// aparelho inteiro, não um a mais. Precisa de `location.reload()` depois,
+// como `switchProfile`.
+export function importarCopia(dados) {
+  if (problemaDaCopia(dados)) return false;
+  const novos = dados.perfis.list.map((p) => ({ ...p }));
+  for (const antigo of profiles.list) {
+    if (!novos.some((p) => p.id === antigo.id)) {
+      try { localStorage.removeItem(saveKeyFor(antigo.id)); } catch { /* nada a apagar */ }
+    }
+  }
+  for (const perfil of novos) {
+    const dadosDoSave = dados.saves[perfil.id];
+    // O modo teste não viaja na cópia: restaurar num aparelho e ele já
+    // abrir "sem guardar nada" seria uma armadilha.
+    const limpo = dadosDoSave && typeof dadosDoSave === 'object' ? { ...dadosDoSave, testMode: false } : clone(DEFAULTS);
+    try { localStorage.setItem(saveKeyFor(perfil.id), JSON.stringify(limpo)); } catch { /* sem espaço */ }
+  }
+  // Cópia de antes dos capítulos (sem a marca) vem de quem já jogava: abre tudo.
+  abrirCapituloSeMaior(dados.capitulos ?? 2);
+  const ativo = novos.some((p) => p.id === dados.perfis.activeId) ? dados.perfis.activeId : novos[0].id;
+  profiles = { activeId: ativo, list: novos };
+  writeProfiles(profiles);
+  return true;
+}
+
+// --- Tempo de jogo por dia ---------------------------------------------
+//
+// Cada perfil pode ter um limite de minutos por dia, escolhido pelo adulto
+// (ver Game.showLimitesDeTempo). Ele mora no **registro de perfis**, e não
+// no save: "Recomeçar do zero" apaga o progresso da criança, não a regra
+// dos pais — e a cópia de segurança leva os dois juntos.
+//
+//   limite: minutos por dia, ou null (sem limite)
+//   uso:    { dia: 'AAAA-MM-DD', segundos, extra, avisado }
+//           o que foi jogado hoje; `extra` são minutos a mais dados hoje
+//           pelo adulto; `avisado`, se o aviso dos 2 minutos já saiu.
+// O dia é o do relógio do aparelho; virou o dia, o uso começa do zero.
+export const LIMITES_DE_TEMPO = [null, 15, 30, 45, 60, 90, 120];
+
+function hoje() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function usoDeHoje(perfil) {
+  return perfil?.uso?.dia === hoje() ? perfil.uso : { dia: hoje(), segundos: 0, extra: 0, avisado: false };
+}
+
+function mudarPerfil(id, mudar) {
+  const i = profiles.list.findIndex((p) => p.id === id);
+  if (i === -1) return false;
+  const lista = [...profiles.list];
+  lista[i] = mudar({ ...lista[i] });
+  profiles = { ...profiles, list: lista };
+  writeProfiles(profiles);
+  return true;
+}
+
+// Como está o tempo de um perfil hoje. `restante` em segundos (Infinity
+// sem limite).
+export function tempoDoPerfil(id) {
+  const perfil = profiles.list.find((p) => p.id === id);
+  const uso = usoDeHoje(perfil);
+  const limite = perfil?.limite ?? null;
+  const restante = limite === null ? Infinity : Math.max(0, (limite + (uso.extra || 0)) * 60 - uso.segundos);
+  return { limite, segundos: uso.segundos, extra: uso.extra || 0, avisado: !!uso.avisado, restante };
+}
+
+export function definirLimite(id, minutos) {
+  return mudarPerfil(id, (p) => ({ ...p, limite: minutos ?? null, uso: { ...usoDeHoje(p), avisado: false } }));
+}
+
+// Soma tempo jogado ao perfil ativo.
+export function somarTempo(segundos) {
+  return mudarPerfil(profiles.activeId, (p) => {
+    const uso = usoDeHoje(p);
+    return { ...p, uso: { ...uso, segundos: uso.segundos + segundos } };
+  });
+}
+
+export function marcarAvisoDeTempo(id) {
+  return mudarPerfil(id, (p) => ({ ...p, uso: { ...usoDeHoje(p), avisado: true } }));
+}
+
+// Minutos a mais só hoje (o adulto deixou terminar a fase). O aviso dos 2
+// minutos volta a valer para o tempo novo.
+export function darTempoExtra(id, minutos) {
+  return mudarPerfil(id, (p) => {
+    const uso = usoDeHoje(p);
+    return { ...p, uso: { ...uso, extra: (uso.extra || 0) + minutos, avisado: false } };
+  });
+}
+
+export function zerarTempoDeHoje(id) {
+  return mudarPerfil(id, (p) => ({ ...p, uso: { dia: hoje(), segundos: 0, extra: 0, avisado: false } }));
 }

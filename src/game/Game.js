@@ -1,61 +1,57 @@
 // Núcleo do jogo: cena, câmera, estado do jogador e laço principal.
 import * as THREE from 'three';
 import {
-  LANES, LANE_CHANGE_SPEED, MODES, DEFAULT_MODE, TUTORIAL_MODE,
-  DIFFICULTIES, DIFFICULTY_LIST, DEFAULT_DIFFICULTY,
-  JUMP_VELOCITY, DOUBLE_JUMP_VELOCITY, MAX_JUMPS, FLIP_TIME, RUSH_SPEED,
-  GRAVITY, FLY_HEIGHT, START_LIVES, INVULNERABLE_TIME, HEART_POINTS,
-  HEARTS_PER_KEY, COLORS,
+  LANES, LANES_PONTE, LANE_CHANGE_SPEED, MODES, DEFAULT_MODE, TUTORIAL_MODE, DIFFICULTIES,
+  DEFAULT_DIFFICULTY, JUMP_VELOCITY, DOUBLE_JUMP_VELOCITY, MAX_JUMPS, FLIP_TIME, RUSH_SPEED,
+  GRAVITY, FLY_HEIGHT, START_LIVES, INVULNERABLE_TIME, HEART_POINTS, HEARTS_PER_KEY, COLORS, STATE,
 } from './config.js';
 import { createUnicorn, animateUnicorn, WING_SCALE } from '../models/unicorn.js';
 import {
-  CHARACTERS, CHARACTER_LIST, DEFAULT_CHARACTER, characterPrice, CHARACTER_SLOTS, isFastOn,
+  CHARACTERS, CHARACTER_LIST, DEFAULT_CHARACTER, characterPrice, CHARACTER_SLOTS, isFastOn, hoverTime,
 } from '../models/characters.js';
-import { getPortraits, getAccessoryPortraits, getStickerPortraits, getChestPortrait } from '../models/portraits.js';
-import { FIGURINHAS, FIGURINHA, figurinhasDaPista, PAGE_REWARD, STICKERS_PER_PAGE } from '../models/stickers.js';
-import { ENFEITES, ENFEITE, vestirEnfeites, VAGAS, montarEnfeiteSozinho } from '../models/accessories.js';
-import { createViewer3d } from '../models/viewer3d.js';
+import { getPortraits, pararFotos } from '../models/portraits.js';
+import { vestirEnfeites } from '../models/accessories.js';
 import { getTrackPortraits } from '../models/trackPortraits.js';
 import { ALTO_LIVRE, ALTO_BATE, ALTO_POR_CIMA } from '../models/scenery.js';
 import { TRACKS, TRACK_LIST, DEFAULT_TRACK, trackPrice, TRACK_SLOTS } from './tracks.js';
 import { LEVEL_COUNT, levelData } from './levels.js';
-import {
-  missaoDeHoje, diasSeguidos, contarNaMissao, sortearPremio, aplicarPremio, DIAS_PARA_O_BAU,
-} from './missao.js';
 import { World } from './world.js';
 import { createRainbowTrail, updateRainbowTrail, resetRainbowTrail } from '../models/rainbowTrail.js';
-import { POWERUPS, POWERUP_LIST, powerLevelMultiplier, powerLevelCost, createPowerup } from '../models/powerups.js';
-import { createGlow, createKey, createHeart } from '../models/collectibles.js';
-import { createRainbowChest, colocarPremio, animarAbertura } from '../models/chest.js';
+import { POWERUPS, powerLevelMultiplier } from '../models/powerups.js';
+import { createGlow } from '../models/collectibles.js';
 import { createHeartsToKey, updateHeartsToKey, disposeHeartsToKey } from '../models/keyReward.js';
 import { createAuras, updateAuras, FLASH_TIME } from '../models/auras.js';
 import { createCharacterAura, updateCharacterAura } from '../models/characterAura.js';
 import { createInput } from './input.js';
 import { sfx } from './audio.js';
 import { haptics } from './haptics.js';
-import {
-  getSave, update, resetSave, isTestMode, setTestMode,
-  listProfiles, activeProfile, createProfile, updateProfile, switchProfile, deleteProfile, MAX_PROFILES,
-} from './storage.js';
+import { getSave, update, isTestMode, activeProfile } from './storage.js';
 import * as music from './music.js';
-import {
-  falaHistoria as montarFalaHistoria, falaPoder as montarFalaPoder,
-  rapidasDaPista as rapidasDaPistaHtml, rapidasDoUnicornio,
-  falaVitoria, falaEhSua, falaApresentacao, falaLigou, falaPagina,
-} from './falas.js';
-import { canInstall, needsManualInstall, promptInstall, watchInstall } from './install.js';
-import {
-  speak, canSpeak, isOn as speechOn, setOn as setSpeech, stop as stopSpeech,
-  vozesDoIdioma, nomeDaVoz, escolherVoz, restaurarVozes, temVozGravada,
-} from './speech.js';
-import { withIcons, iconUrl } from './icons.js';
-import { storyPages, STORY_END } from './story.js';
-import { IDIOMAS, idioma, idiomaInfo, idiomaSugerido, setIdioma, t } from './i18n.js';
+import { falaVitoria } from './falas.js';
+import { capituloAberto, pistasAbertas, unicorniosAbertos } from './capitulos.js';
+import { watchInstall } from './install.js';
+import { speak, setOn as setSpeech, restaurarVozes } from './speech.js';
+import { withIcons } from './icons.js';
+import { storyPages } from './story.js';
+import { t } from './i18n.js';
+import { nomeDoPerfil } from './texto.js';
 import { lessonsFor } from './tutorial.js';
-import { VERSION } from './version.js';
-import { hasUpdate, applyUpdate, onUpdate, updateVersion } from './update.js';
-
-const STATE = { READY: 'ready', PLAYING: 'playing', PAUSED: 'paused', OVER: 'over' };
+import { criarTelaPintura } from './telaPintura.js';
+import { hasUpdate, onUpdate } from './update.js';
+import { metodosDoAlbum } from './telas/album.js';
+import { metodosDosEnfeites } from './telas/enfeites.js';
+import { metodosDaMissao } from './telas/bau.js';
+import { metodosDaLoja } from './telas/loja.js';
+import { metodosDaPintura } from './telas/pintar.js';
+import { metodosDoTempo } from './telas/tempo.js';
+import { metodosDaCopia } from './telas/copia.js';
+import { metodosDaTrilha } from './telas/trilha.js';
+import { metodosDaHistoria } from './telas/historia.js';
+import { metodosDasBoasVindas } from './telas/boasvindas.js';
+import { metodosDosPerfis } from './telas/perfis.js';
+import { metodosDosAdultos } from './telas/adultos.js';
+import { metodosDasEscolhas } from './telas/escolhas.js';
+import { metodosDaLicao } from './telas/licao.js';
 
 const CAMERA = { height: 5.1, distance: 9.4, fov: 55 };
 // A câmera no lobby (a tela inicial): baixa e de frente para o unicórnio,
@@ -72,16 +68,20 @@ const LOBBY_CAMERA = {
 // são só os parâmetros — a altura dela, os pixels do topo que são dos
 // botões, quanto da faixa livre o unicórnio ocupa e os limites da distância.
 const BANDEJA_CAMERA = { height: 2.4, topo: 70, fita: 28, preenche: 0.72, perto: 4.5, longe: 22 };
+// O fim de uma fase vem em três tempos (ver Game.festejar):
+//   1. a comemoração: só o unicórnio pulando e girando no meio da pista,
+//      sem cartão, por `segundos`;
+//   2. o resumo da corrida: corações, chaves e o tempo, um de cada vez;
+//   3. os botões, que chegam `botoes` segundos depois do resumo, quando a
+//      criança já teve tempo de ver os números.
+// `camera` é o enquadramento da comemoração, perto e de frente.
+const FESTA = { segundos: 3, botoes: 2, camera: { height: 2.3, distance: 6.2, look: 1.2 } };
 // Os truques do unicórnio do lobby, um por toque, nesta ordem: o pulo com a
 // cambalhota do pulo duplo, a empinada e o giro. `tempo` é quanto cada um
 // dura, em segundos.
 // A altura do meio do corpo do unicórnio (sem escala): é em volta dela que a
 // cambalhota do lobby gira.
 const MEIO_DO_CORPO = 1.0;
-// As telas em que a pista corre vazia (ver o fim do tick): o lobby e os
-// enfeites — a grade e a confirmação de compra —, onde o que importa é o
-// unicórnio no palco.
-const PALCO_VAZIO = new Set(['home', 'enfeites', 'enfeite-compra']);
 const EIXO_X = new THREE.Vector3(1, 0, 0);
 const EIXO_Y = new THREE.Vector3(0, 1, 0);
 const TRUQUES = [
@@ -89,10 +89,6 @@ const TRUQUES = [
   { tipo: 'empina', tempo: 0.9, som: () => sfx.jump() },
   { tipo: 'giro', tempo: 0.75, som: () => sfx.star() },
 ];
-
-// Quanto tempo o portal fica aberto antes de sair sozinho. Cabe a
-// animação inteira (cadeado, portas, retrato, nome) e mais um respiro.
-const REVEAL_TIME = 4600;
 
 // Os ecos do Eco: a que distância de lado eles correm (uma faixa), o quanto
 // ficam para trás e o atraso do galope deles.
@@ -104,40 +100,7 @@ const ECHO_LAG = 0.12;
 // trás do unicórnio e cobrir o campo próximo.
 const BOMB_GRACE = 0.6;
 
-// Segundos para a tela de evoluir poderes: "9s" quando fecha redondo, "12,8s"
-// quando não — a vírgula (ou o ponto, em inglês) só aparece quando precisa.
-function formatSegundos(s) {
-  const arredondado = Math.round(s * 10) / 10;
-  if (Number.isInteger(arredondado)) return String(arredondado);
-  const separador = idioma() === 'en' ? '.' : ',';
-  return arredondado.toFixed(1).replace('.', separador);
-}
-
-// O nome de um perfil é digitado por quem joga (ou por um adulto, por ele) —
-// diferente do resto do texto do jogo, que já nasce seguro. Usado no
-// atributo `value` do campo de nome e na grade de perfis do trocador.
-const ENTIDADES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-function escapeHtml(texto) {
-  return String(texto).replace(/[&<>"']/g, (c) => ENTIDADES[c]);
-}
-
-// O que a lição diz quando a mesma aula já falhou umas vezes. Menos "tente
-// de novo" e mais "faça isto".
-const RETRY_HELP = {
-  esquerda: '⬅️ Toque na seta da esquerda',
-  direita: '➡️ Toque na seta da direita',
-  lado: '⬅️ ➡️ Toque numa das setas',
-  pular: '⬆️ Toque na seta de cima para pular',
-  'pulo-duplo': '⬆️ Pule e, no ar, toque de novo',
-  rapido: '⚡ Toque no botão RÁPIDO, no canto de cima',
-  chao: '⚠️ Não toque em ⬆️: fique no chão e passe por baixo',
-};
-
 // Libera a memória da GPU ao trocar de personagem.
-// O tamanho do baú arco-íris no palco (ver animarBau). Os tempos e a
-// subida do prêmio ficam em ABERTURA, em models/chest.js.
-const BAU = { escala: 1.15 };
-
 function disposeObject(root) {
   root.traverse((obj) => {
     if (!obj.isMesh) return;
@@ -146,6 +109,10 @@ function disposeObject(root) {
     Array.isArray(material) ? material.forEach((m) => m.dispose()) : material.dispose();
   });
 }
+
+// A cor lisa do palco nas telas de escolha: um lilás claro, que não é de
+// nenhuma pista.
+const FUNDO_VAZIO = 0xe9d8ff;
 
 function gradientTexture(top, bottom) {
   const canvas = document.createElement('canvas');
@@ -171,6 +138,11 @@ export class Game {
   constructor(canvas, ui) {
     this.canvas = canvas;
     this.ui = ui;
+    // A área de pintar (ver showPinturas): a tela de pintar e as miniaturas
+    // das páginas já pintadas, guardadas só enquanto o jogo está aberto.
+    this.telaPintura = criarTelaPintura(document.getElementById('pintura'));
+    this.miniaturas = {};
+    this.guiarPelaVoz();
     this.state = STATE.READY;
     this.handheld = isHandheld();
     this.save = getSave();
@@ -215,6 +187,11 @@ export class Game {
         // Durante o portal o cartão da loja continua no DOM, escondido: sem
         // esta guarda o Enter apertaria o botão de trocar chaves de novo.
         if (this.screen === 'reveal') return;
+        // Na comemoração não há cartão: o que estiver escondido no DOM é
+        // da tela de antes da corrida.
+        if (this.festa) return;
+        // Pintando, o cartão de trás está escondido: o Enter não aperta nada.
+        if (this.screen === 'pintura') return;
         this.ui.pressPrimaryButton();
       },
       onPause: () => this.togglePause(),
@@ -257,7 +234,7 @@ export class Game {
     this.clock = new THREE.Clock();
     this.ui.setWallet(this.save.stats.keys || 0);
     this.reset();
-    this.renderer.setAnimationLoop(() => this.tick());
+    this.renderer.setAnimationLoop((agora) => this.quadro(agora));
   }
 
   // Monta (ou remonta) o cenário da pista escolhida.
@@ -267,6 +244,25 @@ export class Game {
       disposeObject(this.world.root);
     }
     this.world = new World(this.scene, this.track);
+    // Um trecho especial começando (ver TRECHO, em world.js): o nome dele
+    // na tela e o som de poder, para a criança perceber que algo mudou.
+    this.world.onTrecho = (tipo, entrando) => {
+      if (!entrando || this.state !== STATE.PLAYING) return;
+      sfx.power();
+      this.ui.toast(t('🌈 Ponte de arco-íris!'));
+    };
+    // Dentro da ponte (a terra afundou, só nuvens em volta) toca a música
+    // dela; na saída, volta o tema da pista.
+    this.world.onPonte = (dentro) => {
+      // A estrada alarga de três para cinco faixas (e volta): a faixa do
+      // unicórnio é renumerada para ele continuar no mesmo lugar — o meio
+      // continua o meio. Saindo de uma das pontas, ele escorrega para a
+      // faixa de fora das três.
+      const p = this.player;
+      p.lane = dentro ? p.lane + 1 : THREE.MathUtils.clamp(p.lane - 1, 0, LANES.length - 1);
+      if (this.state !== STATE.PLAYING) return;
+      music.play(dentro ? 'ponte' : this.track.id);
+    };
     this.applyTrackLook();
     if (this.unicorn) this.applyTrackGlow();
     music.play(this.track.id);   // cada pista tem o seu tema
@@ -343,7 +339,10 @@ export class Game {
   // Céu, neblina e luz mudam junto com a pista.
   applyTrackLook() {
     const track = this.track;
-    this.scene.background?.dispose?.();
+    (this.fundoGuardado || this.scene.background)?.dispose?.();
+    this.fundoGuardado = null;
+    if (this.world) this.world.root.visible = true;
+    this.fundoVazio = false; // o próximo quadro refaz, se ainda for tela de escolha
     this.scene.background = gradientTexture(track.sky[0], track.sky[1]);
     this.scene.fog.color.setHex(track.fog.color);
     this.scene.fog.near = track.fog.near;
@@ -457,8 +456,8 @@ export class Game {
     this.nightGlow.visible = !!glow;
     if (glow) this.nightGlow.material.color.setHex(glow.halo);
 
-    // Debaixo d'água todo mundo ganha o capacete de ar.
-    this.headBubble.visible = !!this.track.helmet;
+    // Debaixo d'água todo mundo ganha o capacete de ar — menos a Onda, que respira lá embaixo.
+    this.headBubble.visible = !!this.track.helmet && this.character.id !== 'onda';
   }
 
   // A loja é a mesma para as duas coisas que se trocam por chaves — o
@@ -466,7 +465,7 @@ export class Game {
   shopOf(kind) {
     return kind === 'track'
       ? {
-        kind, guardados: 'tracks', lista: TRACK_LIST, slots: TRACK_SLOTS,
+        kind, guardados: 'tracks', lista: pistasAbertas(TRACK_LIST), slots: capituloAberto() >= 2 ? TRACK_SLOTS : 0,
         obter: (id) => TRACKS[id], preco: trackPrice,
         retratos: () => getTrackPortraits(TRACK_LIST),
         atual: () => this.track,
@@ -481,7 +480,7 @@ export class Game {
         chamada: () => t('é para lá que a corrida vai'),
       }
       : {
-        kind, guardados: 'characters', lista: CHARACTER_LIST, slots: CHARACTER_SLOTS,
+        kind, guardados: 'characters', lista: unicorniosAbertos(CHARACTER_LIST), slots: capituloAberto() >= 2 ? CHARACTER_SLOTS : 0,
         obter: (id) => CHARACTERS[id], preco: characterPrice,
         retratos: () => this.retratosDosUnicornios(),
         atual: () => this.character,
@@ -525,15 +524,6 @@ export class Game {
   // A carteira dos enfeites: corações (ver storage.js, `enfeites`).
   get coracoes() {
     return this.save.enfeites?.coracoes || 0;
-  }
-
-  // O que um unicórnio está vestindo: { cabeca, rosto, pescoco }.
-  vestindoDe(id) {
-    return this.save.enfeites?.vestindo?.[id] || {};
-  }
-
-  temEnfeite(id) {
-    return isTestMode() || (this.save.enfeites?.meus || []).includes(id);
   }
 
   // Os retratos de perfil, cada um com os enfeites que está usando. Só o
@@ -820,52 +810,6 @@ export class Game {
     this.largar(() => this.ui.showPause(true));
   }
 
-  // Grade das doze fases. A que ainda não abriu fica do mesmo tamanho das
-  // outras (criança mira mal: tile pequeno colado num grande vira toque
-  // errado) e responde ao toque com uma chacoalhada — toque que não faz
-  // nada parece defeito.
-  showLevels() {
-    this.state = STATE.READY;
-    // A vitória e o fim de jogo calam a música (`music.cut`); toda tela de
-    // escolha a traz de volta. Se o tema já está tocando, não reinicia.
-    music.play(this.track.id);
-    music.setSparkle(false);    // fora da corrida não há poder valendo
-    this.ui.showPause(false);
-    this.screen = 'levels';
-    this.mode = this.levelMode(this.level);
-    this.reset();
-
-    const { unlocked, done } = this.trackLevels();
-    const tiles = Array.from({ length: LEVEL_COUNT }, (_, i) => {
-      const number = i + 1;
-      const open = number <= unlocked;
-      const state = done[number] ? 'done' : open ? 'open' : 'locked';
-      return `<button class="level-tile ${state}" data-pick="${number}">`
-        + `<span class="level-number">${open ? number : '🔒'}</span>`
-        + `<span class="level-keys">${open ? `🔑 ${levelData(number).keys}` : ''}</span>`
-        + `${done[number] ? '<span class="level-done">⭐</span>' : ''}</button>`;
-    }).join('');
-
-    this.ui.showOverlay({
-      // O nome da pista no título: cada pista tem o seu caminho de fases, e
-      // é preciso ficar claro em qual delas a criança está.
-      title: t('Fases · {emoji} {pista}', { emoji: this.track.emoji, pista: this.track.name }),
-      html: `<div class="levels-grid">${tiles}</div>`,
-      back: () => this.showModePicker(),
-    });
-    this.ui.bindExtra((numero, tile) => {
-      const n = Number(numero);
-      if (n > unlocked) {
-        sfx.deny();
-        this.ui.shakeElement(tile);
-        this.ui.toast(t('Essa ainda não abriu 🔒'));
-        return;
-      }
-      sfx.pick();
-      this.startLevel(n);
-    });
-  }
-
   levelComplete() {
     this.ui.showPause(false);
     // A música sai e a fanfarra toca sozinha, na tonalidade da pista.
@@ -892,14 +836,54 @@ export class Game {
     this.saveBest();
     this.ui.setBest(this.best);
 
-    if (!hasNext) return this.trackComplete(number, jaTinhaVencido);
+    // O resumo é tirado agora: a comemoração não mexe nele, mas o que vem
+    // depois dela (outra corrida) zeraria tudo.
+    const resumo = { coracoes: this.hearts, chaves: this.keys, tempo: this.tempoCorrida };
+    this.festejar(() => (hasNext
+      ? this.cartaoDaFase(number, resumo)
+      : this.trackComplete(number, jaTinhaVencido, resumo)));
+  }
 
+  // A comemoração antes do cartão: o unicórnio pula e gira sozinho no meio
+  // da pista parada (ver noPalcoDoResultado), com confete. Só depois de
+  // FESTA.segundos o cartão aparece. Começar outra corrida ou sair no meio
+  // (tudo passa por `reset`) cancela o cartão.
+  festejar(depois) {
+    this.festa = true;
+    this.ui.confetti();
+    // A chuva dura a comemoração inteira e mais um tiquinho, para ainda
+    // estar caindo quando o cartão entra.
+    this.ui.chuvaDeConfete(FESTA.segundos + 1);
+    clearTimeout(this.festaTimer);
+    this.festaTimer = setTimeout(() => {
+      if (!this.festa) return;
+      this.festa = false;
+      depois();
+    }, FESTA.segundos * 1000);
+  }
+
+  // O resumo da corrida, para o cartão do fim da fase: corações, chaves e o
+  // tempo, cada um entrando um pouco depois do outro (ver .resumo-corrida
+  // no CSS). O tempo é só o de corrida de verdade: sem a contagem da
+  // largada e sem o tempo pausado.
+  resumoDaCorrida({ coracoes, chaves, tempo }) {
+    const segundos = Math.max(0, Math.round(tempo));
+    const relogio = `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`;
+    const item = (emoji, valor, rotulo, i) => `<div class="resumo-item" style="animation-delay:${(0.2 + i * 0.45).toFixed(2)}s">`
+      + `<span class="resumo-icone">${emoji}</span><b class="resumo-valor">${valor}</b>`
+      + `<span class="resumo-rotulo">${rotulo}</span></div>`;
+    return `<div class="resumo-corrida">${item('💗', coracoes, t('corações'), 0)}`
+      + `${item('🔑', chaves, t('chaves'), 1)}${item('⏱️', relogio, t('tempo'), 2)}</div>`;
+  }
+
+  cartaoDaFase(number, resumo) {
     this.ui.showOverlay({
       title: t('Fase {n} completa! 🎉', { n: number }),
-      text: t('{nome} juntou as {chaves} chaves. A fase {proxima} abriu!',
-        { nome: this.character.name, chaves: this.mode.keys, proxima: number + 1 }),
+      text: t('A fase {proxima} abriu!', { proxima: number + 1 }),
+      html: this.resumoDaCorrida(resumo),
+      esperaBotoes: FESTA.botoes,
       buttons: [
-        { label: t('▶️ Próxima fase'), onClick: () => this.startLevel(number + 1) },
+        { label: t('▶️ Próxima fase'), onClick: () => this.showLevels({ caminhar: { de: number, para: number + 1 } }) },
         { label: t('🔁 Jogar de novo'), onClick: () => this.startLevel(number), secondary: true },
         { label: t('🗺️ Escolher fase'), onClick: () => this.showLevels(), secondary: true },
       ],
@@ -918,7 +902,7 @@ export class Game {
   // novo" desta mesma tela, é natural ela aparecer de novo), só sem as
   // chaves — sem isso dava para juntar 10 chaves de graça repetindo uma
   // fase só.
-  trackComplete(number, jaTinhaVencido = false) {
+  trackComplete(number, jaTinhaVencido = false, resumo = null) {
     const BONUS_KEYS = 10;
     if (!jaTinhaVencido) {
       // Junto das chaves, um baú arco-íris — o mesmo dos 7 dias de missão.
@@ -938,7 +922,8 @@ export class Game {
           { nome: this.character.name, total: LEVEL_COUNT, pista: this.track.name })
         : t('{nome} terminou as {total} fases do {pista}! De presente, {chaves} chaves mágicas e um baú arco-íris. 🎁',
           { nome: this.character.name, total: LEVEL_COUNT, pista: this.track.name, chaves: BONUS_KEYS }),
-      html: jaTinhaVencido ? '' : this.chuvaDeChaves(BONUS_KEYS),
+      html: (resumo ? this.resumoDaCorrida(resumo) : '') + (jaTinhaVencido ? '' : this.chuvaDeChaves(BONUS_KEYS)),
+      esperaBotoes: resumo ? FESTA.botoes : 0,
       vitoria: true,
       buttons: [
         ...(jaTinhaVencido ? [] : [{ label: t('🌈 Abrir o baú'), huge: true, onClick: () => this.abrirBau() }]),
@@ -963,176 +948,26 @@ export class Game {
     return `<div class="chaves-presente">${chaves}</div>`;
   }
 
-  // ---- Missão do dia e baú arco-íris (ver missao.js) ---------------------
-
-  // Conta um acontecimento para a missão de hoje. A lição do Aprender não
-  // conta: ela é o caminho até as brincadeiras, não uma delas.
-  contarMissao(evento, quanto = 1) {
-    if (this.mode?.scripted || this.mode?.id === 'tutorial') return;
-    let resultado = null;
-    update((save) => { resultado = contarNaMissao(save, evento, quanto); });
-    if (!resultado?.cumpriu) return;
-    sfx.correct();
-    this.ui.toast(resultado.bau
-      ? t('🌈 {n} dias seguidos! Você ganhou um baú arco-íris', { n: resultado.dias })
-      : t('🎯 Missão do dia cumprida!'));
-  }
-
-  // A bolha do lobby: o selo diz se há baú para abrir (🌈) ou se a missão
-  // de hoje já foi (✅). Com baú guardado ela pulsa, como a da história nova.
-  bolhaDaMissao(bolha) {
-    const baus = this.save.baus || 0;
-    const cumprida = missaoDeHoje(this.save).cumprida;
-    const selo = baus ? '🌈' : cumprida ? '✅' : '';
-    return bolha('missao', '🎯', t('Missão'), `mini missao${baus ? ' nova' : ''}`, selo);
-  }
-
-  // A tela da missão: a de hoje com o quanto falta, e a fileira dos 7 dias
-  // até o baú. Quem tem baú guardado abre daqui.
-  showMissao() {
-    this.fecharViewer();
-    this.state = STATE.READY;
-    this.screen = 'missao';
-    this.ui.showPause(false);
-
-    const hoje = missaoDeHoje(this.save);
-    const { missao } = hoje;
-    const texto = t(missao.texto, { n: missao.n });
-    const dias = diasSeguidos(this.save);
-    const baus = this.save.baus || 0;
-    const porcento = Math.round((100 * hoje.feito) / missao.n);
-    // Uma casa por dia; a sétima é o baú. As cumpridas ganham estrela.
-    const casas = Array.from({ length: DIAS_PARA_O_BAU }, (_, i) => {
-      const bau = i === DIAS_PARA_O_BAU - 1;
-      const feita = i < dias;
-      const miolo = bau ? `<img class="bau" src="${getChestPortrait()}" alt="" />` : feita ? '⭐' : String(i + 1);
-      return `<span class="missao-dia${feita ? ' feita' : ''}${bau ? ' bau' : ''}">${miolo}</span>`;
-    }).join('');
-    const avisoBaus = baus === 1 ? t('Você tem um baú arco-íris para abrir!')
-      : baus > 1 ? t('Você tem {n} baús arco-íris para abrir!', { n: baus }) : '';
-
-    this.ui.showOverlay({
-      title: t('🎯 Missão do dia'),
-      html: `
-        <div class="missao">
-          <div class="missao-cartao${hoje.cumprida ? ' cumprida' : ''}">
-            <span class="missao-emoji">${missao.emoji}</span>
-            <p class="missao-texto">${texto}</p>
-            <div class="missao-barra"><i style="width:${porcento}%"></i></div>
-            <p class="missao-conta">${hoje.cumprida
-              ? t('✅ Cumprida! Amanhã tem outra.')
-              : `${hoje.feito} / ${missao.n}`}</p>
-          </div>
-          <p class="missao-sequencia">${t('Cumpra a missão {n} dias seguidos e ganhe um baú arco-íris!', { n: DIAS_PARA_O_BAU })}</p>
-          <div class="missao-dias">${casas}</div>
-          ${avisoBaus ? `<p class="missao-baus">${avisoBaus}</p>` : ''}
-        </div>`,
-      buttons: baus
-        ? [{ label: t('🌈 Abrir o baú'), huge: true, arcoiris: true, onClick: () => this.abrirBau() }]
-        : [{ label: t('▶️ JOGAR'), huge: true, onClick: () => this.playNow() }],
-      back: () => this.showHome(),
-    });
-    speak(hoje.cumprida ? t('Missão cumprida!') : texto);
-  }
-
-  // Abre um baú guardado: sorteia o prêmio e entrega na hora. Quem mostra
-  // é o palco: o baú 3D toma o lugar do unicórnio, chacoalha, abre a tampa
-  // e o prêmio sobe de dentro dele, girando (ver animarBau). A bandeja de
-  // baixo só traz o nome do prêmio e os botões.
-  abrirBau() {
-    if (!(this.save.baus > 0)) return this.showMissao();
-    this.fecharViewer();
-    this.state = STATE.READY;
-    this.screen = 'bau';
-    this.ui.showPause(false);
-
-    const premio = sortearPremio(this.save, { enfeites: ENFEITES, poderes: POWERUP_LIST });
-    update((save) => {
-      save.baus -= 1;
-      aplicarPremio(save, premio);
-    });
-    this.save = getSave();
-    this.ui.setWallet(this.wallet, premio.tipo === 'chaves');
-    const { modelo, nome } = this.descreverPremio(premio);
-    this.montarBau(modelo, nome);
-    sfx.power();
-
-    const restam = this.save.baus || 0;
-    this.ui.showOverlay({
-      title: t('🌈 Baú arco-íris!'),
-      html: `<p class="bau-premio-nome">${nome}</p>`,
-      buttons: [
-        ...(restam ? [{ label: t('🌈 Outro baú ({n})', { n: restam }), huge: true, arcoiris: true, onClick: () => this.abrirBau() }] : []),
-        ...(premio.tipo === 'enfeite' ? [{ label: t('🎀 Ver os enfeites'), huge: !restam, onClick: () => this.showEnfeites() }] : []),
-        ...(premio.tipo === 'poder' ? [{ label: t('⬆️ Ver os poderes'), huge: !restam, onClick: () => this.showPowerShop() }] : []),
-        { label: t('🏠 Início'), secondary: true, onClick: () => this.showHome() },
-      ],
-      back: () => this.showMissao(),
-    });
-  }
-
-  // O modelo 3D e a frase de cada prêmio.
-  descreverPremio(premio) {
-    if (premio.tipo === 'enfeite') {
-      const enfeite = ENFEITE[premio.id];
-      return {
-        modelo: montarEnfeiteSozinho(premio.id),
-        nome: t('{emoji} Ganhou: {nome}!', { emoji: enfeite.emoji, nome: enfeite.name }),
-      };
-    }
-    if (premio.tipo === 'poder') {
-      const poder = POWERUPS[premio.id];
-      return {
-        // Só o objeto do power-up, sem o halo e o brilho que ele tem na pista.
-        modelo: createPowerup(premio.id).children[0],
-        nome: t('{nome} subiu para o nível {n}!', { nome: poder.name, n: this.save.powerLevels?.[premio.id] ?? 1 }),
-      };
-    }
-    if (premio.tipo === 'chaves') {
-      return { modelo: createKey(), nome: t('+{n} chaves mágicas!', { n: premio.quantos }) };
-    }
-    return { modelo: createHeart(), nome: t('+{n} corações para os enfeites!', { n: premio.quantos }) };
-  }
-
-  // Põe o baú no palco, com o prêmio escondido dentro dele.
-  montarBau(modelo, nome) {
-    this.tirarBau();
-    const bau = createRainbowChest();
-    bau.scale.setScalar(BAU.escala);
-    colocarPremio(bau, modelo);
-    this.scene.add(bau);
-    this.bau = { modelo: bau, t: 0, nome };
-  }
-
-  tirarBau() {
-    if (!this.bau) return;
-    // Só a geometria do baú é dele; os materiais são do módulo, e o prêmio
-    // (coração, chave, power-up) divide geometria com os itens da pista.
-    const { modelo } = this.bau;
-    this.scene.remove(modelo);
-    modelo.userData.balanco.traverse((o) => { if (o.isMesh && o !== modelo.userData.luz) o.geometry.dispose(); });
-    this.bau = null;
-  }
-
-  // A cena do baú, quadro a quadro (a abertura em si é animarAbertura, em
-  // models/chest.js, a mesma da página de modelos). Saiu da tela do baú,
-  // ele sai do palco.
-  animarBau(dt) {
-    if (!this.bau) return;
-    if (this.screen !== 'bau') { this.tirarBau(); return; }
-    const b = this.bau;
-    const antes = b.t;
-    b.t += dt;
-    const x = this.player.x;
-    b.modelo.position.set(x, 0, 0);
-    b.modelo.rotation.y = Math.sin(this.elapsed * 0.8) * 0.25 - 0.15;
-    if (animarAbertura(b.modelo, b.t, this.elapsed, antes)) {
-      const topo = new THREE.Vector3(x, b.modelo.userData.altura * BAU.escala + 0.3, 0);
-      this.world.burst(topo, 0xffd166);
-      this.world.burst(topo, COLORS.heart);
-      sfx.win();
-      speak(b.nome);
-    }
+  // Para quem ainda não lê: todo botão tocado nos menus (e na tela de
+  // pintar) diz o próprio nome — "Pintar", depois "Livre" ou "Por números",
+  // o nome do desenho… Escuta na fase de captura, antes do botão agir:
+  // se a tela que ele abre tiver fala própria (a Missão do dia, o nome do
+  // unicórnio), ela vem logo depois e corta esta.
+  //
+  // O nome sai do `aria-label` (botões só de ícone, as páginas de pintar) ou
+  // da primeira linha do texto visível — os emoji já viraram <img> e não
+  // entram. As bolinhas de cor da pintura e as setas ficam de fora: "1",
+  // "2" e "mais cores" não guiam ninguém. Só fala com a voz ligada.
+  guiarPelaVoz() {
+    const telas = ['overlay', 'pintura'].map((id) => document.getElementById(id));
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest?.('button');
+      if (!b || !telas.some((tela) => tela?.contains(b))) return;
+      if (b.closest('.pintura-cor, .pintura-seta') || b.disabled) return;
+      const rotulo = b.getAttribute('aria-label')
+        || (b.innerText || '').split('\n').map((l) => l.trim()).find(Boolean);
+      if (rotulo) speak(rotulo);
+    }, true);
   }
 
   reset() {
@@ -1149,6 +984,10 @@ export class Game {
     // `firstHitFree` é o Coco: a casca dura aguenta a primeira trombada.
     this.hitShield = !!this.character.firstHitFree;
     this.elapsed = 0;
+    this.tempoCorrida = 0;      // só o tempo correndo de verdade (o resumo da fase)
+    this.festa = false;
+    clearTimeout(this.festaTimer);
+    this.ui.pararConfete();
     this.player = { lane: 1, x: 0, y: 0, vy: 0, grounded: true, invulnerable: 0, jumps: 0, flip: 0 };
     // De frente para a pista, e não para onde o menu tiver parado.
     //
@@ -1163,7 +1002,8 @@ export class Game {
     this.truque = null;
     // Segundos restantes de cada efeito (`flash` é só o brilho da vida extra).
     // `startShield` é a Chiclete, que começa dentro da bolha de chiclete.
-    this.powers = { shield: this.character.startShield ?? 0, magnet: 0, boost: 0, flash: 0 };
+    this.powers = { shield: this.character.startShield ?? 0, magnet: 0, boost: 0, clone: 0, slow: 0, flash: 0 };
+    this.disposeClone();
     // Quanto cada efeito ativo durava **no total**, ao ligar — é contra isto
     // (e não o `duration` de tabela) que a barrinha do HUD mede o que falta.
     // Sem isto, quem tem powerTime (o Sol) ou nível evoluído via chaves via
@@ -1182,12 +1022,9 @@ export class Game {
     // `keyLuck` é a Pérola: com ela a chave nasce mais vezes. Vai por aqui
     // porque quem sorteia é o mundo, que não conhece o personagem.
     this.world.keyLuck = this.character.keyLuck ?? 1;
-    // A figurinha que nasce é sempre uma que ainda falta na página desta
-    // pista; com a página completa, não nasce mais nenhuma.
-    this.world.figurinhaQueFalta = () => {
-      const faltam = figurinhasDaPista(this.track.id).filter((f) => !this.temFigurinha(f.id));
-      return faltam.length ? faltam[Math.floor(Math.random() * faltam.length)].id : null;
-    };
+    // A figurinha que nasce é sempre uma que ainda falta (ver
+    // sortearFigurinhaDaCorrida); com tudo colado, não nasce mais nenhuma.
+    this.world.figurinhaQueFalta = () => this.sortearFigurinhaDaCorrida();
     this.world.reset(this.mode);
     this.ui.setMode(this.mode);
     this.licao = null;
@@ -1224,6 +1061,8 @@ export class Game {
 
   // O cantinho de onde tudo sai e para onde tudo volta.
   showHome() {
+    // O tempo do dia acabou: o lobby não abre (ver telas/tempo.js).
+    if (this.bloqueado) return this.bloquearPorTempo();
     this.fecharViewer();
     this.pararContagem();
     this.state = STATE.READY;
@@ -1240,6 +1079,7 @@ export class Game {
     // A tela dos enfeites troca o selo para corações; aqui ele volta a ser
     // de chaves, que é a moeda de todo o resto.
     this.ui.setWallet(this.wallet);
+    this.ui.setCoracoes(this.coracoes);
     this.reset();
 
     const retratos = this.retratosDosUnicornios();
@@ -1262,6 +1102,11 @@ export class Game {
     const brilhos = [[8, 14, 0], [86, 8, 0.7], [16, 62, 1.3], [90, 54, 0.4], [30, 30, 1.8], [74, 76, 1]]
       .map(([x, y, d]) => `<i class="lobby-brilho" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`)
       .join('');
+    // Quantas figurinhas chegaram desde a última vez que ela abriu o álbum:
+    // vira o número no selo da bolha 📒. A fitinha "Nova!" de dentro do
+    // álbum vale só até ela voltar para cá.
+    const novasNoAlbum = (this.save.figurinhasNovas || []).length;
+    this.novasNoAlbum = null;
     const bolha = (pick, emoji, nome, extra = '', selo = '') => (
       `<button class="bolha ${extra}" data-pick="${pick}">`
       + `<span class="bolha-icone">${emoji}${selo ? `<span class="bolha-selo">${selo}</span>` : ''}</span>`
@@ -1276,27 +1121,30 @@ export class Game {
           ${perfil ? `
           <button class="perfil-chip lobby-chip" data-pick="perfil" aria-label="${t('Trocar de quem está jogando')}">
             <span class="perfil-chip-avatar">${perfil.avatar}</span>
-            <span class="perfil-chip-nome">${perfil.name ? escapeHtml(perfil.name) : t('Amiguinho')}</span>
+            <span class="perfil-chip-nome">${nomeDoPerfil(perfil)}</span>
             <span class="perfil-chip-trocar">🔀</span>
           </button>` : ''}
           <div class="lobby-logo" role="img" aria-label="UnicornRush">
             <span class="lobby-logo-uni" aria-hidden="true">${letras}</span>
             <span class="lobby-logo-rush" aria-hidden="true">Rush</span>
           </div>
+          <div class="lobby-cantinho">
+            <button class="cantinho" data-pick="stats" aria-label="${t('Estatísticas')}">📊</button>
+            <button class="cantinho" data-pick="about" aria-label="${t('Sobre')}">ℹ️</button>
+          </div>
           <div class="lobby-rail esq">
             ${bolha('story', '📖', t('A história'), `historia${this.storyEndNew ? ' nova' : ''}`, this.storyEndNew ? '✨' : '')}
-            ${bolha('powers', '⬆️', t('Poderes'), 'poderes')}
-            ${bolha('enfeites', '🎀', t('Enfeites'), 'mini enfeites')}
-            ${bolha('album', '📒', t('Álbum'), 'mini album')}
+            ${bolha('enfeites', '🎀', t('Loja'), 'mini enfeites')}
+            ${bolha('album', '📒', t('Álbum'), `mini album${novasNoAlbum ? ' nova' : ''}`, novasNoAlbum ? String(novasNoAlbum) : '')}
           </div>
           <div class="lobby-palco">
             ${brilhos}
             <h1 class="lobby-fala">${t('Vamos correr?')}</h1>
           </div>
           <div class="lobby-rail dir">
+            ${bolha('pintar', '🎨', t('Pintar'), 'pintar')}
             ${this.bolhaDaMissao(bolha)}
-            ${bolha('stats', '📊', t('Estatísticas'), 'mini')}
-            ${bolha('about', 'ℹ️', t('Sobre'), 'mini')}
+            ${this.bolhaDosBaus(bolha)}
             ${bolha('tutorial', '👆', t('Aprender'), 'mini aprender')}
             ${hasUpdate() ? bolha('update', '🔄', t('Atualizar'), 'mini nova') : ''}
           </div>
@@ -1333,10 +1181,11 @@ export class Game {
       if (qual === 'story') return this.showStory(0);
       if (qual === 'tutorial') return this.startTutorial();
       if (qual === 'stats') return this.showStats();
-      if (qual === 'powers') return this.showPowerShop();
-      if (qual === 'enfeites') return this.showEnfeites();
+      if (qual === 'enfeites') return this.showLoja();
       if (qual === 'album') return this.showAlbum();
+      if (qual === 'pintar') return this.showPinturaModos();
       if (qual === 'missao') return this.showMissao();
+      if (qual === 'baus') return this.abrirBau();
       if (qual === 'about') return this.showAbout();
       if (qual === 'update') return this.applyUpdate();
       if (qual === 'perfil') return this.showProfileSwitcher();
@@ -1348,611 +1197,11 @@ export class Game {
     this.maybeOfferUpdate();
   }
 
-  // Versão nova esperando: vale a pena interromper para perguntar?
-  //
-  // Só no menu — nunca no meio de uma corrida, nem por cima de uma escolha
-  // de unicórnio —, e só uma vez por versão: quem disse "agora não" não é
-  // perguntado de novo pela mesma, nem depois de fechar e abrir o jogo. O
-  // botão 🔄 do menu continua ali para quem mudar de ideia.
-  maybeOfferUpdate() {
-    if (!hasUpdate() || this.screen !== 'home') return false;
-    const versao = updateVersion();
-    // Ainda não sabemos qual versão é (a resposta do worker vem por
-    // mensagem). Quando chegar, o `onUpdate` chama isto de novo.
-    if (!versao || this.save.updateIgnorada === versao) return false;
-    this.showUpdateOffer(versao);
-    return true;
-  }
-
-  showUpdateOffer(versao) {
-    this.state = STATE.READY;
-    this.screen = 'update';
-    this.ui.showPause(false);
-    this.ui.showOverlay({
-      title: t('✨ Chegou versão nova!'),
-      text: t('O jogo recarrega num instante e volta para cá. Nada do que você juntou se perde.'),
-      buttons: [
-        { label: t('🔄 Atualizar agora'), huge: true, onClick: () => this.applyUpdate() },
-        {
-          label: t('Agora não'),
-          secondary: true,
-          onClick: () => {
-            update((save) => { save.updateIgnorada = versao; });
-            this.save = getSave();
-            this.showHome();
-          },
-        },
-      ],
-    });
-  }
-
   // O botão grande: joga já, com o que estiver escolhido. No modo Fases
   // escolher a fase é parte da brincadeira, então abre a grade.
   playNow() {
     if (this.mode.id === 'levels') return this.showLevels();
     return this.start(this.mode.id);
-  }
-
-  // As três brincadeiras, em figuras: cada card mostra como é a pista, e a
-  // velocidade do Desafio sai no próprio card, sem abrir outra tela.
-  showModePicker() {
-    this.state = STATE.READY;
-    this.screen = 'mode';
-    this.ui.showPause(false);
-    this.reset();
-
-    const { unlocked, done } = this.trackLevels();
-    // Mini-mapa das fases da pista escolhida: cheio = feita, contornada =
-    // aberta, apagada = ainda não.
-    const mapa = Array.from({ length: LEVEL_COUNT }, (_, i) => {
-      const numero = i + 1;
-      const estado = done[numero] ? 'done' : numero <= unlocked ? 'open' : 'locked';
-      return `<i class="map-dot ${estado}"></i>`;
-    }).join('');
-
-    const vitrine = {
-      baby: '<span class="mode-strip">💗 ✨ 💗 ✨</span>',
-      levels: `<span class="mode-strip">${mapa}</span>`,
-      adventure: '<span class="mode-strip">🌵 💗 🪨 ⭐</span>',
-    };
-    const legenda = {
-      baby: t('sem nada no caminho'),
-      levels: t('{pista}: {feitas} de {total} fases',
-        { pista: this.track.name, feitas: unlocked, total: LEVEL_COUNT }),
-      adventure: t('com coisas no caminho e 3 vidas'),
-    };
-
-    const cards = Object.values(MODES).map((m) => {
-      const escolhido = m.id === this.mode.id;
-      const card = `<button class="mode-card${escolhido ? ' escolhido' : ''}"`
-        + ` data-pick="modo:${m.id}" aria-pressed="${escolhido}">`
-        + `<span class="mode-emoji">${m.emoji}</span>`
-        + `<span class="mode-body">`
-        + `<span class="mode-name">${m.name}</span>`
-        + `${vitrine[m.id] || ''}`
-        + `<span class="mode-hint">${legenda[m.id] || m.tagline}</span>`
-        + `</span></button>`;
-      // A velocidade abre dentro do próprio card escolhido — uma tela a menos.
-      if (!m.difficulties || !escolhido) return card;
-      const bolhas = DIFFICULTY_LIST.map((nivel) => (
-        `<button class="speed${nivel.id === this.difficulty.id ? ' escolhido' : ''}"`
-        + ` data-pick="vel:${nivel.id}" aria-pressed="${nivel.id === this.difficulty.id}">`
-        + `<b>${nivel.emoji}</b>${t(nivel.name)}</button>`
-      )).join('');
-      return `${card}<div class="speeds">${bolhas}</div>`;
-    }).join('');
-
-    this.ui.showOverlay({
-      hint: true,
-      title: t('Como vamos brincar?'),
-      html: `<div class="mode-list">${cards}</div>`,
-      buttons: [{ label: t('▶️ JOGAR'), huge: true, arcoiris: true, onClick: () => this.playNow() }],
-      back: () => this.showHome(),
-    });
-    this.ui.bindExtra((valor) => {
-      const [tipo, id] = valor.split(':');
-      return tipo === 'vel' ? this.pickDifficulty(id) : this.pickMode(id);
-    });
-  }
-
-  pickMode(id) {
-    const modo = MODES[id];
-    if (!modo) return;
-    if (modo.id === this.mode.id) { sfx.tap(); return; }
-    this.mode = modo;
-    update((save) => { save.choices.mode = modo.id; });
-    sfx.pick();
-    speak(modo.name);
-    this.showModePicker();
-  }
-
-  pickDifficulty(id) {
-    const nivel = DIFFICULTIES[id];
-    if (!nivel || nivel.id === this.difficulty.id) return;
-    this.difficulty = nivel;
-    update((save) => { save.choices.difficulty = nivel.id; });
-    sfx.pick();
-    speak(t(nivel.name));
-    this.showModePicker();
-  }
-
-  // Cantinho dos adultos: o que é de configuração sai da pilha de botões da
-  // criança e fica atrás de um toque longo no 👑.
-  // O cantinho dos adultos: idioma, voz, instalar — e as duas ferramentas
-  // perigosas, o modo teste e o apagar tudo.
-  //
-  // Elas moravam na tela de estatísticas, que é uma tela de olhar: a criança
-  // entra ali para ver quantas corridas fez, e encontrava, na mesma fileira
-  // de botões, um que apaga o progresso inteiro. Aqui atrás do toque longo na
-  // coroa, ninguém chega sem querer.
-  showGrownUps({ confirmandoApagar = false } = {}) {
-    this.state = STATE.READY;
-    this.screen = 'grown';
-    this.ui.showPause(false);
-
-    // Uma lista de ajustes, e não sete botões-pílula.
-    //
-    // Com um botão grande para cada coisa, a fileira passava da tela do
-    // celular e os últimos ficavam cortados. Fazer a fileira rolar resolvia
-    // o alcance mas não o problema: ajuste cortado parece defeito, e quem
-    // abre esta tela quer ver **tudo o que dá para mexer** de uma vez.
-    //
-    // Linha compacta é também o que esta tela é: aqui não se joga, se
-    // configura — e quem configura é um adulto, com o dedo de adulto. Os
-    // botões grandes ficam onde há decisão de criança.
-    const linhas = [
-      canSpeak() && {
-        id: 'voz',
-        icone: speechOn() ? '🔊' : '🔈',
-        nome: t('Voz'),
-        valor: speechOn() ? t('ligada') : t('desligada'),
-      },
-      // Trocar a voz só faz sentido com ela ligada e com mais de uma
-      // instalada — em aparelho que só tem uma, não há o que oferecer. E
-      // não aparece onde há narração gravada: ali a voz é sempre a da Aria,
-      // e a do aparelho só cobre uma frase que ainda não foi gravada.
-      canSpeak() && speechOn() && !temVozGravada() && vozesDoIdioma().length > 1 && {
-        id: 'trocar-voz', icone: '🗣️', nome: t('Trocar a voz'), valor: nomeDaVoz(),
-      },
-      // O idioma mora aqui, e não no menu: é escolha de quem instala o jogo,
-      // feita uma vez. No menu da criança era um botão que trocava o jogo
-      // inteiro de língua com um toque sem querer.
-      {
-        id: 'idioma',
-        icone: idiomaInfo().bandeira,
-        nome: t('Idioma'),
-        valor: idiomaInfo().nome,
-      },
-      canInstall() && { id: 'instalar', icone: '📲', nome: t('Instalar'), valor: '' },
-      {
-        id: 'teste',
-        icone: '🧪',
-        nome: t('Modo teste'),
-        valor: isTestMode() ? t('ligado') : t('desligado'),
-        aviso: isTestMode(),
-      },
-      confirmandoApagar
-        ? { id: 'apagar-mesmo', icone: '⚠️', nome: t('Apagar mesmo?'), valor: t('toque de novo'), aviso: true }
-        : { id: 'apagar', icone: '🧹', nome: t('Recomeçar do zero'), valor: '' },
-      { id: 'apagar-perfil', icone: '🗑️', nome: t('Apagar perfil'), valor: '' },
-    ].filter(Boolean);
-
-    const html = `<div class="ajustes">${linhas.map((l) => `
-      <button class="ajuste${l.aviso ? ' aviso' : ''}" data-pick="${l.id}">
-        <span class="ajuste-icone">${l.icone}</span>
-        <span class="ajuste-nome">${l.nome}</span>
-        <span class="ajuste-valor">${l.valor}</span>
-      </button>`).join('')}</div>`;
-
-    this.ui.showOverlay({
-      title: t('👑 Dos adultos'),
-      html,
-      buttons: [{ label: t('⬅️ Voltar ao jogo'), huge: true, onClick: () => this.showHome() }],
-      back: () => this.showHome(),
-    });
-
-    this.ui.bindExtra((qual) => {
-      sfx.tap();
-      if (qual === 'voz') return this.toggleSpeech();
-      if (qual === 'trocar-voz') return this.showVoicePicker();
-      if (qual === 'idioma') return this.showLanguagePicker({ voltarPara: 'grown' });
-      if (qual === 'instalar') return this.installApp();
-      if (qual === 'teste') return this.toggleTestMode();
-      if (qual === 'apagar-perfil') return this.showDeleteProfile();
-      if (qual === 'apagar') return this.showGrownUps({ confirmandoApagar: true });
-      if (qual === 'apagar-mesmo') {
-        resetSave();
-        this.mode = MODES[this.save.choices.mode] || MODES[DEFAULT_MODE];
-        this.character = CHARACTERS[this.save.choices.character];
-        this.track = TRACKS[this.save.choices.track];
-        this.buildWorld();
-        this.buildCharacter();
-        return this.showGrownUps();
-      }
-      return undefined;
-    });
-  }
-
-  // Apagar um perfil — dos adultos, nunca da criança: é a única ação do
-  // jogo que perde progresso para sempre, sem volta. Cada perfil pede dois
-  // toques, o mesmo jeito de "Recomeçar do zero" (ver showGrownUps): tocar
-  // de novo no mesmo perfil confirma; tocar em outro só troca qual está
-  // armado, sem apagar nada ainda.
-  showDeleteProfile({ confirmandoId = null } = {}) {
-    this.state = STATE.READY;
-    this.screen = 'apagar-perfil';
-    this.ui.showPause(false);
-
-    const perfis = listProfiles();
-    const linhas = perfis.map((p) => {
-      const armado = confirmandoId === p.id;
-      return {
-        id: p.id,
-        icone: armado ? '⚠️' : p.avatar,
-        nome: p.name ? escapeHtml(p.name) : t('Amiguinho'),
-        valor: armado ? t('toque de novo') : t('apagar'),
-        aviso: armado,
-      };
-    });
-
-    const html = `<div class="ajustes">${linhas.map((l) => `
-      <button class="ajuste${l.aviso ? ' aviso' : ''}" data-pick="${l.id}">
-        <span class="ajuste-icone">${l.icone}</span>
-        <span class="ajuste-nome">${l.nome}</span>
-        <span class="ajuste-valor">${l.valor}</span>
-      </button>`).join('')}</div>`;
-
-    this.ui.showOverlay({
-      title: t('🗑️ Apagar perfil'),
-      text: t('Apaga o progresso todo desse perfil para sempre — não tem como desfazer.'),
-      html,
-      buttons: [{ label: t('⬅️ Voltar'), onClick: () => this.showGrownUps() }],
-      back: () => this.showGrownUps(),
-    });
-
-    this.ui.bindExtra((qual) => {
-      sfx.tap();
-      if (qual !== confirmandoId) return this.showDeleteProfile({ confirmandoId: qual });
-      deleteProfile(qual);
-      // Apagar troca (ou zera) quem está ativo — o mesmo motivo de
-      // `switchProfile` pedir recarregamento de verdade, em storage.js.
-      location.reload();
-    });
-  }
-
-  // Escolher a voz, no cantinho dos adultos.
-  //
-  // A voz padrão de português costuma ser a pior instalada, e quase todo
-  // aparelho tem mais de uma. A lista vem já ordenada pelo speech.js — a
-  // primeira é a melhor aposta —, e tocar em qualquer uma a experimenta na
-  // hora, com o nome do unicórnio escolhido: é ouvindo que se decide.
-  showVoicePicker() {
-    this.state = STATE.READY;
-    this.screen = 'voz';
-    this.ui.showPause(false);
-
-    const lista = vozesDoIdioma();
-    const atual = nomeDaVoz();
-    const linhas = lista.map((v, i) => `
-      <button class="voz-item${v.name === atual ? ' escolhida' : ''}" data-pick="${i}">
-        <span class="voz-nome">${v.name}</span>
-        <span class="voz-marca">${v.name === atual ? '✅' : (i === 0 ? '⭐' : '')}</span>
-      </button>`).join('');
-
-    this.ui.showOverlay({
-      picker: true,
-      title: t('🗣️ Trocar a voz'),
-      html: `<div class="voz-lista">${linhas}</div>`
-        + `<p class="viewer-dica">${t('toque numa voz para ouvir')}</p>`,
-      buttons: [{ label: t('✅ Pronto'), huge: true, onClick: () => this.showGrownUps() }],
-      back: () => this.showGrownUps(),
-    });
-
-    this.ui.bindExtra((qual) => {
-      const v = lista[Number(qual)];
-      if (!v) return;
-      sfx.tap();
-      const nome = escolherVoz(v.name);
-      update((save) => {
-        save.vozes = { ...(save.vozes || {}), [idiomaInfo().fala]: nome };
-      });
-      this.save = getSave();
-      // A amostra é o unicórnio escolhido: é a frase que a criança mais vai
-      // ouvir, então é por ela que a voz tem de ser julgada.
-      speak(falaApresentacao(this.character));
-      this.showVoicePicker();
-    });
-  }
-
-  toggleSpeech() {
-    const ligado = setSpeech(!speechOn());
-    update((save) => { save.speech = ligado; });
-    if (ligado) speak(falaLigou());
-    this.showGrownUps();
-  }
-
-  // A grade das duas escolhas, montada do mesmo jeito: o que é seu, o que
-  // está à venda (desbotado, com cadeado e preço) e um espaço vazio para
-  // cada item que ainda não foi criado — a criança vê que tem mais vindo.
-  gridHtml(kind) {
-    const loja = this.shopOf(kind);
-    const retratos = loja.retratos();
-    const atualId = loja.atual().id;
-
-    const cartoes = loja.lista.map((item) => {
-      const escolhido = item.id === atualId;
-      const meu = this.isOwned(kind, item.id);
-      const classes = ['cast-card', escolhido ? 'escolhido' : '', meu ? '' : 'trancado']
-        .filter(Boolean).join(' ');
-      // No trancado o preço ocupa o lugar do nome: é a informação que
-      // importa nele, e o retrato continua à vista para dar vontade.
-      const rodape = meu
-        ? `${item.emoji} ${item.name}`
-        // O que se conquista não mostra preço: mostra o troféu, senão
-        // pareceria de graça (preço zero) para quem olha a grade.
-        : item.earned
-          ? '<span class="cast-price conquista">🏆</span>'
-          : `<span class="cast-price">🔑 ${loja.preco(item)}</span>`;
-      // Na grade de pistas, o ⚡ marca as que o unicórnio escolhido corre
-      // mais rápido — inclusive nas trancadas, porque isso ajuda a decidir
-      // qual comprar.
-      const raio = kind === 'track' && isFastOn(this.character, item.id)
-        ? `<span class="cast-fast" title="${this.character.name} corre mais rápido aqui">⚡</span>`
-        : '';
-      // Quem se conquista aparece como sombra: o Eco é invisível na
-      // história, e a grade não pode entregar quem ele é antes da hora.
-      const sombra = !meu && item.earned ? ' sombra' : '';
-      return `<button class="${classes}" data-pick="${item.id}" aria-pressed="${escolhido}">`
-        + `<img class="cast-face${sombra}" src="${retratos[item.id]}" alt="" />`
-        + `${meu ? '' : '<span class="cast-lock">🔒</span>'}`
-        + raio
-        + `<span class="cast-name">${rodape}</span></button>`;
-    });
-
-    for (let i = loja.lista.length; i < loja.slots; i++) {
-      cartoes.push(`<button class="cast-card vazio" data-pick="vazio" aria-label="${t('ainda não existe')}">`
-        + '<span class="cast-soon">?</span>'
-        + `<span class="cast-name">${t('em breve')}</span></button>`);
-    }
-
-    // O tipo vai na classe: no estilo do lobby a figurinha do unicórnio é
-    // rosa e a da pista é azul, as mesmas cores das figurinhas da tela inicial.
-    return `<div class="cast-grid ${kind}">${cartoes.join('')}</div>`;
-  }
-
-  // Um toque na grade abre a ficha — a mesma para quem já é seu e para quem
-  // está à venda. Só o espaço vazio responde ali mesmo, porque não tem ficha
-  // para abrir (e toque que não faz nada parece defeito).
-  pickItem(kind, id, tile) {
-    if (id === 'vazio') {
-      sfx.deny();
-      this.ui.shakeElement(tile);
-      this.ui.toast(t('Esse ainda está sendo feito ✨'));
-      return;
-    }
-    sfx.tap();
-    // Onde a grade estava: quem fecha a ficha volta para a mesma fileira.
-    this.gridScroll = this.ui.extraScroll();
-    this.showItemSheet(kind, id);
-  }
-
-  // A linha abaixo do título, na grade de pistas: diz de quem é o ⚡ que
-  // aparece nos cantinhos das miniaturas. A grade de unicórnios não tem
-  // legenda — quem quiser saber quem é cada um abre a ficha dele.
-  trackLegend() {
-    return this.character.fast?.length
-      ? t('⚡ {nome} corre mais rápido nas pistas marcadas', { nome: this.character.name })
-      : this.track.tagline;
-  }
-
-  // Escolher unicórnio: uma tela só, com todos à vista. Tocar num retrato já
-  // troca o modelo 3D atrás do cartão — sem ficha no meio do caminho e sem
-  // confirmar: a escolha é a própria resposta.
-  showCharacterPicker() {
-    this.fecharViewer();
-    this.state = STATE.READY;
-    this.screen = 'character';
-    this.ui.showPause(false);
-    this.ui.setWallet(this.wallet, true);
-
-    this.ui.showOverlay({
-      picker: true,
-      hint: true,
-      title: t('Quem vai correr?'),
-      html: this.gridHtml('character'),
-      scroll: this.gridScrollOrNull(),
-      buttons: [{ label: t('✅ Pronto'), huge: true, onClick: () => this.showHome() }],
-      back: () => this.showHome(),
-    });
-    this.ui.bindExtra((id, tile) => this.pickItem('character', id, tile));
-  }
-
-  // A ficha de um unicórnio ou de uma pista. É a mesma tela nos dois casos —
-  // o que muda é o botão embaixo:
-  //
-  //   já é seu ............ ✅ Escolher esse
-  //   à venda, tem chaves .. 🔑 Trocar N chaves
-  //   à venda, faltam ...... 🗺️ Buscar chaves (leva para onde elas nascem)
-  //
-  // É um momento, não um menu: retrato grande, a historinha inteira e um só
-  // botão — que é onde a criança lê quem é aquele antes de escolher.
-  showItemSheet(kind, id) {
-    this.fecharViewer();
-    const loja = this.shopOf(kind);
-    const item = loja.obter(id);
-    if (!item) return loja.voltar();
-
-    this.state = STATE.READY;
-    this.screen = 'sheet';
-    this.ui.showPause(false);
-
-    const meu = this.isOwned(kind, id);
-    // Enquanto não for conquistado, ele é um mistério: nem nome, nem
-    // história, nem poder, nem as pistas dele. É o que a história pede — na
-    // página do livro ninguém sabe quem mora na torre.
-    const oculto = !meu && !!item.earned;
-    // Quem o palco mostra enquanto a ficha está aberta (ver atualizarProvador).
-    this.fichaAberta = { kind, id, oculto };
-    const preco = loja.preco(item);
-    const tenho = this.wallet;
-    const falta = preco - tenho;
-    this.ui.setWallet(tenho, !meu);
-    if (!oculto) speak(item.name);
-
-    // Quem se conquista não tem botão de compra: tem o que falta fazer.
-    const botao = !meu && item.earned
-      ? {
-        label: t('🏆 Liberte todos os amigos'),
-        hint: t(this.missingFriends === 1
-          ? 'falta 1 unicórnio para descobrir quem é'
-          : 'faltam {n} unicórnios para descobrir quem é', { n: this.missingFriends }),
-        huge: true,
-        onClick: () => loja.voltar(),
-      }
-      : meu
-      ? {
-        label: t('✅ Escolher esse'),
-        hint: item.id === loja.atual().id ? t('já é o escolhido') : loja.chamada(item),
-        huge: true,
-        onClick: () => { loja.aplicar(id); loja.voltar(); },
-      }
-      : falta > 0
-        ? {
-          label: t('🗺️ Buscar chaves'),
-          hint: t(falta === 1
-            ? 'ainda falta {n} · as chaves aparecem nas Fases'
-            : 'ainda faltam {n} · as chaves aparecem nas Fases', { n: falta }),
-          huge: true,
-          onClick: () => this.goFindKeys(),
-        }
-        : {
-          label: t('🔑 Trocar {preco} chaves', { preco }),
-          hint: loja.chamada(item),
-          huge: true,
-          onClick: () => this.buyItem(kind, id),
-        };
-
-    // A característica especial dele. É o que responde "por que escolher
-    // este?", então vem antes das pistas rápidas, que são o complemento.
-    const poder = !oculto && kind === 'character' && item.power
-      ? `<b>✨ ${item.power}</b>`
-      : '';
-
-    // As pistas em que ele corre mais rápido: é o que diferencia um
-    // unicórnio do outro além da cor, então aparece na ficha.
-    // (O parâmetro se chamava `t` e sombreava a função de tradução — foi por
-    // isso que esta frase ficou em português no jogo em inglês.)
-    // Na ficha da pista, o contrário: quem corre mais rápido **nela**. É a
-    // mesma informação vista do outro lado, e é o que responde "por que
-    // comprar esta?" — sem ela a pista era só uma paisagem.
-    //
-    // O Eco fica de fora enquanto for mistério: ele corre rápido na Bruma e
-    // no Vilarejo, e o nome dele ali entregaria que existe um 22º.
-    const possui = (c) => this.isOwned('character', c.id);
-    const rapidasDaPista = kind === 'track' ? rapidasDaPistaHtml(item, possui) : '';
-
-    const rapidas = !oculto && kind === 'character' ? rapidasDoUnicornio(item) : '';
-
-    // O preço só aparece em quem ainda não é seu; na pista, o lugar dele é a
-    // música, que é o outro jeito de reconhecer o cenário.
-    const rodape = meu
-      ? (kind === 'track' ? `<p class="shop-note">🎵 ${music.themeName(item.id)}</p>` : '')
-      : item.earned
-        ? `<p class="shop-price falta">${t('Ele não se compra: aparece quando <b>todos os amigos estiverem livres</b>')}</p>`
-        : `<p class="shop-price${falta > 0 ? ' falta' : ''}">`
-          + `${t('Custa <b>🔑 {preco}</b> · você tem <b>🔑 {tenho}</b>', { preco, tenho })}</p>`;
-
-    // Ver de perto e girar: uma etiquetinha no canto do retrato, e não um
-    // botão na fileira de baixo — ali embaixo mora a decisão da tela
-    // (comprar, escolher, buscar chaves), e um segundo botão grande do lado
-    // disputaria com ela. Não aparece para o mistério: o Eco não pode ser
-    // examinado antes de ser encontrado.
-    const ver3d = kind === 'character' && !oculto
-      ? `<button class="ver3d" data-pick="ver3d" title="${t('Ver em 3D')}">🧊 3D</button>`
-      : '';
-
-    // Ouvir, para quem ainda não lê. Dois botões, porque são duas coisas
-    // diferentes: quem é ele (a história) e o que ele faz (o poder e as
-    // pistas). Quem já sabe a história e quer só saber o poder não precisa
-    // ouvir tudo de novo.
-    //
-    // Só aparecem com a voz ligada — sem ela o botão não faria nada, e um
-    // botão que não faz nada é pior que nenhum.
-    //
-    // As falas são montadas em falas.js, onde o script de gravação também as
-    // monta: o texto tem de ser idêntico ao gravado para achar o arquivo da
-    // voz. (É lá também que saem os emoji e o HTML.)
-    const falaHistoria = montarFalaHistoria(kind, item, oculto);
-    const falaPoder = montarFalaPoder(kind, item, oculto, possui);
-
-    const botaoOuvir = (qual) => `<button class="ouvir" data-pick="${qual}" title="${t('Ouvir')}">🔊</button>`;
-    const ouvir = speechOn() ? botaoOuvir('ouvir') : '';
-    const ouvirPoder = speechOn() && falaPoder ? botaoOuvir('ouvir-poder') : '';
-
-    this.ui.showOverlay({
-      picker: true,
-      title: oculto ? '❓ ???' : `${item.emoji} ${item.name}`,
-      html: `
-        <div class="shop">
-          <span class="shop-retrato">
-            <img class="shop-face${oculto ? ' sombra' : ''}" src="${loja.retratos()[item.id]}" alt="" />
-            ${ver3d}
-          </span>
-          ${!oculto && loja.subtitulo(item) ? `<p class="shop-title">${loja.subtitulo(item)}</p>` : ''}
-          <p class="shop-story">${ouvir}${oculto
-            ? t('Ninguém sabe quem é. Dizem que alguém espera na torre da neblina, e que só aparece no dia em que o último amigo sair de trás da porta dele.')
-            : loja.descricao(item)}</p>
-          ${poder ? `<p class="shop-power">${ouvirPoder}${poder}</p>` : ''}
-          ${rapidas || rapidasDaPista
-            ? `<p class="shop-fast">${poder ? '' : ouvirPoder}${rapidas || rapidasDaPista}</p>`
-            : ''}
-          ${rodape}
-        </div>
-      `,
-      buttons: [botao],
-      back: () => loja.voltar(),
-    });
-
-    this.ui.bindExtra((qual) => {
-      if (qual === 'ver3d') { sfx.tap(); this.showItemViewer(kind, id); }
-      if (qual === 'ouvir') { sfx.tap(); speak(falaHistoria); }
-      if (qual === 'ouvir-poder') { sfx.tap(); speak(falaPoder); }
-    });
-  }
-
-  // O unicórnio de perto, girando com o dedo.
-  //
-  // O retrato da ficha é sempre o mesmo perfil; aqui dá para ver o outro
-  // lado da crina, a marca da anca e as asas por trás.
-  showItemViewer(kind, id) {
-    const loja = this.shopOf(kind);
-    const item = loja.obter(id);
-    if (!item || kind !== 'character') return this.showItemSheet(kind, id);
-
-    this.fecharViewer();
-    this.state = STATE.READY;
-    this.screen = 'viewer';
-    this.ui.showPause(false);
-
-    const voltar = () => this.showItemSheet(kind, id);
-
-    this.ui.showOverlay({
-      picker: true,
-      title: `${item.emoji} ${item.name}`,
-      html: '<div class="viewer-vaga"></div>'
-        + `<p class="viewer-dica">${t('gire com o dedo ou o mouse')}</p>`,
-      buttons: [{ label: t('⬅️ Voltar'), huge: true, onClick: voltar }],
-      back: voltar,
-    });
-
-    // A tela 3D não cabe no `html` do cartão (é um <canvas> vivo, não texto),
-    // então entra depois, na vaga deixada acima.
-    const vaga = document.querySelector('#overlay-extra .viewer-vaga');
-    if (!vaga) return;
-    this.viewer = createViewer3d(item, {
-      altura: Math.max(200, Math.min(340, Math.round(innerHeight * 0.4))),
-    });
-    vaga.appendChild(this.viewer.dom);
   }
 
   // Sem isto cada abertura deixaria um contexto WebGL para trás — e o
@@ -2120,207 +1369,7 @@ export class Game {
 
   // Quantos unicórnios ainda faltam libertar (para a ficha do Eco).
   get missingFriends() {
-    return CHARACTER_LIST.filter((c) => !c.earned && !this.isOwned('character', c.id)).length;
-  }
-
-  // Faltou chave: em vez de um beco sem saída, leva direto para onde elas
-  // nascem.
-  goFindKeys() {
-    this.mode = MODES.levels;
-    update((save) => { save.choices.mode = 'levels'; });
-    this.showLevels();
-  }
-
-  buyItem(kind, id) {
-    const loja = this.shopOf(kind);
-    const item = loja.obter(id);
-    const preco = loja.preco(item);
-    // Guardado *antes* da compra: é o que diz se foi esta que libertou o
-    // último amigo.
-    const faltavaAlguem = !this.storyEndUnlocked;
-    // Confere de novo na hora de debitar: a tela pode ter ficado aberta.
-    if (!item || this.isOwned(kind, id) || this.wallet < preco) {
-      sfx.deny();
-      return this.showItemSheet(kind, id);
-    }
-
-    update((save) => {
-      save.stats.keys = (save.stats.keys || 0) - preco;
-      save.shop[loja.guardados] = [...(save.shop[loja.guardados] || []), id];
-    });
-    this.ui.setWallet(this.wallet, true);
-
-    // Festa: o que foi comprado já entra em cena, atrás do portal que abre.
-    loja.aplicar(id);
-    this.world.burst(this.unicorn.position.clone().setY(1.6), COLORS.star);
-    // Esta compra fechou o elenco? Então a história ganhou o fim, e ele se
-    // conta sozinho: o livro abre na página nova assim que o portal deste
-    // fechar, e o Eco aparece quando o livro fechar.
-    const fechouOElenco = faltavaAlguem && this.storyEndUnlocked;
-
-    this.revealUnlock(kind, item, () => {
-      this.ui.toast(`${item.emoji} ${t('{nome} é sua!', { nome: item.name })}`);
-      if (!fechouOElenco) return loja.voltar();
-      this.aposLivro = () => this.revealEco();
-      return this.showStory(this.storyBook.length - STORY_END.length);
-    });
-  }
-
-  // O Eco chegando: o mesmo portal das outras conquistas, mas com confete —
-  // é o último unicórnio do jogo, e o fim da história.
-  revealEco() {
-    const eco = CHARACTER_LIST.find((c) => c.earned);
-    if (!eco) return this.showHome();
-    // Já escolhido antes de o portal abrir: quando ele fechar, é o Eco que
-    // está na pista.
-    this.setCharacter(eco.id);
-    this.ui.confetti();
-    return this.revealUnlock('character', eco, () => {
-      this.ui.toast(`${eco.emoji} ${t('{nome} veio correr com você!', { nome: eco.name })}`);
-      this.showHome();
-    });
-  }
-
-  // O portal se abrindo.
-  //
-  // Trocar chaves por um unicórnio ou uma pista é a maior conquista do jogo
-  // — custa dezenas de corridas —, e antes disso era só um aviso passando na
-  // tela. Agora é o portal do livro da história (a página "O segredo do
-  // arco-íris") abrindo de verdade: o cadeado cede, as portas giram e lá
-  // dentro está quem estava trancado, saindo do escuro para a cor.
-  //
-  // O desenho é todo CSS por cima do retrato que a grade já usa (ver
-  // #reveal no style.css); aqui só se monta o quadro e se marca o tempo.
-  revealUnlock(kind, item, aoFim) {
-    const loja = this.shopOf(kind);
-    const camada = document.getElementById('reveal');
-    if (!camada) return aoFim();
-
-    this.screen = 'reveal';
-    this.ui.hideOverlay();
-
-    // As faíscas saem do meio para fora, uma por direção.
-    const faiscas = Array.from({ length: 10 }, (_, i) => {
-      const angulo = (Math.PI * 2 * i) / 10 + 0.3;
-      const raio = 120 + (i % 3) * 34;
-      const atraso = 1.35 + (i % 5) * 0.05;
-      return `<img class="portal-faisca" src="${iconUrl('✨')}" alt="" aria-hidden="true"`
-        + ` style="--fx:${(Math.cos(angulo) * raio).toFixed(0)}px;`
-        + `--fy:${(Math.sin(angulo) * raio).toFixed(0)}px;animation-delay:${atraso}s" />`;
-    }).join('');
-
-    camada.innerHTML = `
-      <div class="portal">
-        <div class="portal-arco"></div>
-        <div class="portal-vao">
-          <img class="portal-retrato${kind === 'track' ? ' lugar' : ''}" src="${loja.retratos()[item.id]}" alt="" />
-          <div class="portal-luz"></div>
-          <div class="portal-porta esq"></div>
-          <div class="portal-porta dir"></div>
-        </div>
-        <div class="portal-selo">${withIcons(item.emoji)}</div>
-        <svg class="portal-cadeado" viewBox="0 0 60 76" aria-hidden="true">
-          <path class="cadeado-haste" d="M18 34 V22 a12 12 0 0 1 24 0 v12"
-                fill="none" stroke="#e9a81c" stroke-width="8" stroke-linecap="round"/>
-          <rect x="6" y="32" width="48" height="40" rx="9" fill="#ffd166" stroke="#c98f10" stroke-width="2.5"/>
-          <circle cx="30" cy="48" r="6" fill="#a8760c"/>
-          <path d="M30 52 l-3.5 12 h7 Z" fill="#a8760c"/>
-        </svg>
-        ${faiscas}
-      </div>
-      <p class="portal-nome">${withIcons(item.name)}<small>${loja.chamada(item)}</small></p>
-    `;
-    camada.hidden = false;
-    camada.classList.remove('saindo');
-
-    // O som acompanha o desenho: a chave girando quando o cadeado cede, a
-    // fanfarra quando o retrato aparece.
-    const chave = setTimeout(() => sfx.key(), 800);      // o cadeado cede
-    const fanfarra = setTimeout(() => sfx.win(), 1450);   // o retrato aparece
-    const fala = setTimeout(() => speak(falaEhSua(item)), 2100);
-
-    // Sai sozinho, ou no primeiro toque de quem já viu (e vai ver de novo a
-    // cada compra — impaciência aqui é justa).
-    let fechado = false;
-    const fechar = () => {
-      if (fechado) return;
-      fechado = true;
-      clearTimeout(chave);
-      clearTimeout(fanfarra);
-      clearTimeout(fala);
-      clearTimeout(sozinho);
-      camada.removeEventListener('click', fechar);
-      removeEventListener('keydown', fechar);
-      camada.classList.add('saindo');
-      setTimeout(() => {
-        camada.hidden = true;
-        camada.innerHTML = '';
-        camada.classList.remove('saindo');
-        aoFim();
-      }, 350);
-    };
-    const sozinho = setTimeout(fechar, REVEAL_TIME);
-    // Um respiro antes de aceitar toque: senão o dedo que apertou "Trocar"
-    // fecha o portal antes de ele abrir.
-    setTimeout(() => {
-      camada.addEventListener('click', fechar);
-      addEventListener('keydown', fechar);
-    }, 500);
-  }
-
-  // Escolher pista: a mesma tela da escolha de unicórnio, com o mesmo gesto
-  // e a mesma grade. Repetir o padrão importa: a criança aprende uma vez e
-  // usa nas duas.
-  showTrackPicker() {
-    this.state = STATE.READY;
-    // A vitória e o fim de jogo calam a música (`music.cut`); toda tela de
-    // escolha a traz de volta. Se o tema já está tocando, não reinicia.
-    music.play(this.track.id);
-    music.setSparkle(false);    // fora da corrida não há poder valendo
-    this.screen = 'track';
-    this.ui.showPause(false);
-    this.ui.setWallet(this.wallet, true);
-
-    this.ui.showOverlay({
-      picker: true,
-      hint: true,
-      title: t('Por onde vamos?'),
-      // A legenda vai no `text`, que fica acima da grade e fora da área que
-      // rola: embaixo de 15 miniaturas ela nunca seria lida.
-      text: this.trackLegend(),
-      html: this.gridHtml('track'),
-      scroll: this.gridScrollOrNull(),
-      buttons: [{ label: t('✅ Pronto'), huge: true, onClick: () => this.showHome() }],
-      back: () => this.showHome(),
-    });
-    this.ui.bindExtra((id, tile) => this.pickItem('track', id, tile));
-  }
-
-  // Instalação: no Android o próprio navegador abre o convite; no iPhone
-  // mostramos o passo a passo, porque lá é manual.
-  installApp() {
-    if (needsManualInstall()) {
-      this.ui.showOverlay({
-        title: t('📲 Instalar no iPhone'),
-        html: `
-          <div class="about">
-            <p class="about-text">${t('No iPhone a instalação é pelo Safari, em dois toques:')}</p>
-            <ol class="install-steps">
-              <li>${t('Toque em <b>Compartilhar</b> {icone} na barra de baixo', { icone: '<span aria-hidden="true">􀈂</span>' })}</li>
-              <li>${t('Escolha <b>Adicionar à Tela de Início</b>')}</li>
-            </ol>
-            <p class="about-note">
-              Depois disso o jogo abre em tela cheia, com o ícone próprio e
-              funciona sem internet.
-            </p>
-          </div>
-        `,
-        buttons: [{ label: t('⬅️ Voltar'), onClick: () => this.showGrownUps() }],
-      });
-      return;
-    }
-
-    promptInstall().then(() => this.showGrownUps());
+    return unicorniosAbertos(CHARACTER_LIST).filter((c) => !c.earned && !c.extra && !this.isOwned('character', c.id)).length;
   }
 
   // As duas últimas páginas do livro — a resposta de "quem trancou?" — só
@@ -2332,780 +1381,31 @@ export class Game {
   // amigos. Quem já libertou os 21 merece o fim do livro mesmo que ainda
   // vá comprar a Caverna depois.
   get storyEndUnlocked() {
+    // Sem o capítulo 2 aberto o Eco e o fim não existem (ver capitulos.js).
+    if (capituloAberto() < 2) return false;
     // `!c.earned` evita a volta em círculo: o Eco é conquistado *por* esta
     // condição, então ele não pode fazer parte dela.
-    return CHARACTER_LIST.filter((c) => !c.earned)
+    // Os extras (`extra`) ficam de fora: são bônus, a história não os pede.
+    return CHARACTER_LIST.filter((c) => !c.earned && !c.extra)
       .every((c) => this.isOwned('character', c.id));
   }
 
   // Ganhou o fim do livro e ainda não leu: o botão da tela inicial chama.
+  // O capítulo 1 acabou: sem o capítulo 2 aberto, todos os amigos que
+  // existem estão livres — o livro ganha a página da interrogação.
+  get storyCap1Unlocked() {
+    if (capituloAberto() >= 2) return false;
+    return unicorniosAbertos(CHARACTER_LIST).filter((c) => !c.earned && !c.extra)
+      .every((c) => this.isOwned('character', c.id));
+  }
+
   get storyEndNew() {
-    return this.storyEndUnlocked && !this.save.storyEndSeen;
+    return (this.storyEndUnlocked && !this.save.storyEndSeen)
+      || (this.storyCap1Unlocked && !this.save.storyCap1Seen);
   }
 
   get storyBook() {
-    return storyPages(this.storyEndUnlocked);
-  }
-
-  // ---- O livro da história ---------------------------------------------
-  //
-  // Por que a Uni corre sozinha atrás de chaves? A resposta é uma história,
-  // e ela é contada como livro infantil: uma figura grande em cima, duas ou
-  // três frases embaixo, e a página vira com um botão do tamanho da mão de
-  // uma criança.
-  //
-  // Aparece sozinha na primeira vez que o jogo abre, e depois fica no botão
-  // 📖 da tela inicial — para reler quantas vezes quiser.
-
-  showStory(pagina = 0) {
-    this.state = STATE.READY;
-    this.screen = 'story';
-    const livro = this.storyBook;
-    this.storyPage = Math.min(Math.max(0, pagina), livro.length - 1);
-    const indice = this.storyPage;
-    const folha = livro[indice];
-    const ultima = indice === livro.length - 1;
-    this.ui.showPause(false);
-    // O livro tem a música dele — mais lenta e mais quieta que a da pista,
-    // porque aqui se lê (ou se ouve ler). Volta a da pista ao fechar.
-    music.play(music.STORY_THEME);
-
-    // As bolinhas embaixo: quantas páginas o livro tem e em qual estamos.
-    // Também são botões — dá para pular direto para uma página.
-    const bolinhas = livro.map((p, i) => (
-      `<button class="page-dot${i === indice ? ' agora' : ''}${i < indice ? ' lida' : ''}"`
-      + ` data-pick="ir:${i}" aria-label="${t('Página {n}', { n: i + 1 })}"`
-      + ` aria-current="${i === indice}"></button>`
-    )).join('');
-
-    this.ui.showOverlay({
-      book: true,
-      wide: true,
-      html: `
-        <div class="book">
-          <div class="book-art"${ultima ? '' : ' data-pick="proxima"'}>
-            <img class="book-img" src="${folha.image}" alt="" draggable="false" />
-            ${ultima ? '' : `<button class="book-skip" data-pick="pular">${t('Pular')}</button>`}
-          </div>
-          <div class="book-page">
-            <h2 class="book-title">${folha.title}</h2>
-            <p class="book-text">${folha.text}</p>
-          </div>
-          <div class="book-nav">
-            <button class="page-arrow" data-pick="anterior"
-                    ${indice === 0 ? 'disabled' : ''} aria-label="Página anterior">⬅️</button>
-            <span class="page-dots">${bolinhas}</span>
-            <button class="page-arrow" data-pick="proxima"
-                    ${ultima ? 'disabled' : ''} aria-label="Próxima página">➡️</button>
-          </div>
-        </div>
-      `,
-      buttons: [ultima
-        ? { label: t('▶️ VAMOS!'), huge: true, onClick: () => this.closeStory() }
-        : { label: t('Virar a página'), huge: true, onClick: () => this.turnPage(1) }],
-      back: () => this.closeStory(),
-    });
-    this.ui.bindExtra((valor) => {
-      if (valor === 'proxima') return this.turnPage(1);
-      if (valor === 'anterior') return this.turnPage(-1);
-      if (valor === 'pular') return this.skipStory();
-      const [tipo, numero] = valor.split(':');
-      if (tipo === 'ir') return this.goToPage(Number(numero));
-      return undefined;
-    });
-
-    // Faltou o arquivo da ilustração (deploy pela metade, cache estragado)?
-    // A página cai no desenho em SVG que mora no próprio story.js, em vez de
-    // ficar um buraco no meio do livro.
-    const figura = document.querySelector('.book-img');
-    figura?.addEventListener('error', () => {
-      const moldura = figura.closest('.book-art');
-      figura.remove();
-      moldura?.insertAdjacentHTML('afterbegin', folha.art());
-    }, { once: true });
-
-    // A próxima página já vai chegando: a virada fica instantânea, sem o
-    // quadro em branco enquanto a imagem baixa.
-    if (!ultima) new Image().src = livro[indice + 1].image;
-
-    // Para quem ainda não lê: a voz do aparelho conta a página em voz alta.
-    speak(falaPagina(folha));
-  }
-
-  turnPage(dir) {
-    const proxima = this.storyPage + dir;
-    // Bateu na capa ou na contracapa: chacoalha em vez de não fazer nada.
-    if (proxima < 0 || proxima >= this.storyBook.length) {
-      sfx.deny();
-      this.ui.shakeElement(document.querySelector('.book'));
-      return;
-    }
-    sfx.pick();
-    this.showStory(proxima);
-  }
-
-  goToPage(numero) {
-    if (numero === this.storyPage) { sfx.tap(); return; }
-    sfx.pick();
-    this.showStory(numero);
-  }
-
-  // "Pular": para o adulto que já conhece a história, ou para a criança que
-  // só quer correr. Vale o mesmo que ler até o fim — a história não volta a
-  // aparecer sozinha, e o botão 📖 continua ali para quem mudar de ideia.
-  skipStory() {
-    sfx.tap();
-    this.closeStory();
-  }
-
-  // Fechar o livro é o que marca a história como contada: quem viu até aqui
-  // não precisa vê-la de novo toda vez que abrir o jogo.
-  closeStory() {
-    // Fechar no meio de uma página não deixa a voz terminando sozinha por
-    // cima da tela seguinte.
-    stopSpeech();
-    if (!this.save.storySeen) update((save) => { save.storySeen = true; });
-    // Leu até a última página do livro completo: o 📖 para de piscar.
-    if (this.storyEndUnlocked && this.storyPage >= this.storyBook.length - 1
-        && !this.save.storyEndSeen) {
-      update((save) => { save.storyEndSeen = true; });
-    }
-    music.play(this.track.id);      // fechou o livro, volta o tema da pista
-    // Alguém combinou o que vem depois do livro (hoje: o portal do Eco,
-    // quando a história acabou de ganhar o fim).
-    if (this.aposLivro) {
-      const seguir = this.aposLivro;
-      this.aposLivro = null;
-      return seguir();
-    }
-
-    // Na primeira vez de todas, entre a história e o menu, o convite para a
-    // lição. Só aqui: quem reabre o livro pelo 📖 já conhece o jogo e não
-    // precisa ser perguntado de novo.
-    if (this.primeiraVez) {
-      this.primeiraVez = false;
-      return this.inviteTutorial();
-    }
-    return this.showHome();
-  }
-
-  // O convite para o modo Aprender, uma vez só, logo depois da história.
-  // Duas saídas do mesmo tamanho de importância: quem quer aprender aprende,
-  // quem já sabe vai jogar — ninguém fica preso numa aula que não pediu.
-  inviteTutorial() {
-    this.state = STATE.READY;
-    this.screen = 'invite';
-    this.ui.showPause(false);
-    this.ui.showOverlay({
-      title: t('Quer aprender a correr?'),
-      text: t('A Uni mostra os comandos e os poderes numa corrida curtinha — e aqui ninguém perde vida.'),
-      buttons: [
-        { label: t('👆 Vamos aprender!'), huge: true, onClick: () => this.startTutorial() },
-        { label: t('▶️ Já sei jogar'), onClick: () => this.showHome(), secondary: true },
-      ],
-    });
-  }
-
-  // A primeira tela do jogo. Na primeira vez de todas é a história; depois
-  // é o menu de sempre.
-  // Em que idioma vamos brincar?
-  //
-  // Aparece sozinha na primeira abertura, antes da história — a história é
-  // a primeira coisa que a criança lê, e não dá para contá-la no idioma
-  // errado. Depois disso mora no botão 🌍 do menu.
-  //
-  // Os dois botões são escritos **cada um no seu idioma**, com a bandeira:
-  // é a única tela do jogo que não pode depender de o leitor entender o
-  // idioma em que ela está.
-  showLanguagePicker({ primeira = false, voltarPara = 'home' } = {}) {
-    this.state = STATE.READY;
-    this.screen = 'idioma';
-    this.ui.showPause(false);
-
-    const escolher = (id) => {
-      const seguir = () => (primeira ? this.showVoiceInvite()
-        : voltarPara === 'grown' ? this.showGrownUps() : this.showHome());
-      // O mesmo idioma que já está na tela não precisa de cortina, mas
-      // precisa ser guardado: na primeira abertura o jogo só está *usando*
-      // o que o aparelho sugere (main.js não grava), e sem gravar aqui a
-      // escolha nunca ia para o save — a tela de idioma voltava em toda
-      // abertura para quem escolhia o idioma sugerido.
-      if (id === idioma()) {
-        update((save) => { save.idioma = id; });
-        return seguir();
-      }
-
-      // Trocar de idioma "recarrega" o jogo.
-      //
-      // A tela de carregamento volta por um instante e o jogo reaparece no
-      // idioma novo. Não é enfeite: a troca reescreve os nomes dos 22
-      // unicórnios, das 15 pistas e todos os textos de uma vez, e sem uma
-      // cortina por cima isso acontece à vista, item por item. Com ela, a
-      // criança vê o jogo "começar de novo" — que é exatamente o que
-      // aconteceu, do ponto de vista dela.
-      //
-      // É de mentira de propósito: um `location.reload()` de verdade daria o
-      // mesmo efeito, mas jogaria fora o service worker já aquecido e faria
-      // o jogo baixar tudo outra vez em quem está no 3G.
-      const cortina = document.getElementById('loading');
-      cortina?.classList.remove('pronto');
-
-      setTimeout(() => {
-        setIdioma(id);
-        this.save = getSave();
-        // Remonta tudo: os nomes já saem no idioma novo.
-        this.render();
-        seguir();
-        // Um quadro depois, para a tela nova estar pintada antes de a
-        // cortina começar a abrir — senão dá para ver o menu antigo por
-        // baixo, no meio da transição.
-        requestAnimationFrame(() => cortina?.classList.add('pronto'));
-      }, 620);
-    };
-
-    const sugerido = this.save.idioma || idiomaSugerido();
-    this.ui.showOverlay({
-      title: t('🌍 Idioma · Language'),
-      buttons: Object.values(IDIOMAS).map((lang) => ({
-        label: `${lang.bandeira} ${lang.nome}`,
-        huge: true,
-        secondary: lang.id !== sugerido,
-        onClick: () => escolher(lang.id),
-      })),
-      back: primeira ? null : () => (voltarPara === 'grown' ? this.showGrownUps() : this.showHome()),
-    });
-  }
-
-  // O convite para a leitura em voz alta, uma vez só, logo depois de
-  // escolher o idioma na primeira abertura — e antes da história, para que
-  // ela mesma já possa sair falada, para quem ainda não lê.
-  //
-  // Onde o aparelho não tem voz nenhuma (`canSpeak` falso) não há o que
-  // perguntar: direto para a história.
-  showVoiceInvite() {
-    if (!canSpeak()) return this.showStory(0);
-    this.state = STATE.READY;
-    this.screen = 'voz-convite';
-    this.ui.showPause(false);
-
-    const escolher = (ligar) => {
-      const ligado = setSpeech(ligar);
-      update((save) => { save.speech = ligado; });
-      if (ligado) speak(falaLigou());
-      this.showStory(0);
-    };
-
-    this.ui.showOverlay({
-      title: t('🔊 Quer que eu leia os textos em voz alta?'),
-      text: t('É bom para quem ainda não lê. Dá para trocar isso depois, na coroa 👑, no cantinho dos adultos.'),
-      buttons: [
-        { label: t('🔊 Sim, por favor'), huge: true, onClick: () => escolher(true) },
-        { label: t('🔈 Não, obrigada'), onClick: () => escolher(false), secondary: true },
-      ],
-    });
-  }
-
-  showFirstScreen() {
-    // Os retratos do menu (os 22 unicórnios e as 15 pistas, fotografados
-    // dos modelos 3D) saem aqui, ainda atrás da tela de carregamento — é o
-    // trabalho mais pesado da abertura, e trava a tela por alguns segundos
-    // no celular. Antes eles só eram feitos quando o menu aparecia pela
-    // primeira vez: para quem já abre no menu dava no mesmo, mas na
-    // primeira abertura (idioma → convite da voz → história → menu) o
-    // travamento caía sem cortina nenhuma, logo depois de escolher o idioma.
-    this.retratosDosUnicornios();
-    getTrackPortraits(TRACK_LIST);
-
-    // Guardado antes de a história marcar `storySeen`: é o que diferencia
-    // "abriu o jogo pela primeira vez" de "reabriu a história pelo 📖".
-    this.primeiraVez = !this.save.storySeen;
-    // Idioma primeiro: sem ele a história sairia no idioma que o aparelho
-    // adivinhou, que pode não ser o da casa.
-    if (!this.save.idioma) return this.showLanguagePicker({ primeira: this.primeiraVez });
-    return this.primeiraVez ? this.showStory(0) : this.showHome();
-  }
-
-  // Nome e avatar de quem vai jogar. O avatar é um emoji, e a lista é a
-  // mesma dos 22 unicórnios: já existe, já é do jeitinho do jogo, e
-  // escolher um não precisa liberar nada — é só um retrato, não um
-  // personagem para jogar.
-  //
-  // Sem `perfil`, cria um perfil **novo** (um irmão) e recarrega de
-  // verdade — ver o comentário de `createProfile`, em storage.js. Com
-  // `perfil`, **edita** o nome e/ou o avatar dele no lugar: como isso não
-  // mexe em save nenhum, basta voltar para onde se estava.
-  showCreateProfile({ perfil = null, voltar = null } = {}) {
-    this.state = STATE.READY;
-    this.screen = 'novo-perfil';
-    this.ui.showPause(false);
-
-    const avatares = CHARACTER_LIST.map((c) => c.emoji);
-    let escolhido = perfil?.avatar || avatares[0];
-
-    const html = `
-      <div class="perfil-form">
-        <input id="perfil-nome" class="perfil-nome-input" type="text" maxlength="16"
-          placeholder="${t('Como você se chama?')}" autocomplete="off" autocapitalize="words"
-          value="${escapeHtml(perfil?.name || '')}" />
-        <p class="perfil-sub">${t('Escolha um avatar')}</p>
-        <div class="perfil-avatares">
-          ${avatares.map((emoji, i) => `
-            <button class="avatar-opcao${emoji === escolhido ? ' escolhido' : ''}" data-pick="avatar:${i}">${emoji}</button>
-          `).join('')}
-        </div>
-      </div>
-    `;
-    this.ui.showOverlay({
-      title: perfil ? t('✏️ Editar perfil') : t('👋 Quem vai brincar?'),
-      html,
-      buttons: [{
-        label: t('✅ Pronto'),
-        huge: true,
-        onClick: () => {
-          const campo = document.getElementById('perfil-nome');
-          // Em branco: perfil novo ganha o nome-modelo na hora; um perfil
-          // editado volta a não ter nome próprio (`null`), e a tela
-          // continua mostrando o modelo — traduzido, e não congelado no
-          // idioma de quando alguém apagou o campo.
-          const digitado = (campo?.value || '').trim().slice(0, 16) || null;
-          if (perfil) {
-            updateProfile(perfil.id, { name: digitado, avatar: escolhido });
-            (voltar || (() => this.showHome()))();
-            return;
-          }
-          createProfile(digitado || t('Amiguinho'), escolhido);
-          // Perfil novo é save novo por completo — idioma, progresso, tudo.
-          // Um recarregamento de verdade garante que nada do que estava na
-          // tela sobra por engano. Ver o comentário de `switchProfile`, em
-          // storage.js.
-          location.reload();
-        },
-      }],
-      back: voltar,
-    });
-    this.ui.bindExtra((qual, el) => {
-      if (!qual.startsWith('avatar:')) return;
-      sfx.tap();
-      // O índice (e não o emoji) vai no atributo: emoji ali dentro seria
-      // trocado pelo <img> do withIcons e quebraria as aspas do atributo.
-      escolhido = avatares[Number(qual.slice('avatar:'.length))];
-      document.querySelectorAll('.avatar-opcao.escolhido').forEach((b) => b.classList.remove('escolhido'));
-      el.classList.add('escolhido');
-    });
-  }
-
-  // "Quem vai brincar?": um retrato por perfil, um lápis para editar cada
-  // um e um "+" para criar mais um — o Netflix dos unicórnios. Só existe a
-  // partir do hub (não faz sentido trocar de criança no meio de uma
-  // corrida), e trocar de perfil recarrega o jogo de verdade (ver
-  // `switchProfile`, em storage.js).
-  showProfileSwitcher() {
-    this.state = STATE.READY;
-    this.screen = 'perfis';
-    this.ui.showPause(false);
-
-    const perfis = listProfiles();
-    const atual = activeProfile();
-    const html = `<div class="perfis-grade">
-      ${perfis.map((p) => `
-        <div class="perfil-tile-wrap">
-          <button class="perfil-tile${p.id === atual?.id ? ' escolhido' : ''}" data-pick="ir:${p.id}">
-            <span class="perfil-tile-avatar">${p.avatar}</span>
-          </button>
-          <button class="perfil-tile-editar" data-pick="editar:${p.id}" aria-label="${t('Editar perfil')}">✏️</button>
-          <span class="perfil-tile-nome">${p.name ? escapeHtml(p.name) : t('Amiguinho')}</span>
-        </div>`).join('')}
-      ${perfis.length < MAX_PROFILES ? `
-      <div class="perfil-tile-wrap">
-        <button class="perfil-tile novo" data-pick="novo">
-          <span class="perfil-tile-avatar">➕</span>
-        </button>
-        <span class="perfil-tile-nome">${t('Novo perfil')}</span>
-      </div>` : ''}
-    </div>`;
-
-    this.ui.showOverlay({
-      title: t('Quem vai brincar?'),
-      html,
-      buttons: [{ label: t('⬅️ Voltar'), onClick: () => this.showHome() }],
-      back: () => this.showHome(),
-    });
-    this.ui.bindExtra((qual) => {
-      sfx.tap();
-      if (qual === 'novo') return this.showCreateProfile({ voltar: () => this.showProfileSwitcher() });
-      if (qual.startsWith('editar:')) {
-        const alvo = perfis.find((p) => p.id === qual.slice('editar:'.length));
-        if (alvo) this.showCreateProfile({ perfil: alvo, voltar: () => this.showProfileSwitcher() });
-        return;
-      }
-      const id = qual.slice('ir:'.length);
-      if (id === atual?.id) return this.showHome();
-      if (!switchProfile(id)) return;
-      location.reload();
-    });
-  }
-
-  // Cartão "sobre": quem fez, com o quê, e os links.
-  showAbout() {
-    this.state = STATE.READY;
-    this.screen = 'about';
-    this.ui.showPause(false);
-    this.ui.showOverlay({
-      title: t('Sobre o jogo'),
-      html: `
-        <div class="about">
-          <img class="about-logo" src="./assets/icons/icon-192.png" alt="" width="84" height="84" />
-          <p class="about-text">${t('<b>UnicornRush</b> é um joguinho de corrida para crianças, feito em 3D com <b>three.js</b> — todos os unicórnios, pistas e enfeites são desenhados por código, sem nenhuma imagem pronta.')}</p>
-          <p class="about-text">${t('Criado por <b>Adriano Maringolo</b>')}</p>
-          <div class="about-links">
-            <a class="about-link" href="https://adrianomaringolo.dev" target="_blank" rel="noopener">
-              🌐 adrianomaringolo.dev
-            </a>
-            <a class="about-link" href="https://github.com/adrianomaringolo" target="_blank" rel="noopener">
-              🐙 github.com/adrianomaringolo
-            </a>
-            <a class="about-link" href="https://github.com/adrianomaringolo/unicorn-rush" target="_blank" rel="noopener">
-              🦄 ${t('código do jogo')}
-            </a>
-          </div>
-          <p class="about-version">${t('versão {v}', { v: VERSION })}</p>
-          <p class="about-note">${t('Feito com three.js · fonte Fredoka (SIL Open Font License) · ícones desenhados para o UnicornRush')}</p>
-        </div>
-      `,
-      buttons: [
-        // O botão de atualizar mora aqui, ao lado da versão: é onde já se
-        // olha para saber o que está instalado.
-        ...(hasUpdate() ? [{
-          label: t('🔄 Atualizar o jogo'),
-          hint: t('tem versão nova esperando — o jogo recarrega'),
-          huge: true,
-          onClick: () => this.applyUpdate(),
-        }] : []),
-        { label: t('⬅️ Voltar'), onClick: () => this.showHome() },
-      ],
-    });
-  }
-
-  // Troca para a versão nova. O recarregamento acontece quando o service
-  // worker novo assume de verdade (ver src/game/update.js).
-  applyUpdate() {
-    this.ui.toast(t('🔄 Atualizando…'));
-    if (!applyUpdate()) this.ui.toast(t('Já está na versão mais nova ✨'));
-  }
-
-  // Liga e desliga o modo teste. Recarrega de propósito: ao ligar, para a
-  // sessão começar limpa; ao desligar, para jogar fora tudo o que aconteceu
-  // durante o teste, que só existia na memória.
-  toggleTestMode() {
-    const ligado = setTestMode(!isTestMode());
-    this.ui.toast(ligado ? t('🧪 Modo teste ligado') : t('🧪 Modo teste desligado'));
-    setTimeout(() => location.reload(), 500);
-  }
-
-  // Quantas fases já foram concluídas somando todas as pistas.
-  levelsDone() {
-    return Object.values(this.save.levels)
-      .reduce((total, fases) => total + Object.keys(fases.done || {}).length, 0);
-  }
-
-  // Tela de estatísticas: tudo o que está guardado no save, em números
-  // grandes e barrinhas — dá para ver de longe.
-  showStats() {
-    this.state = STATE.READY;
-    this.screen = 'stats';
-    this.ui.showPause(false);
-    const { stats } = this.save;
-
-    const tile = (value, label, emoji) =>
-      `<div class="stat"><span class="stat-emoji">${emoji}</span>`
-      + `<span class="stat-value">${value}</span>`
-      + `<span class="stat-label">${label}</span></div>`;
-
-    const bars = (items, counts) => {
-      const top = Math.max(1, ...items.map((i) => counts[i.id] || 0));
-      return items.map((item) => {
-        const value = counts[item.id] || 0;
-        return `<div class="stat-row"><span class="stat-row-name">${item.emoji} ${item.name}</span>`
-          + `<span class="stat-bar"><i style="width:${Math.round((value / top) * 100)}%"></i></span>`
-          + `<span class="stat-row-value">${value}</span></div>`;
-      }).join('');
-    };
-
-    const html = `
-      <div class="stats-grid">
-        ${tile(stats.wins, t('vitórias'), '🏆')}
-        ${tile(this.save.babyLevel, t('nível · meta {meta}', { meta: this.goalFor(MODES.baby) }), '🍼')}
-        ${tile(stats.runs, t('corridas'), '🏃')}
-        ${tile(stats.hearts, t('corações'), '💗')}
-        ${tile(stats.items, t('itens pegos'), '✨')}
-        ${tile(Math.floor(stats.bests.adventure || 0), t('pontos na aventura'), '🥇')}
-        ${tile(stats.keys || 0, t('chaves mágicas'), '🔑')}
-        ${tile(Math.floor(Math.max(0, ...Object.values(stats.distances || { x: 0 }))), t('maior distância'), '🏁')}
-        ${tile(`${this.levelsDone()}/${LEVEL_COUNT * TRACK_LIST.length}`, t('fases feitas'), '🗺️')}
-      </div>
-      <p class="stats-title">${t('Corridas em cada pista')}</p>
-      <div class="stats-rows">${bars(TRACK_LIST, stats.plays)}</div>
-      <p class="stats-title">${t('Corridas com cada unicórnio')}</p>
-      <div class="stats-rows">${bars(CHARACTER_LIST, stats.chars)}</div>
-      <p class="stats-title">${t('Power-ups pegos')}</p>
-      <div class="stats-rows">${bars(POWERUP_LIST, stats.powers)}</div>
-    `;
-
-    this.ui.showOverlay({
-      title: t('📊 Estatísticas'),
-      html,
-      buttons: [
-        { label: t('⬅️ Voltar'), onClick: () => this.showHome() },
-      ],
-    });
-  }
-
-  // Evoluir os power-ups: para onde as chaves continuam servindo depois de
-  // já ter todo mundo — todos os unicórnios, todas as pistas. Cada um tem o
-  // próprio nível, guardado em `save.powerLevels`, e não tem teto: sempre
-  // existe o próximo, custando mais um pouco (ver POWER_LEVEL_PERCENT e
-  // `powerLevelCost` em models/powerups.js).
-  //
-  // A Vida extra fica de fora: não dura (o efeito é na hora, e já é só um
-  // reforço — devolve uma vida ou vira ponto) e não tem um "mais forte" que
-  // não distorça o jogo, diferente dos outros cinco.
-  //
-  // Uma lista, como o cantinho dos adultos — aqui não se joga, se evolui —,
-  // mas fica no hub, não atrás da coroa: gastar chave é brincadeira da
-  // criança, não ajuste de adulto.
-  showPowerShop() {
-    this.state = STATE.READY;
-    this.screen = 'powers';
-    this.ui.showPause(false);
-    this.ui.setWallet(this.wallet, true);
-
-    const linhas = POWERUP_LIST.filter((power) => power.id !== 'life').map((power) => {
-      const nivel = this.save.powerLevels?.[power.id] ?? 0;
-      const custo = powerLevelCost(nivel);
-      // Segundos e linhas, não porcentagem: "dura 9s" é o que uma criança
-      // sente na corrida — "+12% de duração" pede conta que ela não faz. A
-      // Bomba não dura (o efeito é na hora): o nível soma linhas livres de
-      // obstáculo, e só aparece a partir do nível 1 (no zero não há bônus
-      // nenhum para mostrar).
-      const efeito = power.id === 'bomb'
-        ? nivel === 0 ? '' : ` · ${t('+{n} linhas limpas', { n: Math.round(power.graceRowsPerLevel * nivel) })}`
-        : ` · ${t('dura {s}s', { s: formatSegundos(power.duration * powerLevelMultiplier(nivel)) })}`;
-      return {
-        id: power.id,
-        icone: power.emoji,
-        nome: `${power.name} · ${t('nível {n}', { n: nivel })}${efeito}`,
-        valor: `🔑 ${custo}`,
-        aviso: this.wallet < custo,
-      };
-    });
-
-    const html = `<div class="ajustes">${linhas.map((l) => `
-      <button class="ajuste${l.aviso ? ' aviso' : ''}" data-pick="${l.id}">
-        <span class="ajuste-icone">${l.icone}</span>
-        <span class="ajuste-nome">${l.nome}</span>
-        <span class="ajuste-valor">${l.valor}</span>
-      </button>`).join('')}</div>`;
-
-    this.ui.showOverlay({
-      title: t('⬆️ Evoluir poderes'),
-      text: t('Cada nível deixa o power-up mais forte para sempre — e sempre existe o próximo.'),
-      html,
-      buttons: [{ label: t('⬅️ Voltar'), onClick: () => this.showHome() }],
-      back: () => this.showHome(),
-    });
-    this.ui.bindExtra((qual, el) => this.levelUpPower(qual, el));
-  }
-
-  // Enfeitar o unicórnio escolhido. É uma tela em bandeja, como a escolha
-  // de unicórnio: a grade embaixo e o próprio unicórnio 3D em cima, girando
-  // — cada toque veste ou tira na hora, e a criança vê nele, não num ícone.
-  //
-  // A grade é a mesma das figurinhas: o que já é seu mostra o nome; o que
-  // falta comprar mostra o preço em corações e o cadeado; o que ele está
-  // usando fica aceso.
-  showEnfeites({ scroll = null } = {}) {
-    this.fecharViewer();
-    this.state = STATE.READY;
-    this.screen = 'enfeites';
-    // A pista dos enfeites é vazia, como a do lobby (ver PALCO_VAZIO).
-    this.world.limparItens();
-    this.ui.showPause(false);
-    this.ui.setWallet(this.coracoes, true, '💗');
-
-    const miniaturas = getAccessoryPortraits();
-    const vestindo = this.vestindoDe(this.character.id);
-    const cartao = (enfeite) => {
-      const meu = this.temEnfeite(enfeite.id);
-      const usando = vestindo[enfeite.vaga] === enfeite.id;
-      const classes = ['cast-card', usando ? 'escolhido' : '', meu ? '' : 'trancado'].filter(Boolean).join(' ');
-      const rodape = meu
-        ? enfeite.name
-        : `<span class="cast-price${this.coracoes < enfeite.preco ? ' falta' : ''}">💗 ${enfeite.preco}</span>`;
-      return `<button class="${classes}" data-pick="${enfeite.id}" aria-pressed="${usando}" aria-label="${enfeite.name}">`
-        + `<img class="cast-face" src="${miniaturas[enfeite.id]}" alt="" />`
-        + `${meu ? '' : '<span class="cast-lock">🔒</span>'}`
-        + `<span class="cast-name">${rodape}</span></button>`;
-    };
-    // Uma seção por parte do corpo (cabeça, rosto, pescoço…), na ordem das
-    // VAGAS, e dentro dela do mais barato ao mais caro. Como cada vaga
-    // aceita um enfeite só, ver as vagas separadas também explica por que
-    // a coroa tira a cartola: os dois moram na mesma prateleira. Os de Natal
-    // ficam numa seção própria no fim, que é uma coleção de época.
-    const ordem = (x, y) => x.preco - y.preco;
-    const grade = (lista) => `<div class="cast-grid enfeites">${[...lista].sort(ordem).map(cartao).join('')}</div>`;
-    const secao = (titulo, lista, extra = '') => (lista.length
-      ? `<h3 class="enfeites-secao${extra}">${titulo}</h3>${grade(lista)}` : '');
-    const PARTES = {
-      cabeca: t('🎩 Cabeça'), rosto: t('🕶️ Rosto'), pescoco: t('📿 Pescoço'), asas: t('🪶 Asas'),
-      patas: t('🧦 Patas'), cauda: t('🎀 Cauda'), chifre: t('🦄 Chifre'),
-    };
-    const deSempre = ENFEITES.filter((e) => !e.natal);
-
-    this.ui.showOverlay({
-      picker: true,
-      title: t('🎀 Enfeites de {nome}', { nome: this.character.name }),
-      html: VAGAS.map((vaga) => secao(PARTES[vaga] || vaga, deSempre.filter((e) => e.vaga === vaga))).join('')
-        + secao(t('🎄 Natal'), ENFEITES.filter((e) => e.natal), ' natal'),
-      scroll,
-      buttons: [{ label: t('✅ Pronto'), huge: true, onClick: () => this.showHome() }],
-      back: () => this.showHome(),
-    });
-    this.ui.bindExtra((id, el) => this.tocarEnfeite(id, el));
-  }
-
-  // Um toque num enfeite da grade:
-  //
-  //   está usando ......... tira
-  //   é seu ............... veste (e tira o que estava na mesma vaga)
-  //   dá para comprar ..... pergunta antes (ver confirmarEnfeite)
-  //   faltam corações ..... chacoalha e diz quantos faltam
-  tocarEnfeite(id, el) {
-    const enfeite = ENFEITE[id];
-    if (!enfeite) return;
-    if (this.temEnfeite(id)) {
-      sfx.tap();
-      this.vestirEnfeite(id);
-      return;
-    }
-    if (this.coracoes < enfeite.preco) {
-      sfx.deny();
-      this.ui.shakeElement(el);
-      this.ui.toast(t('💗 Faltam {n} corações', { n: enfeite.preco - this.coracoes }));
-      return;
-    }
-    sfx.tap();
-    this.confirmarEnfeite(id);
-  }
-
-  // Antes de gastar os corações, a pergunta. Eles custam muitas corridas para
-  // juntar, e um toque sem querer na grade — que rola com o mesmo dedo —
-  // gastava tudo de uma vez, sem volta.
-  //
-  // Enquanto a criança decide, o enfeite já aparece **vestido** no unicórnio
-  // do palco: é o provador, o mesmo da ficha dos unicórnios. "Agora não" tira
-  // e volta para a grade no mesmo lugar em que ela estava.
-  confirmarEnfeite(id) {
-    const enfeite = ENFEITE[id];
-    const personagem = this.character.id;
-    const scroll = this.ui.extraScroll();
-    this.screen = 'enfeite-compra';
-    vestirEnfeites(this.unicorn, { ...this.vestindoDe(personagem), [enfeite.vaga]: id });
-    this.applyTrackGlow();
-    this.world.burst(this.unicorn.position.clone().setY(2.2), 0xff8fc6);
-    speak(enfeite.name);
-
-    const voltar = () => {
-      vestirEnfeites(this.unicorn, this.vestindoDe(personagem));
-      this.applyTrackGlow();
-      this.showEnfeites({ scroll });
-    };
-    const preco = enfeite.preco;
-    this.ui.showOverlay({
-      title: `${enfeite.emoji} ${enfeite.name}`,
-      html: `
-        <div class="shop">
-          <span class="shop-retrato">
-            <img class="shop-face" src="${getAccessoryPortraits()[id]}" alt="" />
-          </span>
-          <p class="shop-story">${t('Quer trocar os corações por este enfeite?')}</p>
-          <p class="shop-price">${t('Custa <b>💗 {preco}</b> · você tem <b>💗 {tenho}</b>', { preco, tenho: this.coracoes })}</p>
-        </div>
-      `,
-      buttons: [
-        {
-          label: t('💗 Trocar {preco} corações', { preco }),
-          hint: t('ele fica seu para sempre, para todos os unicórnios'),
-          huge: true,
-          onClick: () => this.comprarEnfeite(id, scroll),
-        },
-        { label: t('Agora não'), secondary: true, onClick: voltar },
-      ],
-      back: voltar,
-    });
-  }
-
-  comprarEnfeite(id, scroll) {
-    const enfeite = ENFEITE[id];
-    // Confere de novo na hora de debitar: a tela pode ter ficado aberta.
-    if (!enfeite || this.temEnfeite(id) || this.coracoes < enfeite.preco) {
-      sfx.deny();
-      return this.showEnfeites({ scroll });
-    }
-    update((save) => {
-      save.enfeites.coracoes = (save.enfeites.coracoes || 0) - enfeite.preco;
-      save.enfeites.meus = [...(save.enfeites.meus || []), id];
-    });
-    sfx.power();
-    this.ui.toast(t('{emoji} {nome} é seu!', { emoji: enfeite.emoji, nome: enfeite.name }));
-    // Comprou para vestir: já sai vestido, como estava no provador.
-    this.vestirEnfeite(id, { scroll, vestir: true });
-  }
-
-  // Veste ou tira um enfeite que já é seu. `vestir: true` força vestir (a
-  // compra recém-feita), em vez de alternar.
-  vestirEnfeite(id, { scroll = this.ui.extraScroll(), vestir = false } = {}) {
-    const enfeite = ENFEITE[id];
-    const personagem = this.character.id;
-    const usando = !vestir && this.vestindoDe(personagem)[enfeite.vaga] === id;
-    update((save) => {
-      const atual = { ...(save.enfeites.vestindo?.[personagem] || {}) };
-      atual[enfeite.vaga] = usando ? null : id;
-      save.enfeites.vestindo = { ...(save.enfeites.vestindo || {}), [personagem]: atual };
-    });
-    this.save = getSave();
-    vestirEnfeites(this.unicorn, this.vestindoDe(personagem));
-    this.applyTrackGlow();
-    if (!usando) {
-      this.world.burst(this.unicorn.position.clone().setY(2.2), 0xff8fc6);
-      speak(enfeite.name);
-    }
-    this.showEnfeites({ scroll });
-  }
-
-  // Toca em um power-up na tela de evoluir: sobe de nível se der, ou avisa
-  // que faltam chaves — mesma resposta do resto do jogo para um toque que
-  // não pode fazer o que pediu (a fase trancada, o item sem chave: "toque
-  // que não faz nada parece defeito").
-  levelUpPower(id, el) {
-    if (!POWERUPS[id]) return;
-    const nivel = this.save.powerLevels?.[id] ?? 0;
-    const custo = powerLevelCost(nivel);
-    if (this.wallet < custo) {
-      sfx.deny();
-      this.ui.shakeElement(el);
-      this.ui.toast(t('🔑 Faltam {n} chaves', { n: custo - this.wallet }));
-      return;
-    }
-
-    sfx.power();
-    update((save) => {
-      save.stats.keys = (save.stats.keys || 0) - custo;
-      save.powerLevels = { ...(save.powerLevels || {}), [id]: nivel + 1 };
-    });
-    this.save = getSave();
-    this.world.burst(this.unicorn.position.clone().setY(1.4), POWERUPS[id].color);
-    this.ui.toast(`${POWERUPS[id].emoji} ${t('Subiu de nível!')}`);
-    this.showPowerShop();
+    return storyPages(this.storyEndUnlocked, this.storyCap1Unlocked);
   }
 
   // Pausa: congela a pista e abre as opções. Volta com o mesmo botão, com
@@ -3162,6 +1462,9 @@ export class Game {
   }
 
   start(modeId = this.mode.id, difficultyId = this.difficulty.id) {
+    // As fotos que alguma tela ainda estava tirando (álbum, enfeites) param:
+    // o quadro agora é da corrida.
+    pararFotos();
     sfx.resume();
     music.play(this.track.id);
     this.difficulty = DIFFICULTIES[difficultyId] || DIFFICULTIES[DEFAULT_DIFFICULTY];
@@ -3191,6 +1494,11 @@ export class Game {
 
     this.largar(() => {
       this.ui.showPause(true);
+      // No Livre não tem obstáculo nem vida: o que a criança precisa saber é
+      // quantos itens juntar para vencer.
+      if (this.mode.id === 'baby') {
+        this.ui.toast(t('🎯 Seu objetivo: colecionar {n} itens!', { n: this.goal }), 3800);
+      }
       // A lição começa aqui: a aula do ⚡ só entra se o botão existir nesta
       // combinação de unicórnio e pista.
       if (this.mode.scripted) {
@@ -3252,154 +1560,8 @@ export class Game {
     passo();
   }
 
-  // A lição é sempre com a **Uni no Campo**: é a combinação que todo mundo
-  // tem desde o primeiro dia, e é para ela que as aulas foram escritas (a
-  // barreira do Campo, o obstáculo do Campo). Com outro unicórnio numa pista
-  // comprada, a mesma frase ensinaria outra coisa.
-  //
-  // A troca vale só para esta corrida — o save não é tocado. Quem estava com
-  // a Lua no Oceano a encontra intacta ao voltar, inclusive se fechar o jogo
-  // no meio da aula.
-  startTutorial() {
-    this.tutorialBack = { character: this.character.id, track: this.track.id };
-    this.applyForRun(DEFAULT_CHARACTER, DEFAULT_TRACK);
-    this.start('tutorial');
-  }
 
-  // Troca de unicórnio/pista sem passar pelo save (ao contrário de
-  // setCharacter e setTrack, que gravam a escolha da criança).
-  applyForRun(characterId, trackId) {
-    if (this.character.id !== characterId && CHARACTERS[characterId]) {
-      this.character = CHARACTERS[characterId];
-      this.buildCharacter();
-    }
-    if (this.track.id !== trackId && TRACKS[trackId]) {
-      this.track = TRACKS[trackId];
-      this.buildWorld();
-      this.level = Math.min(this.trackLevels().unlocked, LEVEL_COUNT);
-    }
-  }
-
-  // Devolve o que a criança tinha escolhido antes da lição.
-  restoreAfterTutorial() {
-    if (!this.tutorialBack) return;
-    const { character, track } = this.tutorialBack;
-    this.tutorialBack = null;
-    this.applyForRun(character, track);
-  }
-
-  // ---- A lição do modo Aprender ----------------------------------------
-  //
-  // A aula que **cobra um movimento** (`acao`) não passa sozinha: a seta fica
-  // piscando até a criança fazer, e aí vem o ✅ e o som. Se o que a aula
-  // soltou passar sem que ela tenha feito, a aula recomeça do zero — a lição
-  // é para aprender, e uma aula pulada não ensinou nada.
-  //
-  // As aulas de mostrar (os power-ups, a chave) não cobram nada: passam
-  // quando o item passa.
-  startLesson(indice, tentativa = 0) {
-    this.licao = { i: indice, acao: null, feito: false, tentativa };
-    const aula = this.lessons[indice];
-    if (!aula) return this.finishTutorial();
-
-    this.licao.acao = aula.acao || null;
-    // A aula de ficar no chão não pede movimento nenhum: ela já nasce
-    // cumprida, e só uma batida (lessonMissed) a reprova.
-    this.licao.feito = aula.acao === 'chao';
-    this.ui.setLesson(aula.fala);
-    this.ui.setLessonProgress(indice, this.lessons.length);
-    this.ui.setLessonHint(aula.acao || null);
-    this.world.spawnLessonItems(aula);
-    // Aulas que mostram algo que normalmente leva muito tempo para acontecer.
-    if (aula.mostra === 'chave') {
-      this.showHeartsToKey();
-      sfx.key();
-    }
-  }
-
-  // A criança fez o movimento que a aula pedia?
-  lessonAction(qual) {
-    const l = this.licao;
-    if (!l || !l.acao || l.feito) return;
-    // 'lado' aceita os dois: o que se ensina ali é sair da frente, e tanto
-    // faz para que lado. E 'pular' se dá por satisfeito com o pulo duplo —
-    // quem pulou duas vezes pulou.
-    const serve = l.acao === 'lado' ? (qual === 'esquerda' || qual === 'direita')
-      : l.acao === 'pular' ? (qual === 'pular' || qual === 'pulo-duplo')
-        : l.acao === qual;
-    if (!serve) return;
-
-    l.feito = true;
-    // O som sai já, no toque: é a resposta imediata ao comando. O ✅ fica
-    // para quando a aula fecha de verdade — antes ele aparecia no toque e,
-    // se a criança batesse logo depois, vinha um "bateu, de novo" logo atrás
-    // do certinho verde. Dois sinais opostos em meio segundo.
-    sfx.correct();
-    this.ui.setLessonHint(null);
-  }
-
-  // Bateu no obstáculo da aula. Devolve `true` se isso reprovou a aula.
-  lessonMissed() {
-    const l = this.licao;
-    // A aula do ⚡ não é sobre desviar: bater nela não reprova nada.
-    if (!l || !l.acao || l.acao === 'rapido') return false;
-    l.feito = false;
-    l.bateu = true;
-    return true;
-  }
-
-  updateLesson() {
-    const l = this.licao;
-    if (!l) return;
-    if (this.world.lessonAhead) return;       // a aula ainda está acontecendo
-
-    // Cobrava movimento e não veio: limpa e repete a mesma aula. A cada
-    // tentativa o aviso fica mais explícito — na primeira basta "de novo",
-    // mas quem errou três vezes precisa ouvir o que fazer, não um incentivo.
-    if (l.acao && !l.feito) {
-      this.world.clearLessonItems();
-      sfx.deny();
-      // Quem bateu já ouviu "bateu!" no toast da trombada; repetir aqui só
-      // atrapalha. Quem simplesmente não fez precisa do aviso.
-      if (!l.bateu) {
-        this.ui.toast(t(l.tentativa >= 2 ? RETRY_HELP[l.acao] : 'Vamos tentar de novo 💗'));
-      }
-      return this.startLesson(l.i, l.tentativa + 1);
-    }
-
-    // Passou de verdade: o ✅ é das aulas que cobravam movimento, o confete
-    // é de toda aula vencida — inclusive as de só olhar.
-    if (l.acao) this.ui.lessonCheck();
-    this.ui.confetti();
-    return this.startLesson(l.i + 1);
-  }
-
-  finishTutorial() {
-    this.state = STATE.OVER;
-    this.comemorando = true;
-    this.licao = null;
-    this.restoreAfterTutorial();
-    this.ui.showPause(false);
-    this.ui.setLesson('');
-    this.ui.setLessonHint(null);
-    this.ui.setLessonProgress(0, 0);
-    // A lição não é uma brincadeira escolhida: devolve o modo que estava
-    // guardado, senão o hub ficaria mostrando "Aprender" e o botão JOGAR
-    // repetiria a aula.
-    this.mode = MODES[this.save.choices.mode] || MODES[DEFAULT_MODE];
-    music.cut();
-    sfx.win();
-    this.ui.showOverlay({
-      title: t('Você aprendeu tudo! 🎉'),
-      text: t('Já sabe desviar, pular, pegar as chaves e usar os power-ups. Agora escolha uma brincadeira e corra de verdade.'),
-      buttons: [
-        { label: t('▶️ Quero correr'), huge: true, onClick: () => this.showHome() },
-        { label: t('🔁 Repetir a lição'), onClick: () => this.startTutorial(), secondary: true },
-      ],
-    });
-  }
-
-  endRun({ title, text }) {
+  endRun({ title, text, html = '' }) {
     this.state = STATE.OVER;
     this.ui.showPause(false);
     this.saveBest();
@@ -3407,6 +1569,7 @@ export class Game {
     this.ui.showOverlay({
       title,
       text,
+      html,
       buttons: [
         { label: t('🔁 Jogar de novo'), huge: true, onClick: () => this.start() },
         { label: t('🏠 Início'), onClick: () => this.showHome(), secondary: true },
@@ -3453,6 +1616,8 @@ export class Game {
     this.world.burst(this.unicorn.position.clone().setY(1.6), COLORS.star);
 
     const done = this.goal;
+    // As estatísticas da corrida, como no fim das Fases: corações, chaves e tempo.
+    const resumo = { coracoes: this.hearts, chaves: this.keys, tempo: this.tempoCorrida };
     update((save) => {
       save.stats.wins += 1;
       save.babyLevel += 1;      // da próxima vez a meta é maior
@@ -3464,6 +1629,7 @@ export class Game {
       title: t('Você conseguiu! 🎉'),
       text: t('{nome} juntou os {itens} itens da pista mágica!', { nome: this.character.name, itens: done })
         + `<br><span class="muted">${t('Nível {nivel}: a próxima meta é {meta} itens.', { nivel: this.save.babyLevel, meta: next })}</span>`,
+      html: this.resumoDaCorrida(resumo),
     });
   }
 
@@ -3478,7 +1644,7 @@ export class Game {
     }
     if (this.state !== STATE.PLAYING || this.contando) return;
     const antes = this.player.lane;
-    this.player.lane = THREE.MathUtils.clamp(this.player.lane + dir, 0, LANES.length - 1);
+    this.player.lane = THREE.MathUtils.clamp(this.player.lane + dir, 0, this.faixas().length - 1);
     // Só conta como movimento se ele realmente saiu do lugar: bater na
     // parede da pista não é ter aprendido a mudar de faixa.
     if (this.player.lane !== antes) this.lessonAction(dir < 0 ? 'esquerda' : 'direita');
@@ -3539,9 +1705,16 @@ export class Game {
     };
   }
 
+  // As faixas de agora: as três de sempre, ou as cinco da Ponte de
+  // Arco-Íris enquanto o unicórnio corre nela (ver TRECHO, em world.js).
+  faixas() {
+    return this.world?.ponteLarga ? LANES_PONTE : LANES;
+  }
+
   updatePlayer(dt) {
     const p = this.player;
-    const targetX = LANES[p.lane];
+    const faixas = this.faixas();
+    const targetX = faixas[Math.min(p.lane, faixas.length - 1)];
     // `laneGrip` < 1 deixa a troca de faixa preguiçosa e > 1 a deixa ligeira.
     // A pista e o personagem se multiplicam: o chão escorregadio da Geada
     // atrapalha todo mundo, e por cima disso a Cereja é rápida e o Vovô é
@@ -3560,7 +1733,7 @@ export class Game {
     if (this.track.sideWind && !this.character.windproof) {
       const lado = Math.sin(this.elapsed * 0.22) > 0 ? 1 : -1;
       const empurrao = this.track.sideWind * lado * dt;
-      p.x = THREE.MathUtils.clamp(p.x + empurrao, LANES[0] - 0.9, LANES[LANES.length - 1] + 0.9);
+      p.x = THREE.MathUtils.clamp(p.x + empurrao, faixas[0] - 0.9, faixas[faixas.length - 1] + 0.9);
     }
 
     if (this.powers.boost > 0) {
@@ -3575,9 +1748,22 @@ export class Game {
       // (isso já é o `jumpBoost` do power-up, no impulso inicial), fica
       // também mais longo — demora mais para voltar ao chão.
       const arGlide = (this.character.airGlide ?? 1) * (this.powers.feather > 0 ? POWERUPS.feather.airGlide : 1);
-      p.vy -= GRAVITY * (this.track.gravity ?? 1) * arGlide * dt;
-      p.y += p.vy * dt;
-      if (p.y <= 0) { p.y = 0; p.vy = 0; p.grounded = true; p.jumps = 0; }
+      // `hover` é o Elfo: no ápice do segundo pulo ele para de subir e paira
+      // por um tempo — maior quanto mais rápida a corrida (ver `hoverTime`).
+      // Só uma vez por pulo; encostar no chão rearma.
+      if (this.character.hover && p.jumps >= 2 && !p.hoverUsado && p.vy <= 0) {
+        p.hoverUsado = true;
+        p.hover = hoverTime(this.character, this.progress);
+      }
+      if (p.hover > 0) {
+        p.hover -= dt;
+        p.vy = 0;
+        p.y += Math.sin(this.elapsed * 9) * 0.35 * dt;     // boiando de leve
+      } else {
+        p.vy -= GRAVITY * (this.track.gravity ?? 1) * arGlide * dt;
+        p.y += p.vy * dt;
+      }
+      if (p.y <= 0) { p.y = 0; p.vy = 0; p.grounded = true; p.jumps = 0; p.hover = 0; p.hoverUsado = false; }
     }
 
     if (this.powers.shield > 0) p.invulnerable = 0;
@@ -3621,9 +1807,13 @@ export class Game {
       // alcance normal, senão ele apanharia da pista do lado.
       const alcance = e.userData.halfWidth
         ?? (e.userData.kind === 'obstacle' ? 1.1 : 1.1 * (this.character.reach ?? 1));
-      if (Math.abs(e.position.x - p.x) > alcance) continue;
+      // O clone (power-up) pega o que se coleta na faixa dele, mas é
+      // intangível: obstáculo só olha para o unicórnio de verdade.
+      const naFaixa = (x) => Math.abs(e.position.x - x) <= alcance;
+      const ehObstaculo = e.userData.kind === 'obstacle';
+      if (!naFaixa(p.x) && (ehObstaculo || !this.clone || !naFaixa(this.clone.x))) continue;
 
-      if (e.userData.kind === 'obstacle') {
+      if (ehObstaculo) {
         if (e.userData.knocked) continue;      // esse já foi lá para cima
         // A onda da Bomba Arco-Íris já o pegou: ele está encolhendo e subindo,
         // não machuca mais ninguém.
@@ -3641,9 +1831,10 @@ export class Game {
         this.takePower(e, i);
       } else if (e.userData.kind === 'key') {
         this.collectKey(e, i);
+      } else if (e.userData.kind === 'bau') {
+        this.collectBau(e, i);
       } else if (e.userData.kind === 'sticker') {
-        // O cartão fica no alto: só cola com um pulo (ver STICKER, world.js).
-        if (p.y < (e.userData.pular ?? 0)) continue;
+        // Pega-se como os outros itens: no chão ou pulando.
         this.collectSticker(e, i);
       } else {
         // Corações e estrelas são generosos: pegam mesmo no meio do pulo.
@@ -3736,130 +1927,11 @@ export class Game {
     if (this.mode.id === 'levels' && this.keys >= this.mode.keys) this.levelComplete();
   }
 
-  // Pegou o cartão dourado: a figurinha vai para o álbum. Se ela fechou a
-  // página da pista, vem junto o prêmio em chaves.
-  collectSticker(entity, index) {
-    const figurinha = FIGURINHA[entity.userData.figurinha];
-    this.world.burst(entity.position, 0xffd166);
-    this.world.group.remove(entity);
-    this.world.entities.splice(index, 1);
-    if (!figurinha) return;
-
-    const nova = !this.temFigurinha(figurinha.id);
-    update((save) => {
-      save.figurinhas = { ...(save.figurinhas || {}), [figurinha.id]: (save.figurinhas?.[figurinha.id] || 0) + 1 };
-    });
-    this.save = getSave();
-    this.ui.pop();
-
-    const pagina = figurinhasDaPista(figurinha.pista);
-    const completou = nova && pagina.every((f) => this.temFigurinha(f.id));
-    if (completou) {
-      update((save) => { save.stats.keys = (save.stats.keys || 0) + PAGE_REWARD; });
-      this.ui.setWallet(this.wallet, false);
-      sfx.key();
-      this.ui.toast(t('📒 Página completa! +{n} chaves', { n: PAGE_REWARD }));
-    } else {
-      sfx.star();
-      this.ui.toast(t('📒 Figurinha nova: {nome}!', { nome: figurinha.name }));
-    }
-    speak(figurinha.name);
-  }
-
-  temFigurinha(id) {
-    return (this.save.figurinhas?.[id] || 0) > 0;
-  }
-
   // O álbum: uma página por pista, quatro figurinhas em cada. Abre na
   // página da pista escolhida, que é onde a próxima figurinha vai nascer.
   //
   // A que falta aparece como sombra, com um ?: dá para ver o contorno do
   // que procurar, mas não o que é.
-  showAlbum(pagina = null) {
-    this.fecharViewer();
-    this.state = STATE.READY;
-    this.screen = 'album';
-    this.ui.showPause(false);
-    this.ui.setWallet(this.wallet, true);
-
-    const pistas = TRACK_LIST;
-    const indice = pagina ?? Math.max(0, pistas.findIndex((p) => p.id === this.track.id));
-    const pista = pistas[(indice + pistas.length) % pistas.length];
-    const daPagina = figurinhasDaPista(pista.id);
-    const fotos = getStickerPortraits(daPagina);
-    const coladas = daPagina.filter((f) => this.temFigurinha(f.id)).length;
-    const total = FIGURINHAS.filter((f) => this.temFigurinha(f.id)).length;
-    const aberta = this.isOwned('track', pista.id);
-
-    const slots = daPagina.map((f) => {
-      const tem = this.temFigurinha(f.id);
-      return `<button class="album-slot${tem ? ' tem' : ''}" data-pick="f:${f.id}" aria-label="${tem ? f.name : '?'}">`
-        + `<img class="album-foto" src="${fotos[f.id]}" alt="" />`
-        + `<span class="album-nome">${tem ? f.name : '?'}</span></button>`;
-    }).join('');
-
-    const rodape = coladas === daPagina.length
-      ? t('✨ Página completa!')
-      : aberta
-        ? t('{n} de {total} · os cartões dourados aparecem correndo nesta pista', { n: coladas, total: daPagina.length })
-        : t('🔒 Abra esta pista para achar as figurinhas dela');
-
-    this.ui.showOverlay({
-      title: t('📒 Álbum · {n} de {total}', { n: total, total: FIGURINHAS.length }),
-      html: `
-        <div class="album">
-          <div class="album-topo">
-            <button class="album-seta" data-pick="ant" aria-label="${t('Página anterior')}">⬅️</button>
-            <span class="album-pista">${pista.emoji} ${pista.name}</span>
-            <button class="album-seta" data-pick="prox" aria-label="${t('Próxima página')}">➡️</button>
-          </div>
-          <div class="album-grade">${slots}</div>
-          <p class="album-conta">${rodape}</p>
-        </div>`,
-      buttons: [{ label: t('⬅️ Voltar'), onClick: () => this.showHome() }],
-      back: () => this.showHome(),
-    });
-    const atual = pistas.indexOf(pista);
-    this.ui.bindExtra((qual, el) => {
-      if (qual.startsWith('f:')) {
-        const id = qual.slice(2);
-        if (this.temFigurinha(id)) { sfx.tap(); this.showFigurinha(id, atual); return; }
-        // A que falta não abre: chacoalha e diz onde ela se acha.
-        el.classList.remove('nao');
-        void el.offsetWidth;
-        el.classList.add('nao');
-        this.ui.toast(aberta
-          ? t('📒 Ache correndo na pista {pista}!', { pista: pista.name })
-          : t('🔒 Abra esta pista para achar as figurinhas dela'));
-        return;
-      }
-      sfx.tap();
-      if (qual === 'ant') this.showAlbum((atual - 1 + pistas.length) % pistas.length);
-      if (qual === 'prox') this.showAlbum((atual + 1) % pistas.length);
-    });
-  }
-
-  // Uma figurinha do álbum, grande: o cartão dourado com o modelo, o nome
-  // e a pista de onde ela veio. Voltar devolve à mesma página do álbum.
-  showFigurinha(id, pagina) {
-    const f = FIGURINHA[id];
-    const pista = TRACKS[f.pista];
-    const foto = getStickerPortraits([f])[f.id];
-    this.screen = 'figurinha';
-    this.ui.showOverlay({
-      title: `${pista.emoji} ${pista.name}`,
-      html: `
-        <div class="figurinha-grande">
-          <img class="figurinha-foto" src="${foto}" alt="" />
-          <span class="figurinha-nome">${f.name}</span>
-          <p class="figurinha-historia">${f.story}</p>
-          <span class="figurinha-numero">${f.ordem + 1} / ${STICKERS_PER_PAGE}</span>
-        </div>`,
-      buttons: [{ label: t('📒 Voltar ao álbum'), huge: true, onClick: () => this.showAlbum(pagina) }],
-      back: () => this.showAlbum(pagina),
-    });
-    speak(`${f.name}. ${f.story}`);
-  }
 
   // Pegou um power-up: guarda o tempo dele e avisa na tela.
   takePower(entity, index) {
@@ -3910,10 +1982,75 @@ export class Game {
       return;
     }
 
+    if (power.id === 'clone') this.startClone();
+
     // `powerTime` é o Sol: o dia dele é mais longo.
     this.powers[power.id] = power.duration * (this.character.powerTime ?? 1) * bonusNivel;
     this.powerDurations[power.id] = this.powers[power.id];
     if (power.id === 'shield') this.player.invulnerable = 0;   // para de piscar
+  }
+
+  // Clone: uma cópia translúcida do unicórnio que se separa dele, vai para
+  // uma faixa sorteada (outra que não a de agora), corre lá pegando o que se
+  // coleta — sem nunca bater em obstáculo, ver `checkCollisions` — e, no
+  // fim do tempo, volta e some dentro do original. É um unicórnio de
+  // verdade, como os ecos (`buildEchoes`), só que pintado de um material só.
+  startClone() {
+    if (this.clone) return;        // pegou outro: o tempo é renovado, o clone fica
+    const p = this.player;
+    const faixas = this.faixas();
+    const opcoes = faixas.map((_, i) => i).filter((i) => i !== p.lane);
+    const lane = opcoes[Math.floor(Math.random() * opcoes.length)] ?? p.lane;
+
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xcfe6ff, transparent: true, opacity: 0, depthWrite: false, fog: false,
+    });
+    const mesh = createUnicorn(this.character);
+    mesh.traverse((o) => {
+      if (!o.isMesh) return;
+      const antigo = o.material;
+      Array.isArray(antigo) ? antigo.forEach((m) => m.dispose()) : antigo.dispose();
+      o.material = material;
+      o.castShadow = false;
+      o.receiveShadow = false;
+    });
+    mesh.renderOrder = 1;
+    mesh.position.copy(this.unicorn.position);
+    this.scene.add(mesh);
+    this.clone = { mesh, material, x: p.x, alvoX: faixas[lane], saida: 0 };
+    this.world.burst(new THREE.Vector3(p.x, p.y + 1, 0), POWERUPS.clone.color);
+  }
+
+  disposeClone() {
+    if (!this.clone) return;
+    this.scene.remove(this.clone.mesh);
+    this.clone.mesh.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+    this.clone.material.dispose();
+    this.clone = null;
+  }
+
+  updateClone(dt, worldSpeed, playing) {
+    const c = this.clone;
+    if (!c) return;
+    const p = this.player;
+    if (playing) c.saida += dt;
+    const cfg = POWERUPS.clone;
+    // Acabou o tempo (ou a corrida): o clone já voltou, não há mais o que mostrar.
+    if (this.powers.clone <= 0 && playing) { this.disposeClone(); return; }
+
+    const suave = (k) => { const a = THREE.MathUtils.clamp(k, 0, 1); return a * a * (3 - 2 * a); };
+    const indo = suave(c.saida / cfg.leaveTime);
+    const voltando = suave(this.powers.clone / cfg.returnTime);
+    const k = Math.min(indo, voltando);          // 0 = dentro do unicórnio, 1 = na faixa
+    c.x = THREE.MathUtils.lerp(p.x, c.alvoX, k);
+    c.material.opacity = cfg.opacity * Math.min(1, k * 3);
+
+    const visivel = this.state === STATE.PLAYING || this.state === STATE.PAUSED;
+    c.mesh.visible = visivel && k > 0.02;
+    if (!visivel) return;
+    c.mesh.position.set(c.x, this.unicorn.position.y, this.unicorn.position.z);
+    c.mesh.rotation.x = this.unicorn.rotation.x;
+    animateUnicorn(c.mesh, this.elapsed - 0.12, worldSpeed * 0.14, p.grounded);
   }
 
   // Ímã ligado: os corações e estrelas por perto vêm voando até o unicórnio.
@@ -4069,6 +2206,21 @@ export class Game {
     if (this.lives <= 0) this.gameOver();
   }
 
+  // Numa tela de escolha (enfeites, unicórnios, pistas, álbum…) a pista fica
+  // parada e nada nela é urgente: só o unicórnio girando no palco. No celular
+  // isso roda a 30 quadros por segundo em vez de 60 — metade do trabalho da
+  // GPU, que ainda está dividindo o aparelho com a lista que rola por cima.
+  // O lobby (sem bandeja) e a corrida continuam no ritmo cheio.
+  emTelaDeEscolha() {
+    return this.state === STATE.READY && !!this.ui.palco();
+  }
+
+  quadro(agora) {
+    if (this.handheld && this.emTelaDeEscolha() && agora - (this.ultimoQuadro || 0) < 30) return;
+    this.ultimoQuadro = agora;
+    this.tick();
+  }
+
   tick() {
     const dt = Math.min(this.clock.getDelta(), 0.05);
     // Durante a contagem o mundo escorre devagar (o mesmo passo das telas de
@@ -4084,6 +2236,7 @@ export class Game {
       const ritmo = this.mode.speedRamp * (this.character.speedRamp ?? 1);
       this.speed = Math.min(teto, this.speed + ritmo * dt);
       this.score += this.speed * dt * 0.6;
+      this.tempoCorrida += dt;
       this.ui.setScore(this.score);
       this.updatePowers(dt);
       this.attractNearby(dt);
@@ -4101,14 +2254,22 @@ export class Game {
     const congelado = paused || (this.contando && this.retomando);
     // Fim de corrida com a bandeja do resultado aberta: a pista para e o
     // unicórnio vem para o palco (ver noPalcoDoResultado).
-    const resultado = this.state === STATE.OVER && !!this.ui.palco();
+    const resultado = this.state === STATE.OVER && (!!this.ui.palco() || this.festa);
+    // Abrindo o baú a pista também para: o baú é o centro da tela, e a
+    // pista rolando atrás dele tirava a atenção da tampa abrindo.
+    // E com uma tela de escolha aberta: a pista corria atrás da lista, sem
+    // ninguém olhar, só gastando bateria e quadros.
+    const parada = congelado || resultado || this.screen === 'bau' || this.emTelaDeEscolha();
+    // O Desacelerador multiplica por cima do resto: a pista toda anda mais
+    // devagar, e dá mais tempo de olhar e desviar.
+    const devagar = playing && this.powers.slow > 0 ? POWERUPS.slow.speed : 1;
     const worldSpeed = playing
-      ? this.speed * (boosting ? POWERUPS.boost.speed : rushing ? RUSH_SPEED : 1)
-      : congelado || resultado ? 0 : this.mode.startSpeed * 0.35;
+      ? this.speed * (boosting ? POWERUPS.boost.speed : rushing ? RUSH_SPEED : 1) * devagar
+      : parada ? 0 : this.mode.startSpeed * 0.35;
 
     // No turbo a câmera abre um pouco: dá sensação de velocidade. No ⚡ ela
     // abre menos, porque ali o unicórnio continua no chão.
-    const wantedFov = this.baseFov + (boosting ? 7 : rushing ? 4 : 0);
+    const wantedFov = this.baseFov + (boosting ? 7 : rushing ? 4 : devagar < 1 ? -3 : 0);
     if (Math.abs(this.camera.fov - wantedFov) > 0.05) {
       this.camera.fov += (wantedFov - this.camera.fov) * Math.min(1, 5 * dt);
       this.camera.updateProjectionMatrix();
@@ -4129,14 +2290,29 @@ export class Game {
       }
     }
 
-    // No lobby e nos enfeites a pista corre vazia: sem obstáculo, coração,
-    // estrela nem power-up passando pelo unicórnio — o palco é só dele. (Quem
-    // abre essas telas já tira o que havia na pista; aqui nada novo nasce.)
-    const palcoVazio = this.state === STATE.READY && PALCO_VAZIO.has(this.screen);
-    this.world.update(dt, worldSpeed, playing ? this.progress : 0, this.elapsed, { semItens: palcoVazio });
+    // Em **todo** menu a pista corre vazia: sem obstáculo, coração, estrela,
+    // power-up, chave, figurinha nem placa passando pelo unicórnio — o palco
+    // é só dele. Vale para o lobby e para qualquer tela aberta dele (pistas,
+    // unicórnios, enfeites, álbum, loja…) e para a bandeja do resultado.
+    // Antes só a tela inicial ficava vazia, e nas outras a pista voltava a
+    // encher de itens atrás do cartão.
+    //
+    // O que sobrou de uma corrida some na hora (quem chega a um menu vindo
+    // do fim da corrida, sem passar pelo `reset`, trazia a pista junto). Na
+    // batida, antes do resultado abrir, nada novo nasce, mas o obstáculo em
+    // que ele bateu continua ali.
+    const pistaDeMenu = this.state === STATE.READY || resultado;
+    if (pistaDeMenu) this.world.esvaziarPista();
+    // Com a pista parada (pausa, contagem para voltar, baú) também não nasce
+    // nada: o relógio das linhas continuava correndo, e cada linha nova
+    // nascia no mesmo ponto lá na frente, empilhando itens e obstáculos
+    // uns dentro dos outros até a pista voltar a andar.
+    const semItens = pistaDeMenu || this.state === STATE.OVER || parada;
+    this.world.update(dt, worldSpeed, playing ? this.progress : 0, this.elapsed, { semItens });
     if (!congelado) {
-      animateUnicorn(this.unicorn, this.elapsed, worldSpeed * 0.14, this.player.grounded, this.powers.feather > 0);
+      animateUnicorn(this.unicorn, this.elapsed, worldSpeed * 0.14, this.player.grounded, this.powers.feather > 0 || this.player.hover > 0);
       this.updateEchoes(worldSpeed);
+      this.updateClone(dt, worldSpeed, playing);
       updateCharacterAura(this.charAura, dt, this.elapsed, worldSpeed);
     }
     updateAuras(this.auras, this.powers, this.elapsed);
@@ -4181,6 +2357,9 @@ export class Game {
       // O Brasa e o Vovô são maiores que os outros: a câmera recua na mesma
       // medida, senão as asas deles invadiam as bolhas das laterais.
       lobby = { ...base, distance: base.distance * recuo * (this.character.scale || 1) };
+    } else if (this.festa) {
+      const escala = this.character.scale || 1;
+      lobby = { ...FESTA.camera, distance: FESTA.camera.distance * escala };
     } else if (preview || resultado) {
       lobby = this.enquadrarBandeja();
     }
@@ -4189,11 +2368,52 @@ export class Game {
     const lado = lobby?.lado || 0;
     const alturaAlvo = lobby ? lobby.height : this.camView.height * (preview ? 0.95 : 1);
     const distanciaAlvo = lobby ? lobby.distance : this.camView.distance * previewZoom;
-    this.camera.position.x += (this.player.x * 0.4 + lado - this.camera.position.x) * follow;
+    // Na ponte larga (cinco faixas) a câmera acompanha mais de perto o
+    // lado para onde ele vai: com o celular em pé, as faixas de fora
+    // ficavam fora da tela.
+    const ceu = this.world?.ceu ?? 0;
+    this.camera.position.x += (this.player.x * (0.4 + 0.45 * ceu) + lado - this.camera.position.x) * follow;
     this.camera.position.y += (alturaAlvo + this.player.y * 0.35 - this.camera.position.y) * follow;
     this.camera.position.z += (distanciaAlvo - this.camera.position.z) * follow;
-    this.camera.lookAt(this.player.x * 0.25 + lado, (lobby ? lobby.look : previewLook) + this.player.y * 0.3, preview || resultado ? -3 : -8);
+    this.camera.lookAt(this.player.x * (0.25 + 0.6 * ceu) + lado, (lobby ? lobby.look : previewLook) + this.player.y * 0.3, preview || resultado ? -3 : -8);
 
+    this.esvaziarFundo(this.emTelaDeEscolha());
     this.renderer.render(this.scene, this.camera);
   }
+
+  // Nas telas de escolha o palco fica vazio: sem pista, cenário, nuvens nem
+  // céu pintado, só uma cor lisa atrás do unicórnio. É o que mais pesa no
+  // celular — o cenário inteiro era desenhado a cada quadro atrás de uma
+  // lista que cobre metade da tela. Ao sair, o céu da pista volta como estava.
+  esvaziarFundo(vazio) {
+    if (vazio === !!this.fundoVazio || !this.world) return;
+    this.fundoVazio = vazio;
+    this.world.root.visible = !vazio;
+    if (vazio) {
+      this.fundoGuardado = this.scene.background;
+      this.scene.background = new THREE.Color(FUNDO_VAZIO);
+    } else {
+      this.scene.background = this.fundoGuardado;
+      this.fundoGuardado = null;
+    }
+  }
 }
+
+// Os métodos que moram em src/game/telas/ (ver o comentário de cada arquivo).
+Object.assign(
+  Game.prototype,
+  metodosDoAlbum,
+  metodosDosEnfeites,
+  metodosDaMissao,
+  metodosDaLoja,
+  metodosDaPintura,
+  metodosDoTempo,
+  metodosDaCopia,
+  metodosDaTrilha,
+  metodosDaHistoria,
+  metodosDasBoasVindas,
+  metodosDosPerfis,
+  metodosDosAdultos,
+  metodosDasEscolhas,
+  metodosDaLicao,
+);

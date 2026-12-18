@@ -3,7 +3,7 @@
 **Jogar: <https://unicorn-rush-ten.vercel.app>**
 
 Jogo infantil de corrida feito com [three.js](https://threejs.org/): vinte e
-dois unicórnios correm por dezessete pistas mágicas juntando corações e chaves,
+dois unicórnios correm por dezoito pistas mágicas juntando corações e chaves,
 desviando de obstáculos e pegando power-ups. Fala português e inglês, e lê as
 fichas em voz alta para quem ainda não lê. Roda no navegador, sem build e sem
 nada vindo de fora — dá até para instalar no celular e jogar offline.
@@ -162,7 +162,7 @@ corrida. Fora das pistas dele o botão nem aparece.
 | 🫧 Chiclete | Doces | os doces são a casa dela |
 | 🍃 Musgo | Campo, Selva | o campo e a mata fechada são o quintal dele |
 | 🌊 Onda | Oceano, Praia | nasceu na espuma: o mar inteiro é dela |
-| 🧊 Floco | Geada, Noite | a geada é dele, e a noite gela do mesmo jeito |
+| 🧊 Floco | Geada, Polo Norte, Noite | a geada é dele, e a noite gela do mesmo jeito |
 | 🥥 Coco | Praia, Frutas, Outono | a praia é dele, no pomar também se dá bem, e é o único marrom do elenco — a cor do tapete de folhas e troncos |
 | ☄️ Cometa | Espaço | ele é de lá |
 | 🍒 Cereja | **Parque**, Doces | o parque é dela: é onde mais se desvia |
@@ -208,12 +208,18 @@ Cada um tem corpo, crina, chifre, asas, marca na anca e rastro próprios:
 | 🍿 | **Pipoca** 🔑 75 | **creme de pipoca** com o vermelho da caixa listrada, crina de milho estourando, estrela vermelha na anca; **cada coração vale 2** | Mora onde a música nunca para, entre o carrossel do Parque e as pedras do Vilarejo. Onde ele passa cheira a manteiga. |
 | 🐚 | **Pérola** 🔑 81 | **branco-perolado** com reflexo rosa e azul, asa de véu, concha na anca; **acha mais chaves mágicas** | Cresceu dentro de uma concha, no escuro do fundo do mar. Enxerga onde ninguém enxerga — e acha chaves que passariam despercebidas. |
 | 💫 | **Eco** 🏆 | **branco-lilás de neblina**, asa de véu, coração roxo na anca; **o eco dele pega o que está na faixa ao lado**. Não tem preço: aparece quando os 21 amigos estiverem livres | Era invisível, e só a alegria podia deixá-lo visível. De tanto esperar sozinho, achou que prendendo todo mundo teria amigos. Foi a Uni quem o encontrou. |
+| 🎄 | **Elfo** 🔑 99 · *extra* | **creme de gengibre**, crina vermelha, verde e branca, chifre vermelho, sino dourado na anca; **no segundo pulo paira no ar — quanto mais rápido corre, mais tempo** (de 1 s a ~1,5 s). Voa no Polo Norte, na Geada e na Noite | Passou tanto tempo entre as renas do Papai Noel que aprendeu a voar como elas; no reino mágico ainda não voa longe, só boia um pouco. |
+
+**Extras** (`extra: true` em `characters.js`, como o Elfo) são unicórnios de
+bônus: fazem parte do pacote pago (capítulo 2), compram-se com chaves, mas
+**não contam** para libertar os amigos nem para o fim da história. Têm uma
+seção própria ("✨ Extras") no fim da grade de unicórnios.
 
 Tudo isso é dado, não código: cada personagem é uma entrada em
 `src/models/characters.js` com as cores, o estilo do chifre, das asas
 (`feather`, `ray`, `veil` ou `bat`), a marca da anca (`rainbow`, `sun`, `moon`,
 `star`, `heart`, `flame`, `leaf`, `wave`, `bubble`, `snowflake`, `comet`,
-`shell`, `bolt`, `diamond`), as cores e a largura do rastro e, se quiser, o `price` em chaves, o tamanho
+`shell`, `bolt`, `diamond`, `bell`), as cores e a largura do rastro e, se quiser, o `price` em chaves, o tamanho
 (`scale`), as proporções (`proportions`: cabeça, olhos e pernas — é o que faz
 a Lulu parecer um bebê e o Brasa parecer adulto), o `fiery` (que acende a
 crina e o rabo em chamas) e a `voice`, que é o tom dos sons de coleta (1 é o
@@ -291,45 +297,36 @@ mesma informação que a criança que lê recebe.
 Só aparece com a voz ligada: sem ela o botão não faria nada, e um botão que
 não faz nada é pior do que nenhum.
 
-### A voz da Aria (narração gravada)
+### A voz do aparelho
 
-Quem lê em voz alta é a **Aria**, a narradora do jogo — a mesma voz em
-português e em inglês, alegre e jovial. As falas não são geradas na hora:
-foram **gravadas antes**, no ElevenLabs, e moram em `assets/voz/<idioma>/`,
-um mp3 por fala. O jogo só toca arquivo, então continua valendo o que a voz
-do aparelho garantia — nada sai do aparelho, não custa nada para quem joga
-e funciona offline (cada fala entra no cache do service worker na primeira
-vez que toca).
+Quem lê em voz alta é a voz do próprio aparelho (`speechSynthesis`), no
+idioma do jogo (`pt-BR` / `en-US`): nada sai do aparelho, não custa nada e
+funciona offline. O jogo escolhe sozinho a melhor voz instalada, numa nota
+em `src/game/speech.js`: idioma certo antes de tudo, depois as vozes da
+lista `PREFERIDAS`, um bônus para as versões de qualidade (Premium,
+Aprimorada/Enhanced, Natural, Neural) e o fim da fila para as vozes de
+brincadeira do Mac (Eddy, Grandma, Rocko…). O adulto pode trocar em
+"Trocar a voz", no cantinho dos adultos, quando o aparelho tem mais de uma
+(a ⭐ marca a que o jogo escolheria). Cada fala nova corta a anterior.
 
-- **Como o jogo acha o arquivo:** o nome é a chave do próprio texto
-  (`chaveDaFala`, FNV-1a do texto sem emoji nem HTML). Por isso todas as
-  frases são montadas em `src/game/falas.js`, pelas mesmas funções que o
-  script de gravação usa: o texto pedido é letra por letra o gravado.
-- **O que não tem gravação** — uma frase nova, ainda não gravada — cai na
-  voz do aparelho, como era antes. Nada fica mudo. O `npm run check` avisa
-  quantas falas de cada idioma estão sem gravação.
-- **Para gravar:** `npm run vozes` grava só o que falta e apaga a gravação
-  de textos que mudaram. A chave é `ELEVENLABS_API_KEY`, do ambiente ou de
-  um `.env` na raiz (fora do git). `--simular` só conta falas e caracteres;
-  `--forcar` regrava tudo (para trocar a voz ou o tom); `--idioma pt` e
-  `--limite 5` servem para testar.
-- **O tom:** as comemorações ("… é sua!", "Você venceu a pista…") vão com
-  `[excited]`, o resto com `[cheerfully]`. Em português o texto leva
-  também `[Brazilian Portuguese accent]`: a Aria é americana, e sem a marca
-  ela fala português com sotaque de fora.
-- **Pronúncia:** `PRONUNCIA`, em `scripts/vozes.mjs`, troca palavras **só no
-  texto enviado** ao ElevenLabs — a chave do arquivo continua sendo o texto
-  do jogo. Sem acento, a Aria lia "Uní"; o nome é "Úni", então em português
-  ela recebe "Úni". O `index.json` guarda o texto exato enviado de cada fala
-  (`enviados`): mudou a pronúncia, o tom ou a marca, o `npm run vozes`
-  regrava só as falas afetadas, sem precisar de `--forcar`.
-- **Tocando:** a fala sai pelo contexto de áudio do jogo, e não por um
-  `<audio>` — o contexto já foi liberado pelo primeiro toque, e o iPhone
-  recusa um `<audio>` que comece depois de um `await`. O arquivo vem por
-  `fetch` inteiro, porque o service worker não guarda resposta parcial. A
-  música abaixa enquanto a Aria fala, e cada fala nova corta a anterior.
-- **O cantinho dos adultos** não mostra mais "Trocar a voz" onde há
-  gravação: ali a voz é sempre a da Aria.
+Para a voz ficar bem melhor no iPhone/iPad ou no Mac, vale baixar a versão
+de qualidade da Luciana: Ajustes › Acessibilidade › Conteúdo Falado › Vozes
+› Português (Brasil) › Luciana › **Aprimorada** (ou Premium). O jogo passa a
+usá-la sozinho.
+
+**Todo botão dos menus fala o próprio nome** quando tocado ("Pintar", depois
+"Livre" ou "Por números", o nome do desenho, "Voltar"…), para guiar quem
+ainda não lê — `guiarPelaVoz`, no `Game.js`. Vale para o `#overlay` e a
+tela de pintar (fora as bolinhas de cor e as setas); se a tela aberta tiver
+fala própria, ela corta esta e fala por cima. Um desenho trancado diz por
+que não abriu.
+
+As frases que a voz diz (a ficha, a vitória, "… é sua!") são montadas em
+`src/game/falas.js`, que também tira os emoji e o HTML antes de falar.
+
+Já houve uma narração gravada no ElevenLabs (a "Aria", `assets/voz/` e
+`npm run vozes`). Saiu na v0.56 porque a voz não agradou; está no histórico
+do git, se um dia voltar.
 
 ### Ver de perto e girar
 
@@ -390,7 +387,7 @@ nada girando nem caindo.
 
 Também dá para escolher por onde correr — a pista muda o céu, a neblina, a
 luz, o chão, os enfeites das laterais, os bichinhos que voam por perto e até
-os obstáculos. São **17 pistas**, e **as dezessete estão prontas** — a grade de
+os obstáculos. São **18 pistas**, e **as dezoito estão prontas** — a grade de
 pistas não tem mais espaço vazio (`TRACK_SLOTS`, em `tracks.js`). Só o
 **Campo** vem liberado — as outras são trocadas por chaves:
 
@@ -410,6 +407,7 @@ pistas não tem mais espaço vazio (`TRACK_SLOTS`, em `tracks.js`). Só o
 | 🚀 | **Espaço** | **Não tem chão, nem serra no horizonte, nem nuvem** — só a faixa da pista flutuando no vazio, e é isso que dá a sensação de voo. As **estrelas ficam em cima e embaixo** da linha da pista, então dá para vê-las por baixo. Em volta, **discos voadores** com cúpula de vidro, luzinhas e facho apontando para baixo, muito **cascalho e pedaços de asteroide** espalhados, e — raros, mais ou menos um em dez enfeites — **planetas**, que saem em quatro tipos sorteados: listrado como Júpiter, de anéis múltiplos, cheio de crateras ou com lua e órbita próprias; atravessando o campo de visão, **meteoritos** com núcleo de pedra irregular, a frente em brasa, cauda de três camadas que pulsa e fagulhas tremendo na esteira. O unicórnio acende e ganha halo, e a **gravidade é baixa**: o pulo sobe 1,85× e desce devagar. |
 | 🍂 | **Outono** | Chão e céu em tons quentes: árvores de copa rala em laranja, vermelho e dourado (a mesma construção da árvore do Campo, só que com menos folha e outra paleta), montinhos de folhas caídas rente ao chão, cogumelos e pedras com musgo. **Folhas caindo de verdade** no ar — mais devagar que a neve da Geada, e balançando de lado a lado em vez de girar reto — e passarinhos cruzando o céu. Obstáculos de abóbora, tronco caído e pedra. |
 | 🦜 | **Selva** | Mata fechada: mais árvore que qualquer outra pista de mato, com **raízes que se espalham na base**, folhas largas saindo da copa bem verde e saturada (nada do tom pastel do Campo), e de vez em quando uma **árvore bem maior que as outras** (mesma árvore, escala 2,3×). Cipós pendurados de um galho com apoio de tronco até o chão — sem tronco, o cipó parecia flutuar no nada — em elos com folhinhas de vez em quando, e pedras com musgo. No ar, **borboletas, papagaios coloridos e moscas** — o papagaio é o passarinho do Céu com cor viva e cauda comprida, a mosca é bem menor e mais escura que a abelha, com voo em ziguezague nervoso em vez da curva suave de qualquer outro bichinho. Obstáculos de nó de cipós, tronco caído e pedra. |
+| 🎅 | **Polo Norte** | Véspera de Natal no gelo: **árvores de Natal** (quatro andares, fio dourado, bolas, luzinhas acesas e a estrela), a **oficina do Papai Noel** (toras, telhado vermelho nevado, janela acesa, chaminé e fio de luzinhas), o **Papai Noel** acenando (**raríssimo**: `raros: { santa: 0.02 }` na pista, ~2 em cada 100 enfeites), **elfos** de gorro com sininho levando presentes, **casinhas de Natal** (parede de cor de bala, telhado nevado, pingentes, luzinhas e pinheirinho ao lado), o **trenó** com o saco de presentes, a **rena de nariz vermelho** e pilhas de presentes — além do pinheiro nevado e do boneco de neve da Geada e da bengala doce dos Doces. Céu azul-noite com lua grande, faixas vermelhas no chão, neve caindo e chão escorregadio (mas menos que a Geada). Obstáculos de **presente gigante**, bloco de gelo e pedra; a cortina de pingentes tem trave vermelha e a barreira vem com presentinhos em cima. Música: *Guizos de Natal*. |
 
 As montanhas do fundo nascem sempre a pelo menos 20 unidades do meio da
 pista, então nenhuma cai em cima do caminho.
@@ -484,7 +482,7 @@ A música também acompanha o que acontece na corrida:
 - **Troca suave:** ao trocar de tema (lobby, livro, pista), o que sai desce
   e o novo sobe em meio segundo, em vez de um corte seco.
 - **Botão 🔇:** cala a música **e** os efeitos — todos os efeitos passam por
-  um volume só em `audio.js`. A narração (a voz da Aria) é outra via e
+  um volume só em `audio.js`. A voz que lê em voz alta é a do aparelho e
   não passa por ele.
 
 **Modo leve.** Medido num Mac, a mesa de som inteira gasta uns 2% da thread
@@ -902,6 +900,36 @@ Isso encaixa com a loja: a criança termina as doze do Campo, compra os Doces
 e ganha um caminho inteiro de novo. Um save do formato antigo (uma sequência
 só, sem pista) é migrado para o Campo, que é a pista que vem liberada.
 
+A tela das fases tem duas vistas, trocadas pelos botões **Trilha** e
+**Grade** no alto (a escolha fica em `choices.vistaFases`, no save de cada
+criança; a trilha é a que vem de começo). A grade é a de sempre, quatro por
+fileira. A trilha (`Game.trilhaDasFases`) é um caminho que serpenteia de cima
+para baixo, da fase 1 até a bandeira 🏁: o trecho já andado fica pontilhado
+de rosa, as fases feitas ficam douradas com estrela, as trancadas com
+cadeado, e o retrato do unicórnio da criança (com os enfeites) fica parado em
+cima da fase da vez — a próxima a abrir —, olhando para onde vai. A tela
+abre rolada até ele, e tocar nele ou na bolinha começa a fase.
+
+O **▶️ Próxima fase** do fim de uma fase passa pela trilha (mesmo para quem
+escolheu a grade): ela abre com o unicórnio na fase que acabou de vencer,
+ele anda pulando pela curva da estrada até a próxima
+(`Game.caminharNaTrilha`, a mesma Bézier do SVG) e a fase começa sozinha
+quando ele chega. Tocar numa fase no meio do caminho joga na hora.
+
+O fundo da trilha é a própria pista: o céu e o chão nas cores dela, a
+estrada na cor do caminho e do meio-fio, e o cenário com **os modelos 3D da
+pista** (`Game.cenarioDaTrilha`). Os enfeites da beira (`decorations`) e os
+obstáculos (`obstacles`) são fotografados uma vez cada, como as figurinhas
+(`getModelPhotos`, em `portraits.js`), e espalhados dos dois lados do
+caminho. Os bichinhos (`ambience`) viram uma tira de seis quadros tirada do
+próprio `animateAmbience` da corrida (`getAmbiencePhotos`): a asa da
+borboleta e do passarinho, o rabo do peixe e o pisca do vagalume batem de
+verdade, e o CSS faz cada um voar, cair (neve, chuva, folha, confete), subir
+(bolha, faísca, fumaça, nota) ou andar (formiga). As fotos vão uma vez só,
+em variáveis CSS no quadro da trilha (`--m-<nome>`), e cada peça aponta para
+a sua. Pista nova não precisa de nada a mais: a trilha usa as listas que ela
+já tem em `tracks.js`.
+
 A tabela das doze fases fica em `src/game/levels.js` — uma linha por fase, com
 quantas chaves ela pede, a velocidade, o intervalo entre as linhas de itens, a
 chance de sair obstáculo, a chance de sair barreira (`barrierChance`, zero
@@ -910,6 +938,29 @@ linhas entre uma chave e a próxima; `keyChance`, a chance depois disso).
 Mexer numa fase é mexer numa linha; o `npm run check` simula cada fase até
 completar a meta e confere que ela fica mais difícil que a anterior, que as
 chaves não ficam grudadas e que a fase inteira cabe num tempo razoável.
+
+### Terminar uma fase: comemoração, resumo, botões
+
+O fim de toda fase vem em três tempos (`Game.festejar`, com os números em
+`FESTA`, no começo de `Game.js`):
+
+1. **A comemoração, 3 s sem cartão nenhum.** A pista para, a câmera chega
+   perto e o unicórnio pula e gira no meio dela, debaixo de uma **chuva de
+   confete** que cai do alto da tela inteira (`ui.chuvaDeConfete`, com
+   papelzinho e fitas balançando; o papel cai atrás do cartão, para não
+   tampar os números, e some para quem prefere menos movimento). O Enter não
+   aperta nada nesse meio-tempo, e começar outra corrida ou sair (tudo
+   passa por `reset`) cancela o cartão que viria.
+2. **O resumo da corrida** (`Game.resumoDaCorrida`): os corações, as chaves
+   e o **tempo** daquela corrida, em três quadrinhos que entram um de cada
+   vez. O tempo é `tempoCorrida`, que só anda com a corrida rodando: a
+   contagem da largada e a pausa não contam.
+3. **Os botões, 2 s depois do resumo.** Até lá ficam invisíveis e o Enter
+   também não os aperta (`esperaBotoes`, em `ui.showOverlay`), para a
+   criança olhar os números antes de sair tocando em "Próxima fase".
+
+O cartão da última fase da pista (ver abaixo) segue os mesmos três tempos,
+com o resumo antes da chuva de chaves.
 
 ### Vencer uma pista
 
@@ -1141,7 +1192,7 @@ O custo cresce devagar no começo e vai dobrando a cada uns três níveis:
 232 chaves só para o décimo nível de **um** power-up, dos cinco que evoluem
 — de propósito: é a única coisa no jogo sem fim, para quem já conquistou
 tudo o mais. Os números ficam em `POWER_LEVEL_PERCENT` e `powerLevelCost`,
-em `src/models/powerups.js`; a tela em `Game.showPowerShop`.
+em `src/models/powerups.js`; a tela é a aba Poderes da loja (`Game.showLoja`).
 
 ### A Bomba Arco-Íris
 
@@ -1205,7 +1256,10 @@ estouro visual já é o "uau".
 
 ## Enfeites
 
-A bolha **🎀 Enfeites**, no lobby, abre a tela de enfeitar o unicórnio
+A bolha **🎀 Loja**, no lobby, abre a loja, com três abas: **🎀 Enfeites**,
+**⬆️ Poderes** (evoluir power-ups, com chaves; `Game.htmlDosPoderes`) e
+**🔄 Trocar** (50 💗 = 1 chave, 500 💗 = 1 baú; regras em `src/game/troca.js`).
+A aba de enfeites é a tela de enfeitar o unicórnio
 escolhido: a grade embaixo e o próprio unicórnio 3D em cima, girando. Cada
 toque num enfeite que já é seu veste ou tira na hora, e a criança vê o
 resultado nele, não num ícone.
@@ -1215,9 +1269,21 @@ e um toque sem querer na grade — que rola com o mesmo dedo — gastava tudo
 de uma vez, sem volta. Agora o toque num enfeite que dá para comprar abre a
 confirmação (`Game.confirmarEnfeite`): o enfeite já aparece **vestido** no
 unicórnio do palco enquanto a criança decide (o mesmo provador da ficha dos
-unicórnios), com o preço e quantos corações ela tem. **💗 Trocar** compra e
-já deixa vestido; **Agora não** tira e volta para a grade no mesmo lugar.
+unicórnios), com a pergunta "Tem certeza que quer gastar 💗 60 corações
+para comprar este enfeite?" e quantos corações ela tem. **💗 Sim, gastar 60**
+compra e já deixa vestido; **Agora não** tira e volta para a grade no mesmo lugar.
 Quando faltam corações, o toque chacoalha o enfeite e diz quantos faltam.
+
+**A tela não pode pesar no celular.** São mais de cem cartões com foto, e
+dois jeitos de travar foram tirados:
+
+- as miniaturas não são mais tiradas todas antes de a tela abrir (levava
+  alguns segundos no celular). A tela abre com os cartões vazios e pede as
+  fotos a uma fila (ver "Fotos dos modelos", abaixo), que as entrega aos
+  poucos, na ordem da grade;
+- vestir ou tirar não refaz mais a tela: só troca qual cartão está aceso
+  (`Game.marcarEnfeitesVestidos`). Refazer a grade a cada toque fazia o
+  celular decodificar todas as fotos de novo.
 
 São cinquenta e quatro, em sete **vagas**: um por vaga, como vestir boneca. A
 coroa tira a cartola, mas fica junto dos óculos, do colar, das asas, das
@@ -1225,13 +1291,13 @@ patas, da cauda e do chifre.
 
 | Vaga | Enfeites (preço em 💗) |
 | --- | --- |
-| cabeça | 🎀 Laço 60 · 🪶 Pena no cabelo 70 · 🌸 Coroa de flores 100 · 🎉 Chapéu de festa 140 · 🎧 Fones de ouvido 160 · 🎩 Cartola 250 · 👑 Coroa 400 · 🎅 Gorro de Papai Noel 200 · 🦌 Chifres de rena 250 |
-| rosto | 🍒 Brincos de cereja 90 · 🕶️ Óculos escuros 120 · 😍 Óculos de coração 180 |
-| pescoço | 🦋 Gravatinha 80 · 📿 Colar de pérolas 150 · 🧣 Cachecol 150 · 🔮 Colar de cristal 170 · 🏅 Medalha 200 · 🎄 Guirlanda 180 |
-| asas | 🦇 Asas de morcego 180 · 🦋 Asas de borboleta 220 · 🍭 Asas de doce 230 · ☁️ Asas de nuvem 240 · 🧊 Asas de gelo 260 · 🌈 Asas de arco-íris 280 · ⭐ Asas de estrela 290 · 🛡️ Asas de ferro 300 · 🔥 Asas de fogo 320 · 🐉 Asas de dragão 340 · 🫧 Asas invisíveis 350 |
-| patas | 🌼 Tornozeleira de flores 90 · 🐚 Pulseiras de concha 100 · 🧦 Polainas 120 · 🔔 Sininhos 150 · 👢 Galochas 140 · 🩰 Sapatilhas de balé 150 · 👟 Tênis 160 · 🛼 Patins 220 |
-| cauda | 🌺 Flor na cauda 90 · 💖 Coração na cauda 100 · ⭐ Estrela na cauda 110 · 🎈 Balão na cauda 120 · 🎁 Laço de presente 130 · 🦊 Cauda de raposa 240 · 🦁 Cauda de leão 250 · 🪢 Cauda trançada 260 · 🦚 Cauda de pavão 320 · 🔥 Cauda de fogo 340 |
-| chifre | 🌈 Chifre arco-íris 220 · 💎 Chifre de cristal 260 · ✨ Chifre de ouro 300 · 🌙 Chifre de noite estrelada 200 · 🧊 Chifre de gelo 240 · 🔥 Chifre de fogo 280 · 🍭 Chifre de bengala doce 180 |
+| cabeça | 🎀 Laço 60 · 🪶 Pena no cabelo 70 · 🌸 Coroa de flores 100 · 🧢 Boné 120 · 🧶 Gorro de lã 130 · 🎉 Chapéu de festa 140 · 👒 Chapéu de palha 150 · 🎧 Fones de ouvido 160 · 🍄 Chapéu de cogumelo 170 · 🎓 Capelo de formatura 180 · 🤠 Chapéu de caubói 200 · 🎩 Cartola 250 · 👑 Coroa 400 · 🎅 Gorro de Papai Noel 200 · 🦌 Chifres de rena 250 · 🧙 Chapéu de bruxa 220 |
+| rosto | 😊 Bochechas coradas 80 · 🍒 Brincos de cereja 90 · 🤡 Nariz de palhaço 90 · 💍 Brincos de argola 100 · 👓 Óculos de leitura 110 · 🥸 Bigode 110 · 🕶️ Óculos escuros 120 · 💕 Brincos de coração 120 · 🥽 Óculos de natação 130 · 🧐 Monóculo 150 · 🫧 Bola de chiclete 150 · 😍 Óculos de coração 180 · 🤩 Óculos de estrela 190 · 🤖 Óculos futurista 260 · 🎭 Máscara de fantasia 160 |
+| pescoço | 🦋 Gravatinha 80 · 👔 Gravata 130 · 🌺 Colar havaiano 140 · 📿 Colar de pérolas 150 · 🧣 Cachecol 150 · 🎪 Gola de palhaço 160 · 🔮 Colar de cristal 170 · 🏅 Medalha 200 · 📷 Câmera fotográfica 210 · 🔑 Colar da chave mágica 230 · 🎄 Guirlanda 180 · 🎃 Colar de abóboras 190 |
+| asas | 🦇 Asas de morcego 180 · 🦋 Asas de borboleta 220 · 🍭 Asas de doce 230 · ☁️ Asas de nuvem 240 · 🧊 Asas de gelo 260 · 🌈 Asas de arco-íris 280 · ⭐ Asas de estrela 290 · 🛡️ Asas de ferro 300 · 🔥 Asas de fogo 320 · 🐉 Asas de dragão 340 · 🦎 Asas camaleão 340 · 🫧 Asas invisíveis 350 |
+| patas | 🌼 Tornozeleira de flores 90 · 🩴 Chinelos 90 · 🐚 Pulseiras de concha 100 · 🧦 Polainas 120 · 🌟 Tornozeleira de estrelinhas 130 · 🐰 Pantufas de coelhinho 150 · 🔔 Sininhos 150 · 👢 Galochas 140 · 🩰 Sapatilhas de balé 150 · 👟 Tênis 160 · 🍓 Sapatinhos de morango 160 · ☁️ Botinhas de nuvem 170 · 🪽 Asinhas nos pés 210 · 🛼 Patins 220 · 🕷️ Aranhinhas 140 |
+| cauda | 🌺 Flor na cauda 90 · 💖 Coração na cauda 100 · ⭐ Estrela na cauda 110 · 🎈 Balão na cauda 120 · 🎁 Laço de presente 130 · 🦊 Cauda de raposa 240 · 🦁 Cauda de leão 250 · 🪢 Cauda trançada 260 · 🦚 Cauda de pavão 320 · 🔥 Cauda de fogo 340 · 🦎 Cauda camaleão 330 · 🐱 Cauda de gatinho 200 · 🎊 Cauda de serpentina 220 · 🐿️ Cauda de esquilo 240 · ☁️ Cauda de nuvem 260 · 🐉 Cauda de dragão 290 · 🐠 Cauda de sereia 310 · ☄️ Cauda de cometa 350 · 👻 Fantasminha na cauda 170 |
+| chifre | 🌈 Chifre arco-íris 220 · 💎 Chifre de cristal 260 · ✨ Chifre de ouro 300 · 🌙 Chifre de noite estrelada 200 · 🧊 Chifre de gelo 240 · 🔥 Chifre de fogo 280 · 🥕 Chifre de cenoura 140 · ✏️ Chifre de lápis 160 · 🌵 Chifre de cacto 170 · 🕯️ Chifre de vela de aniversário 190 · 🍦 Chifre de sorvete 210 · ⚡ Chifre de raio 250 · 🫥 Chifre invisível 350 · 🦎 Chifre camaleão 300 · 🍭 Chifre de bengala doce 180 · 🍬 Chifre de bala de milho 200 |
 
 - **Patas e cauda** são o que a câmera da corrida mais vê, de trás. Os das
   patas vão nas quatro pernas, logo acima do casco (presos ao joelho, então
@@ -1245,16 +1311,48 @@ patas, da cauda e do chifre.
   somem e a cauda nova entra no mesmo grupo do rabo, balançando com ele.
   Cada uma se anima sozinha (`userData.animar`, chamado por
   `animateUnicorn` a cada quadro):
-  - **fogo**: línguas de fogo em três camadas, uma dentro da outra — a de
-    fora vermelha e translúcida, a do meio laranja, o miolo quase branco —,
-    com a cor correndo da base à ponta em cada língua, lambidas tortas
-    saindo pelos lados e faíscas voando. Tudo sem sombra e sem a luz das
-    pistas escuras (`ownGlow`): fogo brilha, não escurece;
+  - **fogo**: labaredas compridas em três planos em volta do rabo (tem
+    volume de chama de trás, de lado e de cima), outras três mais curtas
+    entre elas, duas lambidas saindo pelos lados e algumas faíscas. Cada
+    labareda é uma **língua de fogo** de `fogo.js`: miolo claro (branco,
+    amarelo) e borda quente (laranja, vermelho), esquentando da raiz para
+    a ponta, com a borda ondulada. A forma é desenhada **uma vez só**; o
+    tremular vem do giro e da escala da peça em volta da raiz (estica,
+    encolhe, lambe de um lado para o outro), cada língua no seu compasso.
+    Antes cada língua refazia os vértices a cada quadro e reenviava tudo
+    para a placa de vídeo — ~50 envios por quadro com o conjunto inteiro,
+    pesado demais no celular. Tudo sem sombra e sem a luz das pistas
+    escuras (`ownGlow`): fogo brilha, não escurece. É um **conjunto**: as
+    **asas de fogo** (estilo de asa `fogo`, ver `asaDeFogo`) são um leque de
+    cinco labaredas e duas curtas claras na raiz, e o **chifre de fogo**
+    (`chifreDeFogo`) é um feixe das mesmas línguas em pé, em planos
+    cruzados, tremulando (`head.userData.animarChifre`);
   - **leão**: a corda cor de areia com o tufo escuro na ponta, chicoteando;
   - **trançada**: três mechas cruzadas nas **cores da crina de quem veste**,
     com elástico e lacinho no fim;
   - **raposa**: fofa, laranja com a ponta branca, ondulando;
-  - **pavão**: o leque de penas com olhos abre em pé atrás do unicórnio.
+  - **pavão**: o leque de penas com olhos abre em pé atrás do unicórnio;
+  - **camaleão**: cinco mechas em leque que **vão trocando de cor**, devagar,
+    pelo arco-íris. É um conjunto com o **chifre camaleão** (seis gomos
+    empilhados) e as **asas camaleão** (`camaleao: true` na asa): todos usam
+    `src/models/camaleao.js`, que gira a matiz de cada peça com uma `fase`
+    um pouco diferente da vizinha — é isso que faz a cor *correr* pelo
+    chifre, pelas penas e pelas mechas, em vez de piscar tudo junto.
+    Uma volta inteira leva 12 s. As peças são `ownGlow`;
+  - **sereia** (corpo de escamas com cinto de pérolas e a barbatana lilás
+    de duas pontas, aberta para trás), **dragão** (espinhos amarelos nas
+    costas e ponta de lança) e **nuvem** (tufos brancos, arco-íris e
+    gotas de chuva pingando) ondulam a partir de bolotas ao longo de um
+    caminho (`bolotasAoLongo`);
+  - **gatinho** (listrada, subindo em ponto de interrogação, com laço e
+    sininho) e **esquilo** (enorme e fofa, colada às costas, com a
+    sacudida de esquilo a cada 2,5 s) **sobem** em vez de cair: montam num
+    grupo `emPe()`, que desfaz a inclinação de -0,72 do rabo;
+  - **serpentina**: seis fitas de papel de festa num nó dourado. Cada fita
+    é uma tira cujos vértices se movem a cada quadro (ondulam e torcem);
+  - **cometa**: a estrela dourada acesa na raiz e o rastro de três véus
+    (amarelo, rosa e lilás) com estrelinhas correndo por ele. Tudo
+    `ownGlow`.
 - **Chifres** trocam o chifre do unicórnio: a peça é montada nas medidas
   do chifre de quem veste (o da Lulu é curtinho, o do Brasa comprido), no
   mesmo lugar, e o original fica escondido enquanto ela estiver vestida.
@@ -1284,6 +1382,14 @@ patas, da cauda e do chifre.
 - **Natal** (os marcados com `natal: true`: gorro, chifres de rena,
   guirlanda, sininhos, laço de presente e chifre de bengala doce) aparecem
   numa seção própria, no fim da grade, com a fita vermelha e verde.
+- **Halloween** (os marcados com `halloween: true`) vem logo antes do
+  Natal, na ordem do calendário, com a fita laranja e roxa — um enfeite
+  por vaga: 🧙 chapéu de bruxa roxo (a ponta dobra e cai para trás), 🎭
+  máscara de fantasia (de gatinho, com o furo do olho), 🎃 colar de
+  abóboras num cipó, com a grande na frente de cara acesa, 🦇 asas de
+  morcego, 🕷️ aranhinhas agarradas atrás de cada pata, 👻 fantasminha
+  amarrado na cauda como o balão (de pé no mundo e olhando para a câmera
+  da corrida) e 🍬 chifre de bala de milho (amarelo, laranja e branco).
 
 - **Corações não chovem.** Cada fileira tem 30% de chance de um coração
   (ou estrela) na faixa livre e 14% nas outras (`COLETA` em `world.js`;
@@ -1305,44 +1411,132 @@ esquerdo, que é o lado que o retrato de perfil mostra.
 
 ## Álbum de figurinhas
 
-Cada pista tem uma **página de quatro figurinhas**. Cada figurinha é um dos
-modelos daquela pista: o papagaio da Selva, o disco voador do Espaço, o
-boneco de neve da Geada. São 68 ao todo.
+São **158 figurinhas**, de três tipos:
 
-Na corrida, de vez em quando, nasce numa faixa um **cartão dourado**
-girando com o modelo dentro. Passar por ele cola a figurinha no álbum.
+| Tipo | Quantas | O que é | Onde nasce | Fechar a coleção dá |
+| --- | --- | --- | --- | --- |
+| 📒 **Dourada** | 4 por pista (72) | um modelo da pista: o papagaio da Selva, o disco voador do Espaço, o boneco de neve da Geada | só na própria pista | 3 chaves (a página) |
+| 🌈 **Arco-íris** | 4 por pista (72) | um **capítulo da historinha** daquela pista: uma cena do cenário, com o chão, o céu e a luz dela, alguns modelos arrumados e, às vezes, um unicórnio posado | só na própria pista, **em ordem** (sempre o próximo capítulo) | 5 chaves (a história) |
+| 🦄 **Prateada** | uma por unicórnio (22) | o unicórnio numa pose (dormindo, dando oi, empinando…) | em **qualquer** pista | 12 chaves (todas) |
+
+Na corrida, de vez em quando, nasce numa faixa um **cartão** girando — com a
+moldura dourada, prateada ou arco-íris — e o desenho dentro. Passar por
+ele cola a figurinha no álbum. Elas também saem do **baú arco-íris** (ver
+abaixo).
 
 - Figurinha é **prêmio difícil**, não item a mais (`STICKER`, em
   `world.js`):
   - **no máximo uma por corrida** (uma fase, uma rodada do Desafio ou do
     Livre). Passou sem pegar, foi-se;
-  - **nem toda corrida tem**: 40% de chance, sorteada quando ela começa;
+  - **nem toda corrida tem**: 50% de chance, sorteada quando ela começa
+    (era 40% quando só havia as douradas);
   - ela nasce numa linha sorteada entre a 12ª e a 80ª (de ~8 s a quase um
-    minuto). Fase curta pode acabar antes — por isso nas primeiras fases
-    ela é rara (~10–20% das corridas) e nas mais longas aparece em ~35–55%;
-  - e nasce **no alto, em cima de um obstáculo**, numa faixa que não é a
-    livre: para pegar é preciso **pular o obstáculo na hora certa**. Quem
-    desvia, perde. O cartão só cola com os cascos acima de 1,1 — a mesma
-    altura que livra o obstáculo. No Livre, que não tem obstáculo, ele só
-    flutua alto, e ainda assim é preciso pular.
+    minuto). Fase curta pode acabar antes;
+  - e nasce **na faixa livre**, na altura dos outros itens, como um
+    power-up: pega-se no chão ou pulando.
 - Nunca divide a linha com power-up ou chave, nem com barreira ou cortina.
-- Só nasce figurinha que **ainda falta** na página da pista, então a página
-  sempre anda. Com ela completa, não nasce mais nenhuma.
-- No álbum, **tocar numa figurinha colada** abre ela grande (o cartão
-  dourado com o nome, a pista e o número na página) e o nome é falado. A
-  que falta chacoalha e diz em que pista procurar.
-- **Fechar uma página dá 3 chaves.**
-- No álbum (bolha **📒 Álbum**), a figurinha que falta aparece como
-  **sombra** com um "?": dá para ver o contorno do que procurar, mas não o
-  que é. As fotos são tiradas na hora em que a página abre, quatro de cada
-  vez.
+- **Qual nasce** (`Game.sortearFigurinhaDaCorrida`): três montes com peso —
+  dourada desta pista 50%, arco-íris desta pista 30%, prateada 20%. Só
+  entram os montes que ainda têm alguma faltando, então a coleção sempre
+  anda. Com tudo colado, não nasce mais nenhuma.
+- No álbum, **tocar numa figurinha colada** abre ela grande (o cartão da
+  cor do tipo, com o nome, a história e o número — "Capítulo 2 de 4" nas
+  arco-íris) e tudo é lido em voz alta. A que falta chacoalha e diz onde
+  procurar (ou que a história vem em ordem).
+- A figurinha aberta **inclina** para onde está o mouse ou o dedo
+  (arrastando por cima, no celular), como figurinha virada contra a luz, e
+  um brilho corre por cima: branco na dourada, um risco de metal na
+  prateada, holográfico na arco-íris (`Game.inclinarFigurinha` e o
+  `::after` de `.figurinha-grande`). Com "reduzir movimento" no aparelho,
+  ela fica parada.
+- **Figurinha nova avisa.** Cada uma que chega (da corrida ou do baú) entra
+  em `figurinhasNovas` no save, e a bolha 📒 do lobby mostra **quantas**
+  num selo rosa. Ao abrir, o álbum vai direto para a seção da primeira
+  nova, e cada nova ganha a fitinha **"Nova!"**. O selo some na hora em que
+  o álbum abre; a fitinha fica até ela voltar ao lobby (`novasNoAlbum`),
+  para continuar valendo depois de abrir uma figurinha e voltar.
+- **A história completa vira livrinho.** Com os quatro capítulos arco-íris
+  de uma pista, aparece **📖 Ler** ao lado do "🌈 A história". Ele abre os
+  capítulos em sequência (`Game.lerHistoria`), na figurinha grande, cada um
+  lido em voz alta, com **➡️ Continuar**, **⬅️ Página anterior** e **✅ Fim**.
+- No **modo teste**, o álbum mostra todas as figurinhas como coladas
+  (`Game.figurinhaAMostra`), para conferir fotos e textos. O sorteio da
+  corrida continua olhando o que foi colado de verdade, então os cartões
+  seguem nascendo.
+- O álbum (bolha **📒 Álbum**) é **uma tela que rola**: em cima os
+  unicórnios prateados; depois uma seção por pista, com a página dourada e,
+  embaixo, **🌈 A história**. Abre na seção da pista escolhida. A dourada
+  e a prateada que faltam aparecem como **sombra** (dá para ver o
+  contorno); a arco-íris que falta aparece **cinza e borrada** — numa foto
+  com céu, a sombra virava um quadrado. As fotos de cada seção só são
+  pedidas quando ela chega perto da tela (um `IntersectionObserver`), e
+  chegam aos poucos pela fila de fotos (ver "Fotos dos modelos"): a seção
+  que acabou de aparecer passa na frente.
 
-A lista mora em `src/models/stickers.js` (`PAGINAS`). Para trocar uma
-figurinha, basta mudar o nome do modelo lá: é o mesmo nome das listas de
-`tracks.js`, montado por `createModelo` em `scenery.js`. O `npm run check`
-confere que toda pista tem as quatro e que todo cartão sai com o modelo
-dentro. Modelo que é só um brilho (o vaga-lume) não serve, porque a foto
-vira uma mancha.
+**Onde mora cada coisa:**
+
+- `src/models/stickers.js` — as douradas (`PAGINAS`: troque o nome do
+  modelo para trocar a figurinha), a lista inteira (`FIGURINHAS`, cada uma
+  com `tipo`), os cartões da corrida (`createStickerCard`) e a cena
+  arco-íris (`cenaDaFigurinha`).
+- `src/models/figurinhasNovas.js` — os dados das prateadas (`PRATEADAS`:
+  unicórnio, pose e frase) e das arco-íris (`HISTORIAS`: por pista, os
+  quatro capítulos com nome, texto e a cena). A cena é
+  `{ arranjo, itens, unicornio? }`: `itens` são nomes de `createModelo`, e
+  os bichinhos que voam ficam no ar sozinhos; o `arranjo` diz onde cada um
+  fica — `destaque` (o primeiro grande no meio), `par` (um de cada lado),
+  `trilha` (um caminho indo para longe), `fila` e `roda` (em meia-lua atrás
+  do unicórnio). Na foto do álbum, a cena ganha o resto da pista em volta
+  (`preencher`): morros nas cores das montanhas dela, uma fileira de
+  enfeites da pista atrás e nos lados, miudinhos na frente e os bichinhos
+  no ar. O sorteio sai de uma semente com o id, então a foto é sempre a
+  mesma, e nada cai em cima dos modelos da história.
+- `src/models/poses.js` — as 12 poses do unicórnio (`posar(u, pose)`):
+  galope, pulo, voo, empinada, deitado, sentado, dormindo (olhos fechados
+  e um zzz), aceno, reverência, coice, olhando para trás e brincando com a
+  borboleta (pousada no chifre). Parte de um quadro de `animateUnicorn` e
+  dobra pernas, cabeça e corpo por cima.
+- `src/models/portraits.js` (`getStickerPortraits`) — as fotos do álbum: a
+  dourada como sempre; a prateada enquadrada pela caixa da pose; a
+  arco-íris com o céu, a névoa e a luz da pista (as de céu escuro ganham
+  uma luz a mais, senão sumiam).
+
+O `npm run check` confere que toda pista tem as quatro douradas e os
+quatro capítulos, que todo unicórnio tem a prateada e que todo cartão sai
+com o desenho dentro. Modelo que é só um brilho (o vaga-lume) não serve,
+porque a foto vira uma mancha.
+
+## Fotos dos modelos
+
+O jogo não tem imagem pronta dos unicórnios, das pistas, dos enfeites nem
+das figurinhas: tudo é **fotografado dos próprios modelos 3D**, na hora
+(`src/models/portraits.js` e `trackPortraits.js`). São centenas de cenas,
+e no celular isso custava segundos, então:
+
+- **as telas com muitas fotos não esperam por elas.** A de enfeites e o
+  álbum abrem com os lugares vazios e pedem as fotos a uma **fila**
+  (`filaDeFotos`): ela tira algumas por quadro, sem segurar a tela mais
+  de ~10 ms de cada vez, e avisa cada uma que fica pronta. O pedido mais
+  novo passa na frente. Ao começar uma corrida, `pararFotos()` esvazia as
+  filas: o quadro é da corrida;
+- **cada foto é um Blob** com endereço curto, e não um data: de dezenas de
+  KB dentro do HTML;
+- **e fica guardada no aparelho** (`src/models/fotosGuardadas.js`), no
+  Cache Storage, no cache da versão do jogo — o mesmo do `sw.js`. Na
+  próxima visita ela é lida de lá, e ao subir a versão o service worker
+  apaga as velhas junto com o resto. Os retratos dos unicórnios e das
+  pistas, que saem na abertura, são lidos **antes da primeira tela**
+  (`main.js`, no máximo 1,2 s de espera); o retrato guarda junto o que o
+  unicórnio vestia, e se mudou, é tirado outro.
+
+Medido com a CPU 4× mais lenta (perto de um celular simples): a abertura
+caiu de ~6,5 s para ~1,5 s na segunda visita, e uma seção do álbum de
+2,6 s para 0,4 s.
+
+Em **localhost e na rede local nada é guardado**: lá o modelo muda sem a
+versão mudar, e a foto velha enganaria. Para testar o cache no computador,
+abra por um nome que não seja local (ver `--host-resolver-rules` do
+Chrome) com `--unsafely-treat-insecure-origin-as-secure`.
 
 ## Missão do dia e baú arco-íris
 
@@ -1383,12 +1577,16 @@ bolha 🎯 pisca com o selo 🌈 e a tela da missão troca o JOGAR por
 
 | Prêmio | Peso | Quanto |
 | --- | --- | --- |
-| 🎀 um enfeite que ela **ainda não tem** | 30 | — |
-| ⬆️ **+1 nível** num power-up (o mesmo da loja de poderes) | 25 | — |
-| 💗 corações para os enfeites | 25 | 60 a 150 |
-| 🔑 chaves mágicas | 20 | 3 a 8 |
+| 🎀 um enfeite que ela **ainda não tem** | 26 | — |
+| 📒 uma **figurinha** que falta | 22 | — |
+| ⬆️ **+1 nível** num power-up (o mesmo da loja de poderes) | 20 | — |
+| 💗 corações para os enfeites | 18 | 60 a 150 |
+| 🔑 chaves mágicas | 14 | 3 a 8 |
 
-Quando ela já tem todos os enfeites, o enfeite sai do sorteio.
+Quando ela já tem todos os enfeites, o enfeite sai do sorteio; o mesmo
+com as figurinhas. A figurinha do baú (`Game.figurinhasParaOBau`) é uma
+dourada das pistas abertas, o **próximo capítulo** arco-íris de uma pista
+aberta ou uma prateada; se ela fechar uma coleção, as chaves vêm junto.
 
 **A cena**: o baú é um modelo 3D (`createRainbowChest`, em
 `src/models/chest.js`):
@@ -1397,8 +1595,9 @@ Quando ela já tem todos os enfeites, o enfeite sai do sorteio.
 - na frente, o fecho com o buraco da chave e o símbolo de um **pequeno
   arco-íris entre duas nuvens**.
 
-Ele toma o lugar do unicórnio no palco e a cena segue nesta ordem
-(`Game.animarBau`):
+Ele toma o lugar do unicórnio no palco, **com a pista parada** (nos outros
+menus ela rola devagar; aqui o baú é o centro da tela), e a cena segue
+nesta ordem (`Game.animarBau`):
 1. chacoalha cada vez mais forte por um segundo;
 2. a tampa abre para trás com um tranco e uma explosão de brilhos;
 3. a luz de dentro acende;
@@ -1498,10 +1697,14 @@ de **depois**, pelo trocador — nunca obrigatório:
   desaparece ao chegar em `MAX_PROFILES` (6) — dá para um tablet inteiro de
   irmãos, sem a grade virar uma lista para rolar.
 
-A grade (**"Quem vai brincar?"**) é redonda, como um retrato de verdade: um
-círculo por perfil, com o nome embaixo — nada de moldura quadrada. O de
-quem está jogando agora vem com o anel rosa; o lápis de editar mora
-encavalado no canto de cada círculo.
+O trocador (**"Quem vai brincar?"**) mostra um **cartão por perfil**, dois
+por linha no celular em pé e três quando há espaço. Cada cartão tem o avatar
+grande num círculo, o nome e as fases vencidas (🏁) e as chaves guardadas
+(🔑) daquele perfil (`resumoDoPerfil`, em storage.js), para o irmão que ainda
+não lê reconhecer o seu. O de quem está jogando agora tem a borda rosa e o
+selo "Jogando agora"; o lápis de editar fica no canto de cada cartão, com
+alvo de 40px e fora do botão de jogar. O "Novo perfil" é um cartão
+tracejado no fim. Com a tela baixa (celular deitado) os cartões encolhem.
 
 Tocar num retrato diferente do atual **troca** de perfil, e isso sim dá um
 **recarregamento de verdade da página** (criar um perfil novo também) — não
@@ -1529,6 +1732,55 @@ um recarregamento de verdade, como qualquer troca de perfil; apagar o
 **último** que existia não deixa o jogo sem ninguém — no carregamento
 seguinte, o mesmo perfil padrão que nasce sozinho num aparelho novo nasce de
 novo (ver acima).
+
+### Tempo de jogo por dia
+
+Em **"👑 Dos adultos" → "⏱️ Tempo por dia"** o adulto escolhe, para cada
+perfil, um limite diário: sem limite, 15, 30 ou 45 min, 1 h, 1 h 30 ou 2 h.
+A lista mostra quanto cada criança já jogou hoje, e dentro de cada perfil dá
+para **zerar o tempo de hoje**.
+
+- **O que conta** (`src/game/tempo.js`): todo o tempo com o jogo aberto e à
+  vista, em qualquer tela (correr, pintar, olhar o álbum). Com o jogo
+  escondido (outra aba, tela bloqueada) não conta, nem no modo teste. O
+  relógio soma de 5 em 5 s, nunca mais de 15 s de uma vez: se o aparelho
+  dormiu, o buraco não vira tempo jogado.
+- **Onde fica**: no registro de perfis, não no save (`limite` e `uso` em
+  `storage.js`, "Tempo de jogo por dia"). "Recomeçar do zero" apaga o
+  progresso, não a regra dos pais. O dia é o do relógio do aparelho; virou o
+  dia, o uso começa do zero.
+- **Faltando 2 minutos**, o jogo avisa uma vez ("⏱️ Faltam 2 minutos!") e
+  **fala** "vá terminando o que está fazendo", mesmo com a voz desligada
+  (`falarSempre`, em `speech.js`): quem ainda não lê precisa ouvir.
+- **Acabou**: a corrida para onde está e aparece a tela da **Uni brincando de
+  bola** (pose `bola`, foto em `getFotosDaBrincadeira`, a bola pulando no
+  CSS), falando que é hora de brincar sem o celular. O lobby e a coroa não
+  abrem mais; recarregar a página volta direto para ela.
+- **Sair dela** só pelo adulto: "👑 Sou adulto" pede uma conta de vezes (6 a
+  9 × 6 a 9, três respostas; errou, volta). Acertou: mais 15 ou 30 minutos
+  só hoje, ou mudar o limite. Virando o dia ou aumentando o limite, ela sai
+  sozinha.
+
+### Cópia de segurança
+
+Tudo o que o jogo lembra mora no navegador do aparelho; trocar de celular ou
+limpar os dados do site perdia tudo. Em **"👑 Dos adultos"**:
+
+- **"💾 Guardar cópia"** gera `unicornrush-copia-AAAA-MM-DD.json` com **todos
+  os perfis** (o registro, com os limites de tempo, e o save de cada um). No
+  celular abre o "compartilhar" (Drive, WhatsApp, Arquivos); no computador,
+  ou se o compartilhar recusar, baixa o arquivo.
+- **"📂 Restaurar cópia"** lê o arquivo, mostra a data e os perfis que vêm
+  nele e pergunta antes: restaurar **troca tudo** o que está no aparelho
+  (perfis que não estão na cópia são apagados) e recarrega a página. O modo
+  teste não viaja na cópia.
+
+As regras ficam em `storage.js` ("Cópia de segurança": `exportarCopia`,
+`problemaDaCopia`, `importarCopia`); as telas, em `src/game/telas/copia.js`.
+
+O aviso de **versão nova** ("✨ Chegou versão nova!", `maybeOfferUpdate`) já
+existia: quando o service worker acha uma versão nova, o jogo oferece
+atualizar.
 
 ## Partida, distância e recorde na pista
 
@@ -1646,6 +1898,10 @@ Quem quer jogar joga com um toque, na mesma combinação de ontem; quem quer
 trocar alguma coisa toca na figurinha daquilo. O placar e os botões de toque,
 que antes ficavam apagados atrás do cartão, somem do lobby (a classe
 `lobby` no `#stage`, ligada pelo `ui.js` só no hub).
+
+No alto, ao lado da coroa, ficam os dois saldos: as **🔑 chaves** e os
+**💗 corações** dos enfeites (`ui.setCoracoes`; o selo rosa só aparece no
+lobby, ver `.wallet.coracoes` no `style.css`).
 
 Em pé, as figurinhas ficam lado a lado embaixo; deitado, descem em coluna à
 esquerda e as bolhas vão para a direita, com o unicórnio no meio. Numa tela
@@ -1909,7 +2165,7 @@ torre da neblina, o selo de preço, o caminho das doze fases).
 ## A tela de carregamento
 
 Antes de qualquer coisa aparecer, o navegador baixa **1,9 MB de three.js** e
-só então o jogo monta 21 unicórnios, 17 pistas e o mundo 3D — tempo
+só então o jogo monta 21 unicórnios, 18 pistas e o mundo 3D — tempo
 suficiente, num celular, para uma criança achar que travou.
 
 A espera é uma **barra de progresso, e quem a enche é a Uni**: ela galopa da
@@ -1929,6 +2185,11 @@ correndo enquanto o jogo trava a thread — quem desenha é o decodificador de
 imagem do navegador. Pelo mesmo motivo o resto (céu, nome, barra e o
 preenchimento) é HTML e CSS puros, no `index.html`: são animações de
 `transform` e `width`, que rodam no compositor.
+
+O nome é o **mesmo logo do lobby**: "Unicorn" em letras coloridas pulando em
+onda e o "Rush" na fita torta, com as mesmas classes (`.lobby-logo`). No
+lobby quem monta as letras é o JavaScript; aqui elas estão escritas à mão no
+`index.html`, para aparecerem antes de qualquer script.
 
 A tela sai quando as duas coisas já aconteceram: o navegador pintou a
 primeira tela de verdade **e** passaram **3 segundos**. Com o jogo em cache
@@ -2035,7 +2296,7 @@ nomes das músicas (Valsa de açúcar → Sugar waltz).
 | Prosa dentro dos dados (`name`, `story`, `tagline`, `fala`…) | `traduzItens()` reescreve os campos **uma vez**, na troca de idioma |
 | Frases da interface (`Game.js`, `ui.js`) | `t('…')` no lugar |
 | Texto já escrito no `index.html` | marcado com `data-t`; `traduzHtml()` troca no DOM |
-| A voz que lê em voz alta | a Aria tem uma gravação por idioma (`assets/voz/pt`, `assets/voz/en`); a voz do aparelho, de reserva, segue o idioma (`pt-BR` / `en-US`) |
+| A voz que lê em voz alta | a voz do aparelho, no idioma do jogo (`pt-BR` / `en-US`) |
 
 Traduzir os dados **mutando as listas** foi o que evitou espalhar `t()` por
 dezenas de lugares que leem `personagem.name`: o resto do jogo continua sem
@@ -2277,6 +2538,278 @@ conteúdo dinâmico, então embutir tudo deixa o app independente. Publicar na
 Play Store depois é opcional (conta de desenvolvedor, US$ 25 uma vez) — um APK
 assinado, instalado direto no aparelho, já basta para uso na família.
 
+## Pintar
+
+Uma área de colorir com os personagens, como em muitos apps infantis. Entra
+pela bolha **🎨 Pintar** do lobby, que primeiro pergunta **como pintar**:
+dois cartões grandes, 🖍️ Livre e 🔢 Por números, cada um com a mesma Uni
+pintada do jeito do modo (`amostraDoModo` em `telaPintura.js`) — no Livre,
+toda colorida com cores de brincadeira e uma fileira de bolinhas de cor; no
+Por números, a crina pintada e o corpo e o fundo ainda brancos, com o número
+numa bolinha, e bolinhas numeradas embaixo. Quem não lê entende pela figura,
+e o toque fala o nome e o que se faz ali. **Na área de pintar não toca
+música** (`music.silenciar()`): só os efeitos de pintar e a comemoração da
+página pronta; o tema volta quando a criança sai para o lobby. Escolhido o modo, abre a grade
+das páginas (o ⬅️ dela volta para a escolha); tocar numa
+página abre a tela de pintar, que cobre o jogo inteiro (o desenho precisa de
+todo o espaço para o dedo acertar as áreas).
+
+| Arquivo | O quê |
+| --- | --- |
+| `src/game/pintura.js` | a lista `DESENHOS`, a paleta `CORES` e a divisão em áreas — sem tela, testada no `npm run check` |
+| `src/game/telaPintura.js` | a tela: desenho com zoom, paleta, ↩️ Desfazer e 🗑️ Limpar, e as miniaturas da grade |
+| `src/game/pinturaNumeros.js` | os gabaritos da pintura por números: a cor de cada área de cada página |
+| `scripts/png.mjs` | leitor de PNG para os scripts (o `npm run check` divide as páginas de verdade) |
+| `scripts/mapa-areas.mjs` | o mapa numerado das áreas de uma página, para montar o gabarito |
+| `assets/pintar/*.png` | as páginas |
+| `save.pinturas` | pintura livre: `{ [id]: { areas, cores: { [área]: índice } } }` |
+| `save.pinturasNumeros` | pintura por números, no mesmo formato, com o índice na paleta do gabarito |
+| `save.pinturaModo` | o último modo escolhido na grade: `'livre'` ou `'numeros'` |
+
+**Dois modos**, escolhidos em cima da grade, e cada um é uma folha separada
+do mesmo desenho:
+
+- **🖍️ Livre**: 33 cores e a borracha, qualquer cor em qualquer área. As
+  cores novas entraram no fim de `CORES` (o save guarda o índice); a ordem
+  na tela, em arco-íris, é a de `ORDEM_PALETA`.
+
+**A paleta é uma fileira só**, nos dois modos: rola com o dedo (swipe) e
+tem setas nas pontas, que só aparecem do lado em que há mais cor escondida,
+e a borda some num degradê. Deitado, vira uma coluna que rola para baixo. A
+cor escolhida (inclusive a que o modo por números escolhe sozinho) rola
+para a vista.
+- **🔢 Por números**: a paleta é a do gabarito da página (de 6 a 15 cores),
+  cada bolinha com o seu número, e cada área tem o número da cor certa
+  escrito no meio. Só a cor certa pinta; a errada faz o som de "não". As
+  áreas da cor escolhida ganham **um quadriculado cinza** (um tom claro da
+  cor se confundia com o papel) e o número delas vem
+  **numa bolinha da cor, maior, com contorno roxo**; os números das outras
+  cores ficam menores e apagados. A cor que termina **sai da fileira** e a
+  escolha passa sozinha para a próxima. O número fica do tamanho da área, nunca menor que
+  ~11 px na tela; a área pequena demais fica sem número (o quadriculado
+  mostra onde está) e ganha número quando o desenho é ampliado.
+  **Toda área tem cor**, até as brancas: o `branco` do gabarito é um branco
+  quase puro, com número. **As áreas miúdas** (o maior círculo de dentro
+  menor que 0,65% da largura do desenho, que só se pintaria com uns 3× de
+  zoom) **pintam-se sozinhas quando a criança termina a cor delas** —
+  `automaticas()` e `completarMiudas()`; uma cor que só tem áreas miúdas já
+  abre pronta. **15
+  segundos sem acertar nenhuma área**, aparece uma mãozinha 👆 batendo em
+  cima da maior área que ainda falta na cor escolhida (se ela estiver fora
+  da vista ampliada, o zoom volta ao desenho inteiro); some no próximo
+  acerto ou na troca de cor. **Página completa**: chuva de confete (a mesma
+  do fim de fase, em `confete.js`), o "⭐ Pronto! Ficou lindo!" na tela e
+  falado (se a voz estiver ligada), e a fileira de cores, já vazia, dá
+  lugar ao botão **Escolher outro desenho**, que volta para a grade.
+
+**Zoom só no desenho**, nos dois modos: pinça de dois dedos, um dedo
+arrastando quando já está ampliado, rodinha ou duplo clique no computador
+(até 6×). O resto da tela não mexe. Por isso a cor entra quando o dedo
+**sobe** sem ter arrastado, e não quando encosta: senão o primeiro dedo de
+uma pinça já pintava.
+
+**Pintar por toque, não com pincel.** Para criança de 3 anos, o pincel
+livre sai do contorno e borra tudo. Aqui ela escolhe a cor e toca numa área,
+que se enche inteira. Um toque que cai em cima da linha vale a área mais
+perto, porque dedo de criança é grosso.
+
+**As páginas são desenhos contornados em PNG**, em `assets/pintar/`. A primeira tentativa
+gerava o contorno a partir do modelo 3D, mas o resultado ficou fraco: linhas
+facetadas, asa do lado de lá em "escadinha" e o corpo inteiro numa área só.
+
+Como a página funciona:
+
+1. O PNG é lido pixel a pixel: o que é escuro (luminância abaixo de 170) é
+   **linha**, o resto é papel.
+2. O papel é dividido em **áreas**, os pedaços cercados de linha, uma vez só,
+   na abertura. O fundo em volta do desenho é uma área também. Pedacinhos
+   com menos de 80 pixels (o brilho do olho) contam como linha.
+3. Cada área **invade a linha em 4 pixels**, para a cor chegar até o meio do
+   traço e não sobrar franja branca na borda suavizada.
+4. A cor é desenhada embaixo e o PNG por cima, em **multiplicar**: o branco
+   deixa a cor aparecer e a linha preta continua preta.
+
+**Medido com o primeiro desenho (1312 × 1199, hoje `uni.png`):** 40 áreas para pintar,
+preparadas em ~360 ms no computador. No celular deve passar de 1 s; se
+incomodar, a divisão em áreas pode ser calculada antes e guardada junto do
+desenho.
+
+**Como os desenhos precisam ser:**
+
+- **linhas fechadas**: uma brecha faz a cor vazar para a área vizinha;
+- só contorno escuro sobre branco ou transparente, sem sombra, degradê ou
+  textura;
+- linhas firmes, de 6 a 10 px num desenho de ~2000 px;
+- de 1500 a 2000 px no lado maior;
+- direito de uso: para publicar na Play, os desenhos precisam ser nossos ou
+  ter licença comercial.
+
+**O que fica guardado.** A cor de cada área vai para o save a cada toque
+(o índice na paleta, quase nada de espaço), e a pintura continua de onde
+parou. O save guarda também quantas áreas o desenho tinha: se o PNG for
+trocado e a divisão mudar, a página volta em branco em vez de sair com as
+cores nos lugares errados. Por isso **a paleta só cresce no fim** — mudar a
+ordem de `CORES` repinta o que já está guardado. Limpar também se desfaz,
+para um toque sem querer não apagar a pintura inteira.
+
+**Brechas se corrigem no PNG, não no jogo.** O jogo lê o desenho exatamente
+como ele é. Tentamos fechar brechas sozinho, na hora de dividir as áreas, mas
+adivinhar fechava também o que era aberto de propósito, como a espiral da
+antena de uma borboleta. Então quem corrige é quem põe o desenho:
+
+- procure as brechas que são erro, olhando onde duas áreas que deviam ser
+  separadas pintam juntas; as mais comuns são o branco do olho aberto
+  embaixo e a linha entre as pétalas que não chega no miolo da flor;
+- feche cada uma desenhando um traço no PNG, da grossura da linha naquele
+  ponto: fino na ponta de um arco, afinando como uma cunha entre pétalas;
+- deixe abertas as linhas que só passam perto uma da outra.
+
+Foi o que se fez nas páginas da Uni e do Sol: os olhos do Sol e as pétalas
+das flores. Nos olhos da Uni, quem fechou foi o próprio desenho, refeito. E no
+Polo Norte (`cena-polo`): o floco de neve do canto de cima, à direita, tinha
+as duas pontas de baixo abertas (3 a 4 px) e o céu entrava no floco; dois
+traços de 8 px fecharam.
+
+**Pôr um desenho novo:**
+
+1. Gere o desenho seguindo `docs/desenhos-personagens.md`: as regras de
+   contorno, a ficha de cada unicórnio e duas cenas por personagem, com os
+   prompts prontos (os retratos de referência ficam em
+   `pintar/referencias/`, fora do git).
+2. Salve em `assets/pintar/<id>-<cena>.png`, em tons de cinza (cabe em ~400 KB).
+3. Acrescente a linha em `DESENHOS` (`pintura.js`). Com `personagem: '<id>'`
+   a página só abre para quem já libertou aquele unicórnio; sem ele, é de
+   todo mundo.
+4. Monte o **gabarito** em `GABARITOS` (`pinturaNumeros.js`): gere o mapa
+   com `node scripts/mapa-areas.mjs <id> > _mapa.svg`, abra no navegador
+   e ponha cada número de área na cor dela. Toda área leva cor: o que é
+   branco (o brilho e a parte branca do olho, as nuvens) vai em `branco`,
+   que é a última cor da paleta; a pupila vai na cor do olho do personagem.
+   Rode de novo: com o gabarito, o mapa sai
+   pintado, para conferir de olho.
+5. Acrescente o PNG na lista do `sw.js` e rode `npm run check`, que divide a
+   página e confere se o gabarito tem toda área uma vez só.
+
+**Mexeu no PNG, refaça o gabarito.** Os números das áreas seguem a ordem do
+desenho: fechar uma brecha cria uma área nova e muda a numeração das que vêm
+depois. O `npm run check` avisa (área sem cor, área que não existe). Foi o
+que aconteceu no pomar do Sol: a copa da árvore vazava para o céu por duas
+frestas (uma na beirada da imagem, outra encostada no chifre).
+
+**Mais tarde:** salvar como imagem e imprimir no cantinho dos adultos; no
+plano grátis e pago, as páginas seguem os personagens.
+
+### Corrigir um gabarito (ferramenta, só no computador)
+
+Com o `npm start` rodando, **http://localhost:5173/corrigir** abre a página
+pintada com o gabarito de hoje. Clique numa área, que fica quadriculada de
+rosa, e escolha a cor certa:
+
+- uma das cores da página, com o mesmo número que aparece no jogo;
+- outra tinta do jogo (`TINTAS`);
+- ou uma cor nova em hexadecimal. Se o hex for igual a uma tinta que já
+  existe, ele vira o nome dela.
+
+Dá para deixar uma nota ("é a pata, não o fundo"). As áreas corrigidas
+aparecem com ✎ e o número; "números das áreas" mostra o número de todas, e o
+zoom ajuda nas pequenas. "Voltar ao gabarito" ou o ✕ da lista desfazem.
+
+Tudo é gravado em **`pintar/correcoes.json`**, pelo `server.js` (rota
+`/__correcoes`, que só aceita pedido do próprio computador):
+
+```json
+{ "lua-sonhos": { "areas": 69, "correcoes": {
+    "54": { "cor": "lilasClaro", "antes": "branco", "nota": "…", "quando": "…" },
+    "12": { "hex": "#aabbcc", "antes": "rosa", "quando": "…" } } } }
+```
+
+`areas` confere o PNG: se o desenho for trocado e a divisão mudar, as
+correções antigas daquela página são descartadas na próxima gravação.
+
+Para aplicar, `node scripts/aplicar-correcoes.mjs [id …]`: move cada área
+para a tinta pedida no bloco da página em `pinturaNumeros.js` (a tinta que
+fica vazia sai, a nova vai para o fim) e tira a página do `correcoes.json`.
+Um hex que não é de nenhuma tinta trava a página: antes, acrescente a tinta
+em `TINTAS`, com nome. Correção marcada sobre uma cor que o gabarito já
+não tem é pulada, com aviso. Depois, a conferência de "Desenho novo de
+pintar".
+
+Na Vercel a página não grava nada e avisa que só funciona no computador. O
+`.vercelignore` nem a publica, e o service worker não guarda nada dela em
+cache.
+
+## Grátis e pago (proposta, ainda não implementada)
+
+Plano combinado em nov/2026 para publicar na Play Store: **grátis com uma
+compra única** que libera o resto, sem anúncios e sem compras avulsas.
+
+**A compra abre o reino, não pula a progressão.** Pistas e unicórnios
+continuam custando chaves, e os enfeites continuam custando corações, como
+hoje. O pacote só deixa a criança *alcançar* o que estava fora. Assim o
+jogo continua sendo jogo depois da compra.
+
+### Grátis: um jogo completo, menor
+
+| O quê | Grátis |
+| --- | --- |
+| Pistas | 5: Campo, Doces, Vilarejo, Céu e Frutas (as mais baratas, até 10 🔑) |
+| Fases | as 12 de cada uma: **60 fases** |
+| Unicórnios | 8: Uni, Sol, Lua, Estrela, Lulu, Brasa, Chiclete e Musgo (até 23 🔑) |
+| Modos | todos: Fases, Livre, Desafio e Aprender |
+| Missão do dia e baú arco-íris | completos |
+| Enfeites | uns 20 clássicos (laço, coroa, óculos, colares, flores, polainas, chifres simples) |
+| Álbum | as 5 páginas das pistas grátis |
+| História | os capítulos das pistas grátis |
+
+Quem joga só a parte grátis termina pistas inteiras, ganha troféu e baú.
+É um jogo inteiro, não uma demonstração.
+
+### Pago: o pacote "🌈 Reino inteiro"
+
+| O quê | No pacote |
+| --- | --- |
+| Pistas | as outras 13: Praia, Oceano, Noite, Geada, Vulcão, Parque, Espaço, Tempestade, Bruma, Caverna, Outono, Selva e Polo Norte (**156 fases**) |
+| Unicórnios | os outros 14 (Onda a Pérola) e o Eco |
+| Enfeites | os outros ~34: todas as asas, as caudas que trocam o rabo, os sapatos e os de Natal |
+| Álbum | as outras 13 páginas |
+| História | o final |
+
+- **Preço:** compra única, de R$ 19,90 a R$ 24,90.
+- **Vale para o aparelho:** todos os perfis do aparelho ficam liberados.
+- **Restaurável:** a compra volta ao reinstalar, pela conta Google.
+
+### Como o bloqueio aparece
+
+- O que é do pacote **aparece nas grades**, com um 👑 pequeno no lugar do
+  cadeado de chaves. A criança sabe que existe, mas **nunca vê preço nem
+  botão de comprar**.
+- Tocar num item com 👑 mostra uma frase amiga ("Essa pista é do Reino
+  inteiro, peça para um adulto 👑"), sem insistir.
+- A compra mora só no **cantinho dos adultos** (segurar o dedo no 👑). Lá
+  ficam o preço, o botão de comprar e o "Restaurar compra".
+
+### Regras que acompanham
+
+- **Baú arco-íris:** sem o pacote, o baú só sorteia enfeites grátis.
+- **Missões:** todas continuam possíveis só com o conteúdo grátis.
+- **Quem já joga:** o que já foi comprado com chaves antes da divisão
+  continua liberado. Ninguém perde nada na atualização.
+- **Sem anúncios, sem compras avulsas, sem vender o baú.** Baú pago com
+  prêmio sorteado é *loot box*, proibida para crianças no Brasil pelo ECA
+  Digital (Lei 15.211/2025). Confirme a lei antes de publicar.
+
+### O que falta para existir
+
+1. Uma lista do que é do pacote, num lugar só.
+2. O 👑 nas grades (pistas, unicórnios, enfeites e álbum) e a frase ao
+   tocar.
+3. A tela do pacote no cantinho dos adultos.
+4. O filtro do baú.
+5. A compra de verdade, pela Google Play Billing, depois de empacotar com o
+   Capacitor (ver *Virar app Android*).
+6. Decidir se a versão web fica toda grátis, como vitrine, ou segue a mesma
+   divisão.
+
 ## Ícones
 
 Os ícones do jogo **não são emoji do sistema**. Emoji é desenhado pela fonte
@@ -2331,15 +2864,16 @@ a mostrar o emoji do sistema em vez de deixar um buraco.
 ## Ícone do app
 
 O logo é o `assets/logo.png` — a cabeça da unicórnia branca com o chifre
-dourado e a crina em rosa, amarelo e azul. Dele saem os ícones em `assets/icons/` (64 para o favicon, 180 para o iOS,
-192 e 512 para instalar, mais uma versão *maskable* com a arte a 78% sobre o
-mesmo degradê, para o recorte do sistema não cortar o chifre). Ele também
-aparece ao lado do nome nas telas de escolha e no cartão *Sobre*.
+dourado e a crina em rosa, amarelo e azul. Ele aparece ao lado do nome nas
+telas de escolha e no cartão *Sobre*.
 
-Para refazer os tamanhos depois de trocar o logo: com `npm start` rodando,
-abra `http://localhost:5173/scripts/gerar-icones.html` — a página redesenha
-tudo num canvas e mostra os arquivos em base64 para salvar em
-`assets/icons/`.
+O ícone do app (o que vai para a tela inicial do aparelho) é outra arte: a
+Uni de rosto grande na frente de um arco-íris, sobre fundo roxo liso
+(`#cb84fc`), pensada para continuar legível a 32 px. Os arquivos ficam em
+`assets/icons/`: 64 para o favicon, 180 para o iOS, 192 e 512 para
+instalar, e uma versão *maskable* com a arte a 78% sobre o mesmo roxo, para
+o recorte redondo do Android não cortar o chifre. Para trocar, reduza a
+arte quadrada para cada tamanho e monte a *maskable* com a mesma folga.
 
 ## Como jogar
 
@@ -2456,33 +2990,56 @@ src/
     music.js          as músicas tema, uma por pista
     storage.js        o save: escolhas, nível, recordes e estatísticas
     Game.js           cena, câmera, estado do jogador, laço principal
+    telas/            telas que vivem sozinhas, tiradas do Game.js (métodos
+                      do Game, acoplados com Object.assign(Game.prototype…))
+      album.js        álbum de figurinhas, figurinha aberta, cartão na pista
+      enfeites.js     enfeitar o unicórnio, provador e compra
+      bau.js          missão do dia e baú arco-íris
+      loja.js         loja de poderes e compra com chaves
+      pintar.js       escolha do modo e grade de desenhos de pintar
+      tempo.js        limite de tempo por dia: aviso, Uni da bola, portão
+      copia.js        guardar e restaurar a cópia de segurança
+      trilha.js       a trilha das fases de cada pista
+      historia.js     o livro da história
+      boasvindas.js   primeira vez: idioma, convite da voz e do Aprender
+      perfis.js       criar, trocar e apagar perfil
+      adultos.js      cantinho dos adultos, sobre, estatísticas, versão nova
+      escolhas.js     modo, grade e ficha de unicórnios e pistas, revelação
+      licao.js        o modo Aprender (as aulas)
+    tempo.js          o relógio do tempo de jogo (só com o jogo à vista)
     world.js          pista rolando, spawn de itens e obstáculos, partículas
     input.js          teclado, arrastar e botões de toque
     install.js        o convite de instalar o PWA (e o passo a passo no iPhone)
     audio.js          efeitos sonoros gerados na hora (WebAudio)
     haptics.js        vibra o aparelho ao bater ou pegar power-up (Android só)
     icons.js          troca os emoji do código pelos ícones de assets/icones/
-    speech.js         lê em voz alta (a voz gravada da Aria; a do aparelho de reserva)
-    falas.js          monta tudo o que a narração diz (e a chave de cada fala)
+    speech.js         lê em voz alta, com a voz do aparelho
+    falas.js          monta as frases que a voz diz
     story.js          a história em nove páginas (texto, imagem e o SVG reserva)
     ui.js             ponte com o HUD e com as telas de escolha
   models/
     characters.js     os quatro personagens (cores, asas, marca, rastro, história)
     unicorn.js        monta o modelo 3D a partir de um personagem + galope
-    portraits.js      retratos de perfil dos personagens, tirados dos modelos
+    portraits.js      retratos de perfil dos personagens, tirados dos modelos,
+                      e a fila de fotos (enfeites, figurinhas)
+    fotosGuardadas.js as fotos tiradas, guardadas no aparelho por versão
     trackPortraits.js miniatura de cada pista, montada com o cenário dela
     powerups.js       escudo, ímã, turbo e vida extra (modelo + efeito)
     auras.js          o efeito visual de cada power-up no personagem
     rainbowTrail.js   rastro de arco-íris que segue o caminho percorrido
     collectibles.js   coração, estrela e chave mágica
     accessories.js    os enfeites (laço, coroa, óculos…) e como vestir
-    stickers.js       as figurinhas do álbum e o cartão dourado da pista
+    stickers.js       as figurinhas do álbum e os cartões da pista (dourado,
+                      prateado e arco-íris), e a cena das arco-íris
+    figurinhasNovas.js os dados das prateadas e das histórias arco-íris
+    poses.js          as poses paradas do unicórnio (figurinhas prateadas)
     scenery.js        enfeites (árvore, flor, cogumelo, cristal, pirulito,
                       cupcake, bengala, pinheiro…), obstáculos, nuvens,
                       arco-íris, lua, estrelas, montanhas, o chão, as placas
                       de distância e a faixa do recorde
 scripts/smoke-test.js monta tudo fora do navegador (npm run check)
-scripts/vozes.mjs     grava a narração no ElevenLabs (npm run vozes)
+scripts/conferir-telas.mjs abre cada tela num Chrome sem janela (npm run check:telas)
+tests/               testes do node:test: storage, relógio do tempo, texto (npm test)
 scripts/gravar-uni.html  o modelo 3D da Uni galopando, quadro a quadro
 scripts/gravar-uni.js    grava esses quadros no WebP do carregamento
 scripts/anuncio.html     os 22 unicórnios posando atrás do letreiro
@@ -2502,10 +3059,11 @@ para o jogo funcionar sem internet.
 
 ## Versão
 
-A versão aparece no cartão *Sobre*, dentro do jogo — é assim que se sabe o
-que está instalado no aparelho de uma criança quando algo não bate.
+A versão aparece no cartão *Sobre*, dentro do jogo, e no pé da tela de
+carregamento — é assim que se sabe o que está instalado no aparelho de uma
+criança quando algo não bate.
 
-Ela vive em três lugares, e **um script mantém os três em sincronia**:
+Ela vive em quatro lugares, e **um script mantém todos em sincronia**:
 
 ```bash
 npm run bump              # 0.3.0 → 0.3.1   (correção, ajuste pequeno)
@@ -2519,6 +3077,7 @@ npm run bump -- 1.4.2     # exatamente essa
 | `src/game/version.js` | o número que o cartão *Sobre* mostra |
 | `package.json` | a versão do pacote |
 | `sw.js` | o nome do cache offline |
+| `index.html` | o número no pé da tela de carregamento (escrito no HTML para aparecer antes do JavaScript) |
 
 O `sw.js` é o mais importante: **o nome do cache carrega a versão**, e é a
 troca dele que faz o aparelho de quem já jogou descartar os arquivos antigos.
@@ -2547,6 +3106,32 @@ O script confere os três antes de escrever qualquer um e recusa se estiverem
 em versões diferentes — melhor falhar do que deixar um para trás. **Todo
 commit que muda o jogo deve subir a versão**; a regra também está no
 `CLAUDE.md`, para quem mexer no projeto depois.
+
+## Testes
+
+| Comando | O que faz | Precisa de |
+| --- | --- | --- |
+| `npm run check` | o teste de fumaça (`scripts/smoke-test.js`) e depois os testes de `tests/` | só o Node |
+| `npm test` | só os testes de `tests/` (rápidos, menos de 1 s) | só o Node |
+| `npm run check:telas` | abre cada tela do jogo num Chrome sem janela, nos dois idiomas, e falha se alguma der erro | o Google Chrome |
+| `npm run cobertura` | roda o check e os testes medindo quanto do código cada um passa | só o Node |
+
+- **O teste de fumaça** monta todos os modelos, simula as fases, a missão
+  do dia e a pintura, e confere tradução e ícones (ver "O que o `npm run
+  check` cobre").
+- **Os testes de `tests/`** usam o `node:test`, que já vem no Node (nada a
+  instalar). Cobrem o que o jogo guarda no aparelho (`storage.js`: perfis,
+  cópia de segurança, tempo por dia), o relógio do tempo de jogo
+  (`tempo.js`) e os ajudantes de texto (`texto.js`). O
+  `tests/aparelho.js` faz um `localStorage` de mentira e reabre o
+  `storage.js` do zero, como o jogo abrindo num aparelho; o relógio usa o
+  `mock.timers` do Node para virar o dia e o tempo passar.
+- **O `check:telas`** (`scripts/conferir-telas.mjs`) sobe um servidor e um
+  perfil de Chrome só dele: não mexe no jogo de ninguém. Tela nova entra na
+  lista `PASSOS`. Leva cerca de um minuto e meio.
+
+Regra nova que mexe com o progresso (o que fica guardado, o que se perde)
+ganha teste em `tests/`.
 
 ## Atalhos de teste
 
@@ -2612,6 +3197,23 @@ ao que deixa a corrida mais viva:
   7 dias seguidos valem um baú arco-íris.
 - [ ] 🌈 **Trechos especiais**: alguns segundos em que a pista vira outra
   coisa (ponte de arco-íris só com estrelas, túnel escuro, trecho voando).
+  Feita a **Ponte de Arco-Íris** (`TRECHO` em `world.js`): em metade das
+  corridas, uma vez só, umas 24 linhas (~15 s) com chão de faixas coloridas, arcos por cima,
+  nenhum obstáculo e estrelas serpenteando. No meio dela a estrada **alarga
+  para cinco faixas** (`LANES_PONTE`; o Game lê `world.ponteLarga` em
+  `faixas()`), com duas trilhas de estrelas espelhadas que se cruzam, e a
+  câmera acompanha mais de perto o lado. Entrando, a faixa do unicórnio é
+  renumerada (o meio continua o meio); saindo de uma ponta, ele escorrega
+  para a faixa de fora das três. Em metade das pontes (`TRECHO.bau`) vem um
+  **baú arco-íris** brilhando numa faixa livre do miolo: pegar soma um baú
+  em `save.baus`, o mesmo da missão, que abre na bolha 🎯 (`collectBau`); o nome aparece na
+  tela ao entrar. Quando o chão da ponte chega ao unicórnio, a **terra
+  afunda** (o chão, a serra, o cenário, os bichinhos e as placas ficam no
+  grupo `world.terra`) e sobe um **mar de nuvens** em volta: ele corre pela
+  ponte flutuando no céu, ao som do tema `ponte` (`music.js`, Mi maior, com
+  harpinha). No fim da ponte a terra volta e o tema da pista também. O cenário do trecho fica em `world.paisagem`, fora de
+  `entities` (não é coletado, nem puxado pelo ímã, nem bate). Os outros
+  tipos entram no mesmo `spawnTrechoRow`.
 - [ ] 🎶 **Fileiras que tocam música**: cada coração de uma fileira toca uma
   nota da música da pista; a fileira inteira fecha uma frase.
 - [ ] 🐦 **Cenário que reage**: o papagaio levanta voo, a formiga corre, o
@@ -2621,3 +3223,7 @@ ao que deixa a corrida mais viva:
 - [ ] 👻 **Correr contra o próprio recorde**: um fantasma refaz a melhor
   corrida daquela pista.
 - [ ] mais modos na mesma estrutura de `MODES` (ex.: "corrida contra o relógio")
+- [x] 🎨 **Área de pintar**: páginas de colorir em PNG, pintadas por toque
+  (ver *Pintar*). Falta desenhar as páginas dos outros personagens.
+- [ ] 🌈 **Grátis e pago**: 5 pistas grátis e o pacote "Reino inteiro" numa
+  compra única (ver *Grátis e pago*).

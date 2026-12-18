@@ -777,6 +777,53 @@ export const THEMES = {
     fill: 'tambores',
   },
 
+  // O estribilho de "Jingle Bells" (1857, de domínio público), em dó maior,
+  // com guizos de trenó no chimbal e um timbre de sino (onda senoidal com a
+  // oitava de cima, que o agendador já soma). A forma é a da canção: "jingle
+  // bells…" (A), "oh what fun…" (B), "jingle bells" de novo (A) e o final (C).
+  polo: {
+    name: 'Guizos de Natal',
+    bpm: 116, wave: 'sine', bassWave: 'triangle', gain: 0.085,
+    reverb: 0.3, cutoff: 6500, pad: 'sine', bassStyle: 'root-fifth',
+    form: ['A', 'B', 'A', 'C'],
+    parts: {
+      A: {
+        groove: 'guizo',
+        chords: ['C', 'C', 'C', 'C', 'C', 'G7', 'C', 'C'],
+        melody: [
+          76, null, 76, null, 76, null, null, null,
+          76, null, 76, null, 76, null, null, null,
+          76, null, 79, null, 72, null, null, 74,
+          76, null, null, null, null, null, null, null,
+        ],
+      },
+      B: {
+        groove: 'trenó', arp: true,
+        chords: ['F', 'F', 'F', 'C', 'C', 'G7', 'G7', 'G7'],
+        melody: [
+          77, null, 77, null, 77, null, null, 77,
+          77, null, 76, null, 76, null, 76, 76,
+          76, null, 74, null, 74, null, 76, null,
+          74, null, null, null, 79, null, null, null,
+        ],
+      },
+      C: {
+        groove: 'trenó', arp: true,
+        chords: ['F', 'F', 'F', 'C', 'C', 'F', 'G7', 'C'],
+        melody: [
+          77, null, 77, null, 77, null, null, 77,
+          77, null, 76, null, 76, null, 76, 76,
+          79, null, 79, null, 77, null, 74, null,
+          72, null, null, null, null, null, null, null,
+        ],
+      },
+    },
+    grooves: {
+      guizo: { h: 'o.o.o.o.o.o.o.o.' },
+      trenó: { k: 'x.......x.......', s: '....o.......o...', h: 'o.o.o.o.o.o.o.o.' },
+    },
+  },
+
   // A fanfarra de vencer uma pista inteira — as doze fases, uma atrás da
   // outra (ver Game.trackComplete). Mais rápida e mais brilhante que
   // qualquer tema de pista, para não se confundir com "só mais uma fase":
@@ -792,6 +839,53 @@ export const THEMES = {
       91, null, 88, 84, 79, null, null, null,
     ],
     bass: [48, 48, 55, 55, 60, 60, 55, 55],
+  },
+
+  // A Ponte de Arco-Íris (ver TRECHO, em world.js): toca enquanto o
+  // unicórnio corre por ela, no meio das nuvens, e devolve o tema da pista
+  // na saída. Mi maior, harpinha subindo e descendo cada acorde como as
+  // faixas do arco-íris, mais rápida e mais brilhante que os temas de pista
+  // — é um prêmio, e tem de soar como um.
+  ponte: {
+    name: 'Ponte de arco-íris',
+    bpm: 132, wave: 'sine', bassWave: 'triangle', gain: 0.075, key: 'E',
+    reverb: 0.42, cutoff: 7000, pad: 'triangle', bassStyle: 'long',
+    form: ['A', 'B', 'A2', 'B'],
+    parts: {
+      A: {
+        groove: 'brilho', arp: true,
+        chords: ['E', 'E', 'C#m', 'C#m', 'A', 'A', 'B', 'B'],
+        melody: [
+          76, 80, 83, 88, 83, 80, 76, null,
+          73, 76, 80, 85, 80, 76, 73, null,
+          69, 73, 76, 81, 76, 73, 69, null,
+          71, 75, 78, 83, 78, 75, 71, null,
+        ],
+      },
+      A2: {
+        groove: 'brilho', arp: true,
+        chords: ['E', 'E', 'C#m', 'C#m', 'A', 'B7', 'E', 'E'],
+        melody: [
+          76, 80, 83, 88, 83, 80, 76, null,
+          73, 76, 80, 85, 80, 76, 73, null,
+          69, 73, 76, 81, 78, 75, 71, null,
+          83, 80, 76, 80, 76, null, null, null,
+        ],
+      },
+      B: {
+        groove: 'brilho', arp: true,
+        chords: ['A', 'A', 'E', 'E', 'F#m', 'F#m', 'B', 'B'],
+        melody: [
+          81, null, 85, null, 88, 85, 81, null,
+          80, null, 83, null, 88, 83, 80, null,
+          78, 81, 85, 90, 85, 81, 78, null,
+          83, null, 78, null, 75, null, 71, null,
+        ],
+      },
+    },
+    grooves: {
+      brilho: { k: 'x.......x.......', h: '..o...o...o...o.' },
+    },
   },
 
   // O livro da história. Não é de pista nenhuma: toca enquanto o livro está
@@ -1343,6 +1437,15 @@ export function cut() {
   brilho = false;
   master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
   stop();
+}
+
+// Silêncio de música numa área inteira (a de pintar): cala o tema que
+// estiver tocando e esquece o que esperava o primeiro toque, senão ele
+// começava no primeiro toque no desenho. Os efeitos (audio.js) continuam.
+// Quem sai dela chama `play` de novo (o lobby faz isso).
+export function silenciar() {
+  pending = null;
+  cut();
 }
 
 // A batida: a música "afunda" por meio segundo — o filtro fecha de uma vez e

@@ -9,8 +9,6 @@ import {
   createMoon, createStars, createSun, createRainbow, createWaveCrest,
 } from './scenery.js';
 
-let cache = null;
-
 function ceuTextura(cores) {
   const canvas = document.createElement('canvas');
   canvas.width = 2;
@@ -168,8 +166,23 @@ function miniatura(track) {
   return cena;
 }
 
-export function getTrackPortraits(pistas, tamanho = 240) {
-  if (cache) return cache;
+// As miniaturas das pistas são arquivos prontos: assets/pistas/<id>.webp,
+// gravados por `npm run gravar-fotos` com `fotografarPistas`, logo abaixo. O
+// celular não monta uma cena 3D por pista na abertura (eram 17, tiradas
+// todas de uma vez, no trabalho mais pesado da tela de carregamento).
+export const fotoDaPista = (id) => `./assets/pistas/${id}.webp`;
+
+// Mantido por compatibilidade com a abertura: não há mais o que ler do
+// aparelho.
+export async function carregarPistasGuardadas() {}
+
+export function getTrackPortraits(pistas) {
+  return Object.fromEntries(pistas.map((p) => [p.id, fotoDaPista(p.id)]));
+}
+
+// Fotografa as pistas dos modelos 3D (só o gravar-fotos usa isto).
+export function fotografarPistas(pistas, tamanho = 240) {
+  const cache = {};
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(tamanho, tamanho);
@@ -182,7 +195,6 @@ export function getTrackPortraits(pistas, tamanho = 240) {
   camera.position.set(4.2, 7.4, 11);
   camera.lookAt(-0.6, 1.6, -8);
 
-  cache = {};
   for (const pista of pistas) {
     const cena = new THREE.Scene();
     cena.background = ceuTextura(pista.sky);

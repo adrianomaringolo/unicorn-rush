@@ -1,96 +1,16 @@
 // Ler os nomes em voz alta, para quem ainda não lê.
 //
-// A voz é a da **Aria**, a narradora do jogo: as falas foram gravadas antes,
-// no ElevenLabs (`npm run vozes`), e moram em assets/voz/<idioma>/, um mp3
-// por fala, com o nome tirado do próprio texto (ver falas.js). O jogo só
-// toca arquivo — nada sai do aparelho, e depois da primeira vez cada fala
-// fica no cache do service worker e toca offline.
-//
-// Uma fala que não tenha arquivo (uma frase nova, ainda não gravada) cai na
-// voz do próprio aparelho (`speechSynthesis`), como era antes de haver
-// gravação. Vem desligado: quem liga é o adulto, no cantinho dos grandes.
-import { idioma, idiomaInfo } from './i18n.js';
-import { semEmoji, chaveDaFala } from './falas.js';
-import { getContext, abaixarMusica } from './audio.js';
+// Quem fala é a voz do próprio aparelho (`speechSynthesis`): nada sai do
+// aparelho, não custa nada e funciona offline. Já houve uma narração gravada
+// no ElevenLabs; saiu na v0.56 porque a voz não agradou — está no histórico
+// do git, se um dia voltar. Vem desligado: quem liga é o adulto, no
+// cantinho dos grandes.
+import { idiomaInfo } from './i18n.js';
+import { semEmoji } from './falas.js';
 
 let ligado = false;
 
 const suporta = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
-const temWebAudio = () => typeof window !== 'undefined' && Boolean(window.AudioContext || window.webkitAudioContext);
-
-// --- A voz gravada -----------------------------------------------------------
-
-const PASTA = './assets/voz';
-const VOLUME = 0.8;
-const indices = {};                // idioma → Promise<Set de chaves>
-const prontos = {};                // idioma → Set, quando a promessa resolveu
-const decodificadas = new Map();   // chave → AudioBuffer (as últimas tocadas)
-let fonte = null;                  // a fala gravada tocando agora
-let pedido = 0;                    // cada fala nova invalida as anteriores
-
-function indiceDe(lang) {
-  if (!indices[lang]) {
-    indices[lang] = fetch(`${PASTA}/${lang}/index.json`)
-      .then((r) => (r.ok ? r.json() : {}))
-      .then((d) => new Set(Object.keys(d.falas || {})))
-      .catch(() => new Set())
-      .then((set) => { prontos[lang] = set; return set; });
-  }
-  return indices[lang];
-}
-
-// Se o idioma atual tem gravação. Síncrono: responde pelo que já chegou, e
-// pede o índice se ainda não pediu (a resposta certa vem na próxima vez).
-export function temVozGravada() {
-  const lang = idioma();
-  if (typeof fetch !== 'undefined' && !indices[lang]) indiceDe(lang);
-  return Boolean(prontos[lang]?.size);
-}
-
-function pararGravada() {
-  try { fonte?.stop(); } catch { /* já tinha acabado */ }
-  fonte = null;
-}
-
-// Toca a fala gravada, se houver. Resolve `true` quando a fala é da
-// gravação (tocou, ou foi trocada por outra no meio do caminho) e `false`
-// quando não há arquivo — aí quem chamou usa a voz do aparelho.
-//
-// Toca pelo contexto de áudio do jogo, e não por um <audio>: o contexto já
-// foi liberado pelo primeiro toque da criança, e o iPhone recusa tocar um
-// <audio> que comece depois de um `await`. E o arquivo vem por `fetch`
-// inteiro: o <audio> pede em pedaços, e o service worker não guarda
-// resposta parcial — a fala nunca ficaria offline.
-async function tocarGravada(texto, meu) {
-  const lang = idioma();
-  const chaves = await indiceDe(lang);
-  const chave = chaveDaFala(texto);
-  if (!chaves.has(chave)) return false;
-  const ctx = getContext();
-  if (!ctx) return false;
-
-  let buffer = decodificadas.get(chave);
-  if (!buffer) {
-    const r = await fetch(`${PASTA}/${lang}/${chave}.mp3`);
-    if (!r.ok) return false;
-    buffer = await ctx.decodeAudioData(await r.arrayBuffer());
-    decodificadas.set(chave, buffer);
-    if (decodificadas.size > 24) decodificadas.delete(decodificadas.keys().next().value);
-  }
-  if (meu !== pedido || !ligado) return true;   // outra fala pediu a vez
-
-  pararGravada();
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
-  const volume = ctx.createGain();
-  volume.gain.value = VOLUME;
-  src.connect(volume).connect(ctx.destination);
-  src.onended = () => { if (fonte === src) fonte = null; };
-  src.start();
-  fonte = src;
-  abaixarMusica(buffer.duration);
-  return true;
-}
 
 // Qual voz usar, entre as que o aparelho tem.
 //
@@ -121,6 +41,21 @@ const PREFERIDAS = {
   ],
 };
 
+// As versões de qualidade de uma voz: no iOS/macOS a "Luciana (Premium)" ou
+// "(Enhanced)"/"(Aprimorada)" baixada nos ajustes é muito melhor que a
+// Luciana compacta que vem instalada; no Edge/Windows as "Natural"/"Neural"
+// são as boas. Ganham bônus de qualquer nome, estando ou não na lista acima.
+const QUALIDADE = [
+  [/premium/, 36],
+  [/enhanced|aprimorad|melhorad|natural|neural/, 30],
+];
+
+// Vozes de brincadeira e robóticas que o macOS/iOS listam em todo idioma
+// (o "Eddy (Portuguese (Brazil))", a "Grandma"…), e o eSpeak do Linux:
+// existem, mas ninguém quer como voz do jogo. Ficam no fim da lista — ainda
+// dá para escolher no cantinho dos adultos.
+const DE_BRINCADEIRA = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy)\b|espeak/;
+
 // O adulto pode escolher no cantinho dele; a escolha manda sobre a nota.
 let escolhaManual = {};
 let escolhidas = {};
@@ -137,6 +72,9 @@ function nota(v, alvo, familia) {
 
   const posicao = (PREFERIDAS[alvo] || []).findIndex((boa) => nome.includes(boa));
   if (posicao >= 0) p += 40 - posicao * 4;
+  const qualidade = QUALIDADE.find(([re]) => re.test(nome));
+  if (qualidade) p += qualidade[1];
+  if (DE_BRINCADEIRA.test(nome)) p -= 45;
 
   // Desempate para a voz do próprio aparelho: o jogo é para usar offline, e
   // a voz de servidor emudece sem internet.
@@ -188,16 +126,13 @@ export function restaurarVozes(guardadas) {
   escolhidas = {};
 }
 
-// Dá para falar com a gravação (precisa só de áudio) ou com a voz do aparelho.
 export function canSpeak() {
-  return suporta() || temWebAudio();
+  return suporta();
 }
 
 // Corta a fala em andamento sem desligar a voz — para fechar uma tela que
 // estava sendo narrada (o livro da história) sem esperar a frase acabar.
 export function stop() {
-  pedido += 1;
-  pararGravada();
   if (suporta()) speechSynthesis.cancel();
 }
 
@@ -207,23 +142,36 @@ export function isOn() {
 
 export function setOn(value) {
   ligado = !!value && canSpeak();
-  if (ligado) indiceDe(idioma());
-  else stop();
+  if (!ligado) stop();
   return ligado;
 }
 
 // Fala um texto curto (o nome de um unicórnio, de uma pista, de um botão).
 // Cada fala nova corta a anterior: a criança toca rápido em vários tiles e
 // não dá para acumular uma fila de vozes.
+// A última frase e quando ela começou. O botão tocado diz o próprio nome
+// (guiarPelaVoz, no Game.js) e muitas vezes a tela que ele abre diz a mesma
+// coisa logo em seguida ("Fases", o nome do unicórnio…): a segunda fala
+// recomeçaria a primeira e a criança ouviria duas vezes.
+let ultima = { texto: '', quando: 0 };
+const REPETIDA_MS = 1500;
+
 export function speak(text) {
   if (!isOn() || !text) return;
   const limpo = semEmoji(text);
   if (!limpo) return;
-  stop();
-  const meu = pedido;
-  tocarGravada(limpo, meu)
-    .catch(() => false)
-    .then((gravada) => { if (!gravada && meu === pedido && ligado) falarComAparelho(limpo); });
+  const agora = performance.now();
+  if (limpo === ultima.texto && agora - ultima.quando < REPETIDA_MS) return;
+  ultima = { texto: limpo, quando: agora };
+  falarComAparelho(limpo);
+}
+
+// Fala mesmo com a voz desligada. Só para o que a criança **precisa**
+// ouvir e talvez ainda não saiba ler: o aviso de que o tempo do dia está
+// acabando e a tela de quando ele acaba (ver telas/tempo.js).
+export function falarSempre(text) {
+  const limpo = semEmoji(text || '');
+  if (limpo) falarComAparelho(limpo);
 }
 
 function falarComAparelho(text) {

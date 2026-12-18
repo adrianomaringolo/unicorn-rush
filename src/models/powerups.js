@@ -101,6 +101,29 @@ export const POWERUPS = {
     airGlide: 0.75,
     message: 'Pulo gigante!',
   },
+  clone: {
+    id: 'clone',
+    name: 'Clone',
+    emoji: '👥',
+    color: 0x8ec5ff,
+    duration: 8,
+    // O clone sai do unicórnio, corre numa faixa sorteada (transparente, sem
+    // bater em obstáculo, só pegando o que se coleta) e, no fim, volta.
+    leaveTime: 0.55,      // segundos para ele se separar e chegar à faixa
+    returnTime: 0.7,      // segundos para ele voltar e sumir dentro do unicórnio
+    opacity: 0.4,
+    message: 'Um clone para ajudar!',
+  },
+  slow: {
+    id: 'slow',
+    name: 'Desacelerador',
+    emoji: '🐢',
+    color: 0x63e6be,
+    duration: 8,
+    speed: 0.6,           // multiplica a velocidade enquanto dura
+    needsObstacles: true, // sem obstáculo não há o que desviar com calma
+    message: 'Mais devagar!',
+  },
   life: {
     id: 'life',
     name: 'Vida extra',
@@ -121,8 +144,8 @@ export const POWERUPS = {
     // pista adentro, no que ainda vai nascer (ver World.spawnRow).
     graceRowsPerLevel: 3,
     duration: 0,          // efeito na hora: a onda vai e acaba
-    // Peso do sorteio. Com os outros quatro valendo 1, 0,45 dá uma bomba a
-    // cada dez power-ups (0,45 / 4,45). No Devagarinho a velocidade sobe
+    // Peso do sorteio. Com os outros seis valendo 1, 0,45 dá uma bomba a
+    // cada catorze power-ups (0,45 / 6,45). No Devagarinho a velocidade sobe
     // este peso para 1 (ver DIFFICULTIES.facil.powerWeights).
     weight: 0.45,
     needsObstacles: true,   // sem obstáculo não há o que desintegrar
@@ -331,6 +354,88 @@ function featherModel() {
   return g;
 }
 
+// Clone: dois bichinhos de cabeça com chifre, o de trás meio apagado — a
+// cópia saindo do original.
+function cloneModel() {
+  const g = new THREE.Group();
+  // Um busto de unicórnio de perfil (cabeça, focinho, pescoço, orelha, chifre
+  // e crina), para ler como "unicórnio" mesmo pequeno. O de trás é o clone:
+  // azul e translúcido; o da frente é o original.
+  const busto = (cor, crina, opts = {}, fantasma = false) => {
+    const h = new THREE.Group();
+    const m = (c, extra = {}) => mat(c, { ...opts, ...extra });
+    const parte = (geo, c, x, y, z = 0) => {
+      const o = new THREE.Mesh(geo, m(c));
+      o.position.set(x, y, z);
+      if (!fantasma) o.castShadow = true;
+      h.add(o);
+      return o;
+    };
+    const pescoco = parte(new THREE.CylinderGeometry(0.17, 0.27, 0.55, 8), cor, -0.08, -0.34);
+    pescoco.rotation.z = 0.28;
+    parte(new THREE.IcosahedronGeometry(0.29, 1), cor, 0, 0.02);
+    const focinho = parte(new THREE.IcosahedronGeometry(0.16, 1), cor, 0.27, -0.08);
+    focinho.scale.set(1.25, 0.9, 0.9);
+    const orelha = parte(new THREE.ConeGeometry(0.07, 0.17, 5), cor, -0.1, 0.3);
+    orelha.rotation.z = 0.2;
+    const chifre = parte(new THREE.ConeGeometry(0.065, 0.36, 6), 0xffe066, 0.1, 0.46);
+    chifre.rotation.z = -0.3;
+    for (const [x, y, r] of [[-0.2, 0.2, 0.1], [-0.3, 0.02, 0.11], [-0.33, -0.2, 0.11], [-0.3, -0.42, 0.1]]) {
+      parte(new THREE.IcosahedronGeometry(r, 0), crina, x, y, 0.02);
+    }
+    if (!fantasma) {
+      const olho = new THREE.Mesh(new THREE.IcosahedronGeometry(0.045, 0), new THREE.MeshBasicMaterial({ color: 0x45276a }));
+      olho.position.set(0.13, 0.05, 0.25);
+      h.add(olho);
+    }
+    return h;
+  };
+  const tras = busto(0x5aa9ff, 0x3b86e8, { transparent: true, opacity: 0.7 }, true);
+  tras.position.set(0.38, 0.1, -0.25);
+  tras.scale.setScalar(0.9);
+  const frente = busto(0xe9b8ff, 0xff5fa8, { emissive: 0x2a2147 });
+  frente.position.set(-0.24, -0.02, 0.1);
+  g.add(tras, frente);
+  g.scale.setScalar(0.72);
+  g.position.set(0.04, 0.12, 0);
+  return g;
+}
+
+// Desacelerador: uma tartaruguinha.
+function slowModel() {
+  const g = new THREE.Group();
+  const casco = new THREE.Mesh(
+    new THREE.SphereGeometry(0.42, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    mat(0x38c98f, { emissive: 0x0d3d2b })
+  );
+  casco.position.y = -0.1;
+  casco.castShadow = true;
+  g.add(casco);
+  const barriga = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 12), mat(0xffe9a8));
+  barriga.position.y = -0.12;
+  g.add(barriga);
+  for (const [x, z] of [[0, 0], [0.2, 0.12], [-0.2, 0.12], [0.2, -0.12], [-0.2, -0.12]]) {
+    const placa = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 0), mat(0x1f9d6b));
+    placa.position.set(x, 0.24 - (x || z ? 0.1 : 0), z);
+    g.add(placa);
+  }
+  const cabeca = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), mat(0x8ce99a));
+  cabeca.position.set(0.5, -0.02, 0);
+  cabeca.castShadow = true;
+  g.add(cabeca);
+  const olho = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035, 0), new THREE.MeshBasicMaterial({ color: 0x45276a }));
+  olho.position.set(0.6, 0.03, 0.1);
+  g.add(olho);
+  for (const [x, z] of [[0.25, 0.28], [0.25, -0.28], [-0.25, 0.28], [-0.25, -0.28]]) {
+    const pe = new THREE.Mesh(new THREE.IcosahedronGeometry(0.1, 0), mat(0x8ce99a));
+    pe.position.set(x, -0.18, z);
+    g.add(pe);
+  }
+  g.rotation.y = -0.5;
+  g.position.y = 0.05;
+  return g;
+}
+
 function lifeModel() {
   const shape = new THREE.Shape();
   shape.moveTo(0, -0.5);
@@ -397,7 +502,7 @@ function bombModel() {
 
 const MODELS = {
   shield: shieldModel, magnet: magnetModel, boost: boostModel, feather: featherModel,
-  life: lifeModel, bomb: bombModel,
+  clone: cloneModel, slow: slowModel, life: lifeModel, bomb: bombModel,
 };
 
 // A onda de arco-íris que a bomba solta: uma cortina de faixas coloridas que

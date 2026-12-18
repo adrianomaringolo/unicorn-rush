@@ -2,6 +2,8 @@
 // Tudo que dá para ajustar sem mexer na lógica do jogo mora aqui.
 
 export const LANES = [-2.2, 0, 2.2];      // posição X de cada pista
+// Na Ponte de Arco-Íris a estrada alarga para cinco (ver TRECHO, em world.js).
+export const LANES_PONTE = [-4.4, -2.2, 0, 2.2, 4.4];
 export const LANE_CHANGE_SPEED = 10;      // suavidade da troca de pista
 
 // Modos de jogo. O modo "Livre" não tem obstáculo nenhum: a criança só
@@ -206,3 +208,7 @@ export const COLORS = {
   heart: 0xff5d8f,
   star: 0xffe066,
 };
+
+// Em que pé está a corrida: pronta para largar, correndo, pausada ou
+// terminada. Usado pelo Game.js e pelas telas de src/game/telas/.
+export const STATE = { READY: 'ready', PLAYING: 'playing', PAUSED: 'paused', OVER: 'over' };

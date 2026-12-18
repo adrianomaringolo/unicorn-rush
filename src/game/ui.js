@@ -5,6 +5,7 @@
 import { sfx } from './audio.js';
 import { t } from './i18n.js';
 import { withIcons } from './icons.js';
+import { criarChuva } from './confete.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -26,10 +27,13 @@ export function createUI() {
   const title = $('#overlay-title');
   const text = $('#overlay-text');
   const buttons = $('#overlay-buttons');
+  const chuva = criarChuva($('#chuva-confete'));
+  let botoesProntosEm = 0;   // ver `esperaBotoes`, em showOverlay
   const extra = $('#overlay-extra');
   const backButton = $('#overlay-back');
   const grownButton = $('#overlay-grown');
   const wallet = $('#wallet');
+  const walletCoracoes = $('#wallet-coracoes');
   const testBadge = $('#test-badge');
   const hud = $('#hud');
   const stage = $('#stage');
@@ -59,13 +63,13 @@ export function createUI() {
   // e o resultado era o cartão tremendo o tempo todo, não só ao aparecer.
   const powerBars = new Map();
 
-  const showToast = (message) => {
+  const showToast = (message, ms = 1600) => {
     toast.innerHTML = withIcons(message);
     toast.classList.remove('show');
     void toast.offsetWidth;
     toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), ms);
   };
 
   // Cantinho dos adultos: só abre segurando o dedo. Um toque rápido explica
@@ -165,6 +169,12 @@ export function createUI() {
     setWallet: (total, sempre = false, icone = '🔑') => {
       wallet.innerHTML = withIcons(`${icone} ${total}`);
       wallet.hidden = !total && !sempre;
+    },
+    // Os corações (a moeda dos enfeites), ao lado das chaves. Só o lobby
+    // mostra (ver style.css): nas outras telas a marca não tem lugar.
+    setCoracoes: (total) => {
+      walletCoracoes.innerHTML = withIcons(`💗 ${total}`);
+      walletCoracoes.hidden = false;
     },
     // Selo do modo teste, ao lado do nome do jogo.
     setTestBadge: (on) => { testBadge.hidden = !on; },
@@ -278,6 +288,14 @@ export function createUI() {
       }
     },
 
+    // A chuva de confete da comemoração (ver Game.festejar): papelzinho
+    // caindo do alto da tela, de ponta a ponta, por `segundos`. Novos
+    // pedaços nascem a cada 90 ms; cada um some sozinho quando chega lá
+    // embaixo (ver confete.js). `pararConfete` corta a chuva (uma corrida
+    // nova começou).
+    chuvaDeConfete: (segundos) => chuva.soltar(segundos),
+    pararConfete: () => chuva.parar(),
+
     // O ✅ de "isso mesmo!", no meio da tela.
     lessonCheck: () => {
       lessonOk.hidden = false;
@@ -346,6 +364,7 @@ export function createUI() {
       title: t, text: x = '', html = '', buttons: list = [],
       back = null, grown = null, picker = false, wide = false, home = false,
       book = false, hint = false, arrows = true, scroll = null, vitoria = false,
+      esperaBotoes = 0,
     }) => {
       title.innerHTML = withIcons(t || '');
       title.hidden = !t;
@@ -419,6 +438,16 @@ export function createUI() {
         buttons.appendChild(button);
       }
       buttons.hidden = list.length === 0;
+      // `esperaBotoes` (s): os botões chegam depois, quando o cartão tem
+      // algo para ser olhado antes (o resumo da fase). Até lá ficam
+      // invisíveis, e o Enter também não os aperta.
+      buttons.classList.remove('espera');
+      if (esperaBotoes > 0) {
+        void buttons.offsetWidth;            // reinicia a animação
+        buttons.style.setProperty('--espera', `${esperaBotoes}s`);
+        buttons.classList.add('espera');
+      }
+      botoesProntosEm = performance.now() + esperaBotoes * 1000;
       overlay.classList.remove('hidden');
       hud.classList.add('dim');
 
@@ -469,6 +498,7 @@ export function createUI() {
 
     // Enter/Espaço aciona o botão principal da tela (o grande, colorido).
     pressPrimaryButton: () => {
+      if (performance.now() < botoesProntosEm) return;
       const main = buttons.querySelector('button:not(.secondary)') || buttons.querySelector('button');
       main?.click();
     },

@@ -53,6 +53,9 @@ const NOMES = {
   autumnTree: 'Árvore de outono', leafPile: 'Monte de folhas', pumpkin: 'Abóbora',
   jungleTree: 'Árvore da selva', bigJungleTree: 'Árvore gigante da selva',
   hangingVine: 'Cipó pendurado',
+  christmasTree: 'Árvore de Natal', santaWorkshop: 'Oficina do Papai Noel', giftStack: 'Pilha de presentes',
+  santa: 'Papai Noel', sleigh: 'Trenó', reindeer: 'Rena',
+  christmasHouse: 'Casinha de Natal', elf: 'Elfo de Natal',
   // obstáculos
   rock: 'Pedra', jumpBar: 'Barra de saltar', bush: 'Arbusto espinhoso',
   gumdrop: 'Bala de goma', donut: 'Rosquinha', crystalSpike: 'Espeto de cristal',
@@ -61,7 +64,7 @@ const NOMES = {
   watermelon: 'Melancia', pineapple: 'Abacaxi', coconutPile: 'Monte de cocos',
   seaUrchin: 'Ouriço-do-mar', clam: 'Concha', lavaBoulder: 'Rocha de lava',
   iceBlock: 'Bloco de gelo', meteor: 'Meteoro', popcornBox: 'Caixa de pipoca',
-  barrel: 'Barril', crate: 'Caixote', logObstacle: 'Tronco', vineTangle: 'Emaranhado de cipó',
+  barrel: 'Barril', crate: 'Caixote', logObstacle: 'Tronco', vineTangle: 'Emaranhado de cipó', giftBox: 'Presente',
   // bichinhos
   firefly: 'Vagalume', butterfly: 'Borboleta', bee: 'Abelha', fly: 'Mosquinha',
   bird: 'Passarinho', fish: 'Peixinho', bubble: 'Bolha', ant: 'Formiga',
@@ -156,6 +159,15 @@ function pistaGrupo(track) {
     })),
   });
 
+  // A história arco-íris da pista: as quatro cenas, no cartão arco-íris.
+  subgrupos.push({
+    titulo: 'Figurinhas arco-íris',
+    itens: figurinhasDaPista(track.id, 'arcoiris').map((f) => neutro({
+      nome: `${f.ordem + 1}. ${f.name}`, codigo: f.cena.arranjo, info: f.story, historia: f.story,
+      criar: () => createStickerCard(f),
+    })),
+  });
+
   subgrupos.push({
     titulo: 'Bichinhos no ar',
     itens: (track.ambience || []).map(({ kind, count }) => ({
@@ -218,14 +230,14 @@ const GRUPOS = [
   {
     id: 'enfeites',
     titulo: '🎀 Enfeites',
-    tagline: 'O que se compra com corações para vestir os unicórnios: um por vaga (cabeça, rosto, pescoço, patas, cauda e chifre). Os de Natal vêm marcados com 🎄.',
+    tagline: 'O que se compra com corações para vestir os unicórnios: um por vaga (cabeça, rosto, pescoço, patas, cauda e chifre). Os de Halloween vêm marcados com 🎃 e os de Natal com 🎄.',
     subgrupos: [
       {
         titulo: 'Sozinhos',
         itens: ENFEITES.map((e) => neutro({
           nome: `${e.emoji} ${e.name}`,
           codigo: e.id,
-          info: e.natal ? `🎄 ${VAGA[e.vaga]} · 💗 ${e.preco}` : `${VAGA[e.vaga]} · 💗 ${e.preco}`,
+          info: `${e.halloween ? '🎃 ' : e.natal ? '🎄 ' : ''}${VAGA[e.vaga]} · 💗 ${e.preco}`,
           criar: () => {
             const peca = montarEnfeiteSozinho(e.id);
             // A guirlanda é uma roda deitada: de lado vira um risco.

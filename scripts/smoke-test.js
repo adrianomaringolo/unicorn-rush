@@ -12,7 +12,8 @@ import { TRACK_LIST } from '../src/game/tracks.js';
 import { POWERUP_LIST, createPowerup } from '../src/models/powerups.js';
 import { LEVELS, levelData } from '../src/game/levels.js';
 import { createKey } from '../src/models/collectibles.js';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { EN } from '../src/game/i18n-en.js';
 import { setIdioma } from '../src/game/i18n.js';
 import { THEMES } from '../src/game/music.js';
@@ -25,6 +26,9 @@ import {
   MISSOES, missaoDoDia, missaoDeHoje, contarNaMissao, diasSeguidos, diaAnterior,
   sortearPremio, aplicarPremio, DIAS_PARA_O_BAU,
 } from '../src/game/missao.js';
+import { DESENHOS, dividirEmAreas, areaNoPonto, coresGuardadas, centrosDasAreas } from '../src/game/pintura.js';
+import { conferirGabarito, gabarito } from '../src/game/pinturaNumeros.js';
+import { lerPng } from './png.mjs';
 
 const countMeshes = (obj) => {
   let n = 0;
@@ -67,16 +71,24 @@ for (const character of CHARACTER_LIST) {
 // Figurinhas: toda pista tem a página cheia, e todo cartão tem o modelo
 // dentro (um nome errado em PAGINAS virava cartão vazio sem erro nenhum).
 {
+  // Toda pista tem as quatro douradas e os quatro capítulos arco-íris, e
+  // todo unicórnio tem a sua prateada.
   for (const pista of TRACK_LIST) {
-    const n = FIGURINHAS.filter((f) => f.pista === pista.id).length;
-    if (n !== STICKERS_PER_PAGE) throw new Error(`a pista ${pista.id} tem ${n} figurinhas, e não ${STICKERS_PER_PAGE}`);
+    for (const tipo of ['dourada', 'arcoiris']) {
+      const n = FIGURINHAS.filter((f) => f.pista === pista.id && f.tipo === tipo).length;
+      if (n === 0 || n % STICKERS_PER_PAGE !== 0 || (tipo === 'arcoiris' && n !== STICKERS_PER_PAGE)) throw new Error(`a pista ${pista.id} tem ${n} figurinhas ${tipo}, e não um múltiplo de ${STICKERS_PER_PAGE}`);
+    }
   }
-  if (FIGURINHAS.some((f) => !TRACK_LIST.some((p) => p.id === f.pista))) throw new Error('figurinha de pista que não existe');
+  if (FIGURINHAS.some((f) => f.tipo !== 'prateada' && !TRACK_LIST.some((p) => p.id === f.pista))) throw new Error('figurinha de pista que não existe');
+  const pratas = FIGURINHAS.filter((f) => f.tipo === 'prateada');
+  for (const c of CHARACTER_LIST) {
+    if (!pratas.some((f) => f.unicornio === c.id)) throw new Error(`o unicórnio ${c.id} não tem figurinha prateada`);
+  }
   const molduraSo = 6;   // moldura, fundo, três estrelinhas e o brilho
   for (const f of FIGURINHAS) {
     if (countMeshes(createStickerCard(f)) <= molduraSo) throw new Error(`a figurinha ${f.id} saiu sem modelo`);
   }
-  console.log(`figurinhas: ${FIGURINHAS.length} em ${TRACK_LIST.length} páginas`);
+  console.log(`figurinhas: ${FIGURINHAS.length} (${TRACK_LIST.length} páginas douradas, ${TRACK_LIST.length} histórias arco-íris, ${pratas.length} prateadas)`);
 }
 
 console.log(`chave mágica: ${countMeshes(createKey())} peças`);
@@ -127,6 +139,54 @@ console.log(`chave mágica: ${countMeshes(createKey())} peças`);
   console.log(`missão do dia: ${MISSOES.length} missões, baú a cada ${DIAS_PARA_O_BAU} dias`);
 }
 
+// A pintura: uma folha de 60×60 com um quadrado de linha no meio (e um
+// pontinho de 2×2 solto) tem de virar duas áreas — o fundo e o miolo do
+// quadrado —, o pontinho tem de sumir (vira linha), e um toque em cima da
+// linha tem de valer a área mais perto.
+{
+  const L = 60; const A = 60;
+  const px = new Uint8ClampedArray(L * A * 4).fill(255);
+  const preto = (x, y) => { const k = (y * L + x) * 4; px[k] = px[k + 1] = px[k + 2] = 0; };
+  for (let i = 15; i <= 45; i++) for (let w = 0; w < 3; w++) {
+    preto(i, 15 + w); preto(i, 45 - w); preto(15 + w, i); preto(45 - w, i);
+  }
+  for (const [x, y] of [[5, 5], [6, 5], [5, 6], [6, 6]]) preto(x, y);
+  // O miolo do pontinho: um furo branco de 1 pixel cercado de preto, pequeno
+  // demais para ser área.
+  const pagina = dividirEmAreas(px, L, A);
+  if (pagina.areas !== 2) throw new Error(`pintura: esperava 2 áreas, deu ${pagina.areas}`);
+  const fora = areaNoPonto(pagina, 2, 2);
+  const dentro = areaNoPonto(pagina, 30, 30);
+  if (fora < 0 || dentro < 0 || fora === dentro) throw new Error('pintura: fundo e miolo não se separaram');
+  if (areaNoPonto(pagina, 16, 30) !== areaNoPonto(pagina, 14, 30) && areaNoPonto(pagina, 16, 30) !== dentro) {
+    throw new Error('pintura: o toque na linha não achou área perto');
+  }
+  // A cor invade a linha: algum pixel do traço é pintado pelo miolo.
+  if (!pagina.pixels[dentro].includes(17 * L + 30)) throw new Error('pintura: a cor não entrou por baixo da linha');
+  // Save de outro desenho (outro número de áreas) não pinta nada.
+  if (Object.keys(coresGuardadas({ areas: 3, cores: { 0: 1 } }, 2)).length) throw new Error('pintura: aceitou cores de outro desenho');
+  // O número de uma área vai no meio dela: o do miolo cai no centro do quadrado.
+  const { centro } = centrosDasAreas(pagina);
+  const cx = centro[dentro] % L; const cy = Math.floor(centro[dentro] / L);
+  if (Math.abs(cx - 30) > 2 || Math.abs(cy - 30) > 2) throw new Error(`pintura: o número do miolo foi para ${cx},${cy}`);
+  // Cada desenho de verdade: o PNG abre, e o gabarito da pintura por números
+  // dá cor a todas as áreas, uma vez cada. Se o PNG mudar, isto avisa.
+  const erros = [];
+  for (const d of DESENHOS) {
+    const png = lerPng(fileURLToPath(new URL(`../${d.arquivo}`, import.meta.url)));
+    const areas = dividirEmAreas(png.pixels, png.largura, png.altura).areas;
+    erros.push(...conferirGabarito(d.id, areas));
+    if (!erros.length && gabarito(d.id, areas).cores.length > 15) erros.push(`${d.id}: mais de 15 cores no gabarito`);
+  }
+  if (erros.length) throw new Error(`pintura por números:\n  ${erros.join('\n  ')}`);
+  console.log(`pintura: ${DESENHOS.length} desenho(s), divisão em áreas e gabaritos ok`);
+}
+
+// As telas que moram fora do Game.js (ver src/game/telas/): entram nas
+// conferências de ícone e de tradução junto com ele.
+const TELAS = readdirSync(new URL('../src/game/telas/', import.meta.url))
+  .filter((f) => f.endsWith('.js')).map((f) => `src/game/telas/${f}`);
+
 // Emoji sem ícone: o jogo não mostra emoji do aparelho (ver o README,
 // "Ícones"). Todo emoji escrito no que vai para a tela precisa ter o seu
 // desenho em scripts/icones/ e a linha em ARQUIVOS (src/game/icons.js) —
@@ -139,6 +199,7 @@ console.log(`chave mágica: ${countMeshes(createKey())} peças`);
     'index.html', 'src/game/Game.js', 'src/game/ui.js', 'src/game/config.js', 'src/game/tracks.js',
     'src/game/falas.js', 'src/game/tutorial.js', 'src/game/story.js', 'src/models/characters.js',
     'src/models/powerups.js', 'src/models/accessories.js', 'src/models/stickers.js',
+    ...TELAS,
   ];
   const semIcone = [];
   for (const arquivo of naTela) {
@@ -269,7 +330,7 @@ for (const track of TRACK_LIST) {
   console.log(`inglês: ${Object.keys(EN).length} frases, nenhuma faltando`);
   // As frases da interface: tudo que passa por `t('…')` no código, mais o
   // que está marcado com `data-t` no index.html.
-  const fonte = ['src/game/Game.js', 'src/game/ui.js']
+  const fonte = ['src/game/Game.js', 'src/game/ui.js', ...TELAS]
     .map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -409,26 +470,6 @@ for (const track of TRACK_LIST) {
   if (em('campo', 'baby', { campo: 700 }) !== 0) throw new Error('save por pista devia dar zero');
   if (em('campo', 'baby', undefined) !== 0) throw new Error('save sem distances devia dar zero');
   console.log('recorde: distância, uma por pista e brincadeira');
-}
-
-// --- Narração gravada -------------------------------------------------------
-// Não falha: fala sem gravação ainda funciona (cai na voz do aparelho). Mas
-// avisa, para uma frase nova não ficar sem a voz da Aria sem ninguém notar —
-// o remédio é `npm run vozes`.
-{
-  const { todasAsFalas, chaveDaFala } = await import('../src/game/falas.js');
-  for (const lang of ['pt', 'en']) {
-    setIdioma(lang, { salvar: false });
-    let gravadas = {};
-    try {
-      gravadas = JSON.parse(readFileSync(new URL(`../assets/voz/${lang}/index.json`, import.meta.url))).falas || {};
-    } catch { /* sem gravação nenhuma ainda */ }
-    const falas = todasAsFalas();
-    const faltam = falas.filter((f) => !gravadas[chaveDaFala(f)]);
-    console.log(`narração ${lang}: ${falas.length - faltam.length} de ${falas.length} falas gravadas`
-      + (faltam.length ? ` — rode \`npm run vozes\` (ex.: "${faltam[0].slice(0, 50)}")` : ''));
-  }
-  setIdioma('pt', { salvar: false });
 }
 
 console.log('✅ tudo montou sem erros');

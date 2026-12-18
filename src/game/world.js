@@ -4,14 +4,15 @@
 // Tudo fica dentro de `root`, então trocar de pista é jogar fora um mundo
 // inteiro e montar outro (ver Game.buildWorld).
 import * as THREE from 'three';
-import { LANES, SPAWN_DISTANCE, DESPAWN_DISTANCE, COLORS, MODES, DEFAULT_MODE, BARRIER, OVERHEAD } from './config.js';
+import { LANES, LANES_PONTE, SPAWN_DISTANCE, DESPAWN_DISTANCE, COLORS, MODES, DEFAULT_MODE, BARRIER, OVERHEAD } from './config.js';
 import { TRACKS, DEFAULT_TRACK } from './tracks.js';
-import { createHeart, createStar, createKey } from '../models/collectibles.js';
+import { createHeart, createStar, createKey, createGlow } from '../models/collectibles.js';
 import { createStickerCard, FIGURINHA } from '../models/stickers.js';
 import { createPowerup, createRainbowWave, POWERUP_LIST, ARCO_IRIS } from '../models/powerups.js';
+import { createRainbowChest } from '../models/chest.js';
 import {
   createGround, createDecoration, createObstacle, createOverhead, createBarrier, createCloud, createWaveCrest,
-  createRainbow, createMountains, createMoon, createStars, createSun, createLightningBolt,
+  createRainbow, createRainbowArch, createRainbowFloor, createMountains, createMoon, createStars, createSun, createLightningBolt,
   createDistanceMarker, createRecordBanner, createStartLine, createAmbience, animateAmbience,
   swaySeaweed,
 } from '../models/scenery.js';
@@ -53,11 +54,9 @@ const LESSON_SPAWN_Z = -38;
 //   - nem toda corrida tem: `chance` é sorteada uma vez, quando ela começa;
 //   - ele nasce numa linha sorteada entre `primeira` e `ultima` (de ~8 s a
 //     ~1 min de corrida). Uma fase curta pode acabar antes — e tudo bem;
-//   - e nasce **no alto** (`ALTURA`), em cima de um obstáculo, fora da faixa
-//     livre: para pegar é preciso pular o obstáculo na hora certa. No Livre,
-//     que não tem obstáculo, ele só flutua alto — ainda é preciso pular.
-//     A colisão só cola a figurinha com os cascos acima de `pular`, a mesma
-//     altura que livra o obstáculo (ver Game.checkCollisions).
+//   - e nasce na altura dos outros itens (`ALTURA`), na faixa livre, como um
+//     power-up: pega-se no chão ou pulando. `pular` é 0 — sem altura mínima
+//     (ver Game.checkCollisions).
 // A chance de nascer um coração (ou estrela) em cada faixa de uma fileira:
 // na faixa livre, que sempre dá para pegar, e nas outras, que disputam
 // lugar com os obstáculos. Os corações compram os enfeites, então eles não
@@ -65,7 +64,34 @@ const LESSON_SPAWN_Z = -38;
 // poucas corridas. Mais escassos, cada enfeite vira uma conquista.
 const COLETA = { livre: 0.3, outras: 0.14 };
 
-const STICKER = { chance: 0.4, primeira: 12, ultima: 80, ALTURA: 2.3, pular: 1.1 };
+const STICKER = { chance: 0.5, primeira: 12, ultima: 80, ALTURA: 1.2, pular: 0 };
+
+// Trechos especiais: às vezes a pista vira outra coisa por umas `linhas`
+// linhas (~15 s). Nem toda corrida tem: `chance` é sorteada quando ela
+// começa, e é **um por corrida** — chega entre `primeira` linhas de corrida
+// (~12 a 25 s) e não volta. Hoje há um:
+//
+//   - ponte: a Ponte de Arco-Íris. O chão vira faixas de arco-íris, arcos
+//     passam por cima e não nasce obstáculo nenhum. No meio dela a estrada
+//     **alarga para cinco faixas** (LANES_PONTE; `ponteLarga`, que o Game
+//     lê para mover o unicórnio) e duas trilhas de estrelas serpenteiam e
+//     se cruzam. As primeiras e as últimas linhas ficam nas três faixas de
+//     sempre, para a entrada e a saída serem suaves. É um respiro e um
+//     prêmio no meio da corrida — e em metade das pontes (`bau`) vem um
+//     baú arco-íris no meio do caminho, para pegar (ver Game.collectBau).
+//
+// Quem entra e sai avisa o Game (`onTrecho`), que mostra o nome e toca o
+// som. Na saída, duas linhas sem obstáculo, para ninguém sair do túnel de
+// cara num tronco.
+const sortearEntre = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1));
+const TRECHO = { chance: 0.5, primeira: [20, 42], linhas: 24, respiro: 2, bau: 0.5 };
+// A trilha de estrelas: a faixa de cada linha, indo e voltando — nas três
+// faixas de sempre e nas cinco da ponte larga. A segunda trilha é o espelho
+// da primeira, e as duas se cruzam no meio.
+const SERPENTE = [1, 2, 2, 1, 0, 0, 1, 2, 2, 1, 0, 0];
+const SERPENTE_LARGA = [2, 3, 4, 4, 3, 2, 1, 0, 0, 1];
+// Quantas linhas na entrada e na saída ficam com três faixas.
+const PONTE_ESTREITA = 3;
 
 const WAVE_START_Z = 9;
 const WAVE_SPEED = 55;
@@ -108,6 +134,7 @@ export class World {
     this.scene = scene;
     this.track = track;
     this.entities = [];      // corações, estrelas e obstáculos ativos
+    this.paisagem = [];      // o cenário de um trecho especial (ver TRECHO)
     this.decorations = [];
     this.stripes = [];
     this.clouds = [];
@@ -133,10 +160,19 @@ export class World {
     this.group = new THREE.Group();   // o que corre junto com a pista
     this.root.add(this.group);
 
-    this.group.add(createGround(track));
+    // A terra: o chão, a serra, o cenário da beira, os bichinhos e as
+    // placas. Tudo junto num grupo só porque, na Ponte de Arco-Íris, ela
+    // afunda inteira e deixa o unicórnio no meio das nuvens (ver `ceu`).
+    this.terra = new THREE.Group();
+    this.root.add(this.terra);
+    this.ceu = 0;              // 0 = na pista; 1 = só nuvens em volta
+    this.ceuAlvo = 0;
+    this.mar = null;           // o mar de nuvens, montado na primeira ponte
+
+    this.terra.add(createGround(track));
     // Pista sem `mountains` não tem horizonte: é o Espaço, onde a ausência de
     // chão e de serra é justamente o que dá a sensação de estar voando.
-    if (track.mountains) this.root.add(createMountains(track));
+    if (track.mountains) this.terra.add(createMountains(track));
 
     this.buildBackdrop();
     this.buildAmbience();
@@ -218,7 +254,7 @@ export class World {
       for (let i = 0; i < quantos; i++) {
         const bug = createAmbience(kind);
         this.placeAmbience(bug, DESPAWN_DISTANCE - Math.random() * TRACK_LENGTH);
-        this.root.add(bug);
+        this.terra.add(bug);
         this.ambience.push(bug);
       }
     }
@@ -247,7 +283,7 @@ export class World {
       const stripe = new THREE.Mesh(geo, mat);
       stripe.rotation.x = -Math.PI / 2;
       stripe.position.set(0, 0.04, DESPAWN_DISTANCE - i * 4);
-      this.group.add(stripe);
+      this.terra.add(stripe);
       this.stripes.push(stripe);
     }
   }
@@ -265,7 +301,7 @@ export class World {
       const deco = createDecoration(this.track, nomes);
       deco.userData.side = lado;
       this.placeDecoration(deco, DESPAWN_DISTANCE - Math.random() * TRACK_LENGTH);
-      this.group.add(deco);
+      this.terra.add(deco);
       this.decorations.push(deco);
     }
   }
@@ -279,7 +315,7 @@ export class World {
     for (let i = 0; i < 22; i++) {
       const crista = createWaveCrest(shore.foam);
       this.placeWave(crista, DESPAWN_DISTANCE - Math.random() * TRACK_LENGTH);
-      this.group.add(crista);
+      this.terra.add(crista);
       this.waves.push(crista);
     }
   }
@@ -344,7 +380,7 @@ export class World {
 
   // Zera as placas e reposiciona a faixa do recorde da vez.
   resetMarkers(recordDistance = 0) {
-    for (const marker of this.markers) this.group.remove(marker);
+    for (const marker of this.markers) this.terra.remove(marker);
     this.markers.length = 0;
     this.nextMarker = MARKER_STEP;
     this.recordAt = recordDistance > MARKER_STEP / 2 ? recordDistance : 0;
@@ -376,8 +412,22 @@ export class World {
 
   addMarker(marker, distance, at) {
     marker.position.set(0, 0, -(at - distance));
-    this.group.add(marker);
+    this.terra.add(marker);
     this.markers.push(marker);
+  }
+
+  // Tira da pista tudo o que não é cenário: os itens (obstáculos, prêmios,
+  // power-ups, cartões) e as marcas (placas de distância, faixa do recorde,
+  // portal). É a pista dos menus — ver Game.tick.
+  esvaziarPista() {
+    this.limparPaisagem();
+    this.trecho = null;
+    if (!this.entities.length && !this.markers.length) return;
+    for (const e of this.entities) this.group.remove(e);
+    this.entities.length = 0;
+    for (const m of this.markers) this.terra.remove(m);
+    this.markers.length = 0;
+    this.clearWave();
   }
 
   reset(mode = this.mode) {
@@ -391,6 +441,9 @@ export class World {
     this.barrierDone = false;
     this.rowsSinceOverhead = 0;
     this.bombGraceRows = 0;
+    this.limparPaisagem();
+    this.trecho = null;
+    this.linhasAteTrecho = Math.random() < TRECHO.chance ? sortearEntre(TRECHO.primeira) : Infinity;
     if (mode.scripted) this.clearLessonItems();
     for (const s of this.sparkles) { s.userData.life = 0; s.visible = false; }
     this.clearWave();
@@ -661,6 +714,13 @@ export class World {
     // Na lição quem manda na pista é o Game, uma aula por vez.
     if (this.mode.scripted) return;
 
+    // Um trecho especial em andamento toma a linha inteira; e, quando a
+    // contagem chega a zero, começa o próximo.
+    if (this.trecho || --this.linhasAteTrecho <= 0) {
+      this.spawnTrechoRow();
+      return;
+    }
+
     // A Bomba Arco-Íris evoluída deixa um rastro depois da varredura: por
     // `bombGraceRows` linhas, a pista nasce como se não tivesse obstáculo
     // nenhum — o mesmo caminho do modo Livre, mas de passagem —, e só então
@@ -711,10 +771,9 @@ export class World {
 
     // Sorteia uma pista livre para o jogador sempre ter saída.
     const freeLane = Math.floor(Math.random() * LANES.length);
-    // A figurinha vai numa das outras, em cima de um obstáculo.
-    const stickerLane = stickerId
-      ? [0, 1, 2].filter((l) => l !== freeLane)[Math.floor(Math.random() * 2)]
-      : -1;
+    // A figurinha nasce na pista livre, como os power-ups: dá para pegar
+    // no chão ou pulando, sem obstáculo no caminho.
+    const stickerLane = stickerId ? freeLane : -1;
     // No modo Fases quem manda na dificuldade é a fase; nos outros, a
     // velocidade já alcançada.
     const obstacleChance = this.mode.obstacleChance ?? (0.35 + difficulty * 0.25);
@@ -730,15 +789,8 @@ export class World {
       if (lane === freeLane) {
         // O power-up sempre nasce na pista livre, para dar para pegar.
         if (powerId !== null) this.addEntity(createPowerup(powerId), lane, 1.25);
+        else if (lane === stickerLane) this.addSticker(stickerId, lane);
         else if (Math.random() < COLETA.livre) this.addEntity(this.makeCollectible(), lane, 1.15);
-        continue;
-      }
-
-      // A figurinha: o obstáculo embaixo e o cartão lá em cima. Quem pula
-      // o obstáculo na hora certa passa pelo cartão; quem desvia, perde.
-      if (lane === stickerLane) {
-        this.addEntity(createObstacle(this.track), lane, 0);
-        this.addSticker(stickerId, lane);
         continue;
       }
 
@@ -750,12 +802,146 @@ export class World {
     }
   }
 
+  // Uma linha de trecho especial (ver TRECHO). A primeira linha só monta a
+  // entrada; a última, a saída.
+  spawnTrechoRow() {
+    if (!this.trecho) {
+      // O baú, quando vem, fica numa linha do miolo da ponte larga.
+      const bauLinha = Math.random() < TRECHO.bau
+        ? PONTE_ESTREITA + 3 + Math.floor(Math.random() * (TRECHO.linhas - 2 * PONTE_ESTREITA - 6))
+        : -1;
+      this.trecho = { tipo: 'ponte', linha: 0, bauLinha };
+      this.onTrecho?.('ponte', true);
+    }
+    const tr = this.trecho;
+    // O chão de arco-íris em toda linha, e um arco por cima a cada três:
+    // arco em toda linha fechava um túnel que escondia as estrelas da frente.
+    const chao = createRainbowFloor();
+    // A primeira e a última faixa de chão avisam quando o unicórnio entra
+    // na ponte e quando ela acaba (ver o laço da paisagem em `update`).
+    if (tr.linha === 0) chao.userData.ponte = 'entrada';
+    else if (tr.linha === TRECHO.linhas - 1) chao.userData.ponte = 'saida';
+    this.addPaisagem(chao, 0.06, true);
+    if (tr.linha % 3 === 0 || tr.linha === TRECHO.linhas - 1) this.addPaisagem(createRainbowArch(), 0.02);
+    // As estrelas, da segunda à penúltima linha. Nas pontas, uma trilha
+    // nas três faixas; no meio, duas trilhas espelhadas nas cinco — e às
+    // vezes um coração numa faixa que sobrou.
+    if (tr.linha > 0 && tr.linha < TRECHO.linhas - 1) {
+      const larga = tr.linha >= PONTE_ESTREITA && tr.linha < TRECHO.linhas - PONTE_ESTREITA;
+      const faixas = larga ? LANES_PONTE : LANES;
+      const ocupadas = new Set();
+      if (larga) {
+        const a = SERPENTE_LARGA[(tr.linha - PONTE_ESTREITA) % SERPENTE_LARGA.length];
+        ocupadas.add(a).add(faixas.length - 1 - a);
+      } else {
+        ocupadas.add(SERPENTE[tr.linha % SERPENTE.length]);
+      }
+      for (const f of ocupadas) this.addEntityX(createStar(), faixas[f], 1.15);
+      const livres = faixas.map((_, i) => i).filter((i) => !ocupadas.has(i));
+      if (tr.linha === tr.bauLinha) {
+        // Na faixa livre mais perto do meio, apoiado no chão da ponte.
+        const faixa = livres.sort((a, b) => Math.abs(a - 2) - Math.abs(b - 2))[0];
+        const bau = createRainbowChest();
+        bau.scale.setScalar(1.05);
+        // O brilho que respira, como o dos outros prêmios (ver `glow` em
+        // `update`): o baú tem de se destacar da trilha de estrelas.
+        const brilho = createGlow(0xffd166, 1.9, 0.34);
+        brilho.position.y = 0.55;
+        bau.add(brilho);
+        bau.userData.glow = brilho;
+        bau.userData.kind = 'bau';
+        this.addEntityX(bau, faixas[faixa], 0.25);
+      } else if (Math.random() < 0.4) {
+        this.addEntityX(createHeart(), faixas[livres[Math.floor(Math.random() * livres.length)]], 1.15);
+      }
+    }
+    tr.linha += 1;
+    if (tr.linha >= TRECHO.linhas) {
+      this.trecho = null;
+      this.linhasAteTrecho = Infinity;          // um por corrida
+      this.bombGraceRows = Math.max(this.bombGraceRows, TRECHO.respiro);
+      this.onTrecho?.('ponte', false);
+    }
+  }
+
+  // O cenário de um trecho fica fora de `entities`: não é coletado, não é
+  // puxado pelo ímã e não bate. `estica` é o chão, que vai até onde nasce a
+  // próxima linha (ver o fim de `update`).
+  addPaisagem(obj, y, estica = false) {
+    obj.position.set(0, y, SPAWN_DISTANCE);
+    obj.userData.comprimento = 0;
+    if (estica) this.paisagemEsticar = obj;
+    this.group.add(obj);
+    this.paisagem.push(obj);
+  }
+
+  limparPaisagem() {
+    for (const p of this.paisagem || []) this.group.remove(p);
+    this.paisagem = [];
+    this.paisagemEsticar = null;
+    // Sem ponte, de volta à terra na hora (menu, corrida nova).
+    this.ponteLarga = false;
+    this.ceu = 0;
+    this.ceuAlvo = 0;
+    if (this.terra) { this.terra.position.y = 0; this.terra.visible = true; }
+    if (this.mar) this.mar.visible = false;
+  }
+
+  // O mar de nuvens da ponte: tufos brancos dos dois lados e por baixo da
+  // estrada, um pouco abaixo dela. Montado uma vez, na primeira ponte.
+  montarMar() {
+    this.mar = new THREE.Group();
+    this.mar.visible = false;
+    this.nuvensDoMar = [];
+    for (let i = 0; i < 70; i++) {
+      const nuvem = createCloud(0xffffff);
+      this.placeNuvemDoMar(nuvem, DESPAWN_DISTANCE - Math.random() * TRACK_LENGTH * 1.3, i);
+      this.mar.add(nuvem);
+      this.nuvensDoMar.push(nuvem);
+    }
+    this.root.add(this.mar);
+  }
+
+  // Um terço por baixo da estrada (fundo, para a ponte parecer flutuar), o
+  // resto dos lados, cada vez mais longe e mais baixo.
+  placeNuvemDoMar(nuvem, z, i = Math.floor(Math.random() * 3)) {
+    const lado = Math.random() < 0.5 ? -1 : 1;
+    const embaixo = i % 3 === 0;
+    // As de baixo bem fundas, e as dos lados longe da ponte larga (que vai
+    // até x = 6): grandes como são, rentes elas furavam o chão de arco-íris.
+    const x = embaixo ? (Math.random() - 0.5) * 9 : lado * (8.5 + Math.random() * 40);
+    const y = embaixo ? -8 - Math.random() * 3 : -2.4 - Math.random() * 2.2 - Math.abs(x) * 0.04;
+    nuvem.position.set(x, y, z);
+    nuvem.scale.setScalar(embaixo ? 2 + Math.random() * 1.5 : 1.6 + Math.random() * 2);
+  }
+
+  // A terra afunda e o mar de nuvens sobe (ou o contrário), em ~0,6 s.
+  updateCeu(dt, move) {
+    if (this.ceu === this.ceuAlvo && this.ceu === 0) return;
+    const passo = dt * 1.7;
+    this.ceu = this.ceuAlvo > this.ceu ? Math.min(this.ceuAlvo, this.ceu + passo) : Math.max(this.ceuAlvo, this.ceu - passo);
+    const e = this.ceu * this.ceu * (3 - 2 * this.ceu);     // suave nas pontas
+    this.terra.position.y = -e * 40;
+    this.terra.visible = this.ceu < 1;
+    this.mar.position.y = (1 - e) * -16;
+    this.mar.visible = this.ceu > 0;
+    for (const nuvem of this.nuvensDoMar) {
+      nuvem.position.z += move;
+      if (nuvem.position.z > DESPAWN_DISTANCE + 8) this.placeNuvemDoMar(nuvem, SPAWN_DISTANCE - 10 - Math.random() * 30);
+    }
+  }
+
   makeCollectible() {
     return Math.random() < (this.mode.obstacles ? 0.12 : 0.2) ? createStar() : createHeart();
   }
 
   addEntity(obj, lane, y) {
-    obj.position.set(LANES[lane], y, SPAWN_DISTANCE);
+    this.addEntityX(obj, LANES[lane], y);
+  }
+
+  // O mesmo, por posição: a ponte larga põe itens fora das três faixas.
+  addEntityX(obj, x, y) {
+    obj.position.set(x, y, SPAWN_DISTANCE);
     // A altura com que ele nasceu é dele: sem isto o balanço abaixo puxava
     // todo colecionável para uma altura fixa por tipo, e o prêmio que fica
     // **em cima da barreira** (a 1,75) caía para 1,15 — dentro dela.
@@ -772,7 +958,7 @@ export class World {
   }
 
   // `semItens`: o cenário corre, mas nenhuma linha nova nasce — a pista
-  // vazia do lobby (ver Game.tick).
+  // vazia dos menus (ver Game.tick).
   update(dt, speed, difficulty, elapsed, { semItens = false } = {}) {
     const move = speed * dt;
 
@@ -785,7 +971,7 @@ export class World {
       const marker = this.markers[i];
       marker.position.z += move;
       if (marker.position.z > DESPAWN_DISTANCE + 4) {
-        this.group.remove(marker);
+        this.terra.remove(marker);
         this.markers.splice(i, 1);
       }
     }
@@ -894,6 +1080,37 @@ export class World {
       }
     }
 
+    for (let i = this.paisagem.length - 1; i >= 0; i--) {
+      const p = this.paisagem[i];
+      p.position.z += move;
+      // A ponte chegando ao unicórnio: a terra some e entram as nuvens (e a
+      // música da ponte, pelo Game). Acabando, volta tudo.
+      if (p.userData.ponte === 'entrada' && p.position.z > -6) {
+        p.userData.ponte = null;
+        if (!this.mar) this.montarMar();
+        this.ceuAlvo = 1;
+        this.ponteLarga = true;
+        this.onPonte?.(true);
+      } else if (p.userData.ponte === 'saida' && p.position.z - p.userData.comprimento > -10) {
+        p.userData.ponte = null;
+        this.ceuAlvo = 0;
+        this.ponteLarga = false;
+        this.onPonte?.(false);
+      }
+      // O arco some antes de passar pela câmera: passando inteiro, ele
+      // tomava a tela e escondia o unicórnio por um instante.
+      if (p.userData.arco && p.position.z > -14) {
+        const opacidade = Math.max(0, Math.min(1, (-p.position.z - 4) / 10));
+        for (const parte of p.children) parte.material.opacity = opacidade;
+        p.visible = opacidade > 0;
+      }
+      if (p.position.z - p.userData.comprimento > DESPAWN_DISTANCE) {
+        this.group.remove(p);
+        this.paisagem.splice(i, 1);
+        if (p.userData.arco) p.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+      }
+    }
+
     for (const s of this.sparkles) {
       if (s.userData.life <= 0) continue;
       s.userData.life -= dt;
@@ -904,6 +1121,7 @@ export class World {
     }
 
     this.updateWave(dt);
+    this.updateCeu(dt, move);
 
     this.updateBolt(dt);
 
@@ -914,6 +1132,14 @@ export class World {
     if (this.spawnTimer <= 0) {
       this.spawnRow(difficulty);
       this.spawnTimer = this.mode.spawnInterval * (1.1 - difficulty * 0.25);
+      // O chão do trecho vai daqui até onde a próxima linha vai nascer (um
+      // tiquinho a mais, para não abrir fresta entre um pedaço e outro).
+      if (this.paisagemEsticar) {
+        const comprimento = speed * this.spawnTimer + 0.2;
+        this.paisagemEsticar.scale.z = comprimento;
+        this.paisagemEsticar.userData.comprimento = comprimento;
+        this.paisagemEsticar = null;
+      }
     }
   }
 }

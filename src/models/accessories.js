@@ -23,6 +23,8 @@
 // um material dividido entre unicórnios acenderia em todos de uma vez.
 import * as THREE from 'three';
 import { trocarAsas, parDeAsas } from './unicorn.js';
+import { materialCamaleao, animarCamaleao } from './camaleao.js';
+import { linguaDeFogo, faiscas, chifreDeFogo } from './fogo.js';
 
 const mat = (color, opts = {}) =>
   new THREE.MeshLambertMaterial({ color, flatShading: true, ...opts });
@@ -133,7 +135,7 @@ const OLHO = (lado) => new THREE.Vector3(lado * 0.22, 0.06, -0.2);
 // Óculos: uma lente na frente de cada olho (os olhos ficam dos lados da
 // cabeça, então cada lente olha para o seu lado), a ponte por cima do
 // focinho e as hastes indo para trás até a orelha.
-function oculos({ lente, aro, formato = 'redondo' }) {
+function oculos({ lente, aro, formato = 'redondo', opacidade = 1 }) {
   const g = new THREE.Group();
   const materialAro = mat(aro);
   const pontas = [];
@@ -157,6 +159,42 @@ function oculos({ lente, aro, formato = 'redondo' }) {
       });
       geo.translate(0, 0.005, -0.01);
       vidro = new THREE.Mesh(geo, mat(lente));
+    } else if (formato === 'estrela') {
+      // Estrela gordinha de pontas redondas (o bevel arredonda), com um
+      // brilho próprio: é a lente que se vê de longe.
+      const s = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI / 2 + (i / 10) * Math.PI * 2;
+        const r = i % 2 ? 0.058 : 0.125;
+        i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      const geo = new THREE.ExtrudeGeometry(s, {
+        depth: 0.02, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.014, bevelSegments: 2,
+      });
+      geo.translate(0, 0, -0.01);
+      vidro = new THREE.Mesh(geo, mat(lente, { emissive: new THREE.Color(lente).multiplyScalar(0.3) }));
+    } else if (formato === 'leitura') {
+      // Meia-lua de vovó: retângulo de cantos redondos, mais largo que
+      // alto, aro fino de ouro e o vidro quase sem cor.
+      const retangulo = (l, a, r) => {
+        const s = new THREE.Shape();
+        s.moveTo(-l + r, -a);
+        s.lineTo(l - r, -a); s.quadraticCurveTo(l, -a, l, -a + r);
+        s.lineTo(l, a - r); s.quadraticCurveTo(l, a, l - r, a);
+        s.lineTo(-l + r, a); s.quadraticCurveTo(-l, a, -l, a - r);
+        s.lineTo(-l, -a + r); s.quadraticCurveTo(-l, -a, -l + r, -a);
+        return s;
+      };
+      const moldura = retangulo(0.11, 0.072, 0.04);
+      moldura.holes.push(retangulo(0.094, 0.056, 0.032));
+      const geo = new THREE.ExtrudeGeometry(moldura, {
+        depth: 0.014, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 1,
+      });
+      geo.translate(0, -0.01, -0.007);
+      vidro = new THREE.Mesh(geo, materialAro);
+      const vidrinho = new THREE.ShapeGeometry(retangulo(0.09, 0.052, 0.03));
+      vidrinho.translate(0, -0.01, 0);
+      vidro.add(new THREE.Mesh(vidrinho, mat(lente, { transparent: true, opacity: opacidade, side: THREE.DoubleSide })));
     } else {
       const geo = new THREE.CylinderGeometry(0.095, 0.095, 0.022, 14);
       geo.rotateX(Math.PI / 2);    // o disco fica de frente para +z
@@ -184,6 +222,275 @@ function oculos({ lente, aro, formato = 'redondo' }) {
     pontas[1],
   ]), 10, 0.016, 5);
   g.add(new THREE.Mesh(ponte, materialAro));
+  return g;
+}
+
+// Onde fica a lente de cada olho e para onde ela olha: o mesmo cálculo de
+// `oculos`, para as peças de um olho só (monóculo, óculos de natação).
+function naFrenteDoOlho(lado) {
+  const olho = OLHO(lado);
+  return {
+    centro: olho.clone().add(new THREE.Vector3(lado * 0.035, 0.005, -0.075)),
+    fora: olho.clone().normalize().add(new THREE.Vector3(0, 0, -0.9)).normalize(),
+  };
+}
+
+// Óculos de natação: duas conchas fundas de vidro azul com borda de
+// borracha, uma pontezinha e a tira larga que dá a volta pela nuca (o
+// crânio é uma esfera de raio 0,33 — ver createUnicorn).
+function oculosDeNatacao(borracha, vidro) {
+  const g = new THREE.Group();
+  const materialBorracha = mat(borracha);
+  const pontas = [];
+  for (const lado of [-1, 1]) {
+    const { centro, fora } = naFrenteDoOlho(lado);
+    const concha = new THREE.Group();
+    const geo = new THREE.CylinderGeometry(0.075, 0.092, 0.06, 16);
+    geo.rotateX(Math.PI / 2);
+    const lente = new THREE.Mesh(geo, mat(vidro, { emissive: new THREE.Color(vidro).multiplyScalar(0.25), transparent: true, opacity: 0.85 }));
+    lente.position.z = 0.015;
+    const borda = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.024, 6, 18), materialBorracha);
+    const reflexo = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), mat(0xffffff, { emissive: 0x888888 }));
+    reflexo.scale.z = 0.4;
+    reflexo.position.set(-0.03, 0.03, 0.048);
+    concha.add(lente, borda, reflexo);
+    concha.position.copy(centro);
+    concha.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fora);
+    g.add(concha);
+    pontas.push(new THREE.Vector3(lado * 0.17, 0.08, -0.33));
+  }
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    pontas[0], new THREE.Vector3(0, 0.11, -0.37), pontas[1],
+  ]), 10, 0.018, 5), materialBorracha));
+  // A tira: um arco deitado que sai de trás de uma concha, passa pela nuca
+  // e volta pela outra. Achatada em y, para ler como elástico e não cano.
+  const inicio = Math.atan2(-0.17, 0.3);
+  const tira = new THREE.Mesh(new THREE.TorusGeometry(0.345, 0.024, 5, 30, Math.PI - 2 * inicio), materialBorracha);
+  tira.rotation.x = Math.PI / 2;
+  tira.rotation.z = inicio;
+  tira.scale.z = 1.7;     // depois do giro, o z do toro é a altura da tira
+  tira.position.y = 0.08;
+  g.add(tira);
+  return g;
+}
+
+// Visor futurista: uma faixa de vidro curva só, de um olho ao outro, com
+// os frisos prateados em cima e embaixo e uma luzinha em cada ponta.
+// É um pedaço de cilindro aberto em volta da cabeça, esticado para a
+// frente (o focinho é comprido) e erguido para passar por cima dele.
+function visor(vidro, friso, luz) {
+  const g = new THREE.Group();
+  g.position.y = 0.09;
+  g.scale.z = 1.25;
+  const raio = 0.34, abre = 1.2;
+  const arco = (r, altura, material) => new THREE.Mesh(
+    new THREE.CylinderGeometry(r, r, altura, 24, 1, true, Math.PI - abre, abre * 2), material);
+  g.add(arco(raio, 0.12, mat(vidro, {
+    emissive: new THREE.Color(vidro).multiplyScalar(0.45), transparent: true, opacity: 0.82, side: THREE.DoubleSide,
+  })));
+  const prata = mat(friso, { side: THREE.DoubleSide });
+  for (const y of [-0.065, 0.065]) {
+    const f = arco(raio + 0.008, 0.018, prata);
+    f.position.y = y;
+    g.add(f);
+  }
+  // O brilho que corre pelo vidro: uma listrinha clara inclinada.
+  const risco = arco(raio + 0.004, 0.022, mat(0xffffff, { emissive: 0xaaaaaa, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+  risco.geometry = new THREE.CylinderGeometry(raio + 0.004, raio + 0.004, 0.022, 8, 1, true, Math.PI - 0.75, 0.35);
+  risco.position.y = 0.03;
+  g.add(risco);
+  for (const lado of [-1, 1]) {
+    const a = Math.PI + lado * abre;
+    const ponta = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), mat(luz, { emissive: new THREE.Color(luz).multiplyScalar(0.7) }));
+    ponta.position.set(Math.sin(a) * (raio + 0.01), 0, Math.cos(a) * (raio + 0.01));
+    g.add(ponta);
+  }
+  return g;
+}
+
+// Monóculo: uma lente só, no olho esquerdo (o lado do retrato de perfil),
+// com aro de ouro grosso e a correntinha caindo até a bochecha.
+function monoculo() {
+  const g = new THREE.Group();
+  const ouro = mat(0xffc53d, { emissive: 0x3a2500 });
+  const { centro, fora } = naFrenteDoOlho(-1);
+  const lente = new THREE.Group();
+  const geo = new THREE.CylinderGeometry(0.1, 0.1, 0.012, 18);
+  geo.rotateX(Math.PI / 2);
+  lente.add(new THREE.Mesh(geo, mat(0xd8f0ff, { transparent: true, opacity: 0.45 })));
+  lente.add(new THREE.Mesh(new THREE.TorusGeometry(0.102, 0.02, 8, 22), ouro));
+  const reflexo = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.008, 4, 10, 1.2), mat(0xffffff, { emissive: 0x999999 }));
+  reflexo.rotation.z = 1.9;
+  reflexo.position.z = 0.01;
+  lente.add(reflexo);
+  lente.position.copy(centro);
+  lente.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fora);
+  g.add(lente);
+  // A correntinha: de baixo do aro, descendo pela bochecha até o queixo.
+  const curva = new THREE.CatmullRomCurve3([
+    centro.clone().add(new THREE.Vector3(-0.03, -0.095, 0.01)),
+    new THREE.Vector3(-0.33, -0.12, -0.2),
+    new THREE.Vector3(-0.32, -0.22, -0.06),
+    new THREE.Vector3(-0.26, -0.2, 0.08),
+  ]);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 16, 0.009, 5), ouro));
+  for (let i = 1; i < 8; i++) {
+    const elo = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), ouro);
+    elo.position.copy(curva.getPoint(i / 8));
+    g.add(elo);
+  }
+  return g;
+}
+
+// Máscara de fantasia: uma peça em cada olho, como as lentes dos óculos,
+// mas com o buraco no meio — o olho aparece por dentro — e a ponta de fora
+// puxada para cima, de gatinho. A ponte e a fita fazem o resto.
+function mascara(cor, enfeite) {
+  const g = new THREE.Group();
+  const material = mat(cor, { emissive: new THREE.Color(cor).multiplyScalar(0.25) });
+  const pontas = [];
+  for (const lado of [-1, 1]) {
+    const olho = OLHO(lado);
+    const fora = olho.clone().normalize().add(new THREE.Vector3(0, 0, -0.9)).normalize();
+    const centro = olho.clone().add(new THREE.Vector3(lado * 0.035, 0.005, -0.075));
+    const s = new THREE.Shape();
+    s.moveTo(-0.12, -0.02);
+    s.bezierCurveTo(-0.12, 0.08, -0.02, 0.1, 0.06, 0.08);
+    s.lineTo(0.15, 0.13);                       // a ponta de gatinho
+    s.bezierCurveTo(0.13, 0.04, 0.13, -0.06, 0.04, -0.09);
+    s.bezierCurveTo(-0.04, -0.11, -0.12, -0.09, -0.12, -0.02);
+    const buraco = new THREE.Path();
+    buraco.absellipse(0.005, 0, 0.065, 0.05, 0, Math.PI * 2, false, 0);
+    s.holes.push(buraco);
+    const geo = new THREE.ExtrudeGeometry(s, {
+      depth: 0.018, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1, curveSegments: 8,
+    });
+    geo.translate(0, 0, -0.01);
+    // A ponta de gatinho vai para fora: no lado esquerdo, espelha. E a
+    // máscara inteira um tanto maior que a lente, para não ler como óculos.
+    geo.scale(lado * 1.2, 1.2, 1);
+    const peca = new THREE.Mesh(geo, material);
+    peca.position.copy(centro);
+    peca.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fora);
+    g.add(peca);
+    if (lado > 0 && enfeite) {
+      const e = estrelaGorda(0.035, enfeite);
+      e.position.set(-0.13, 0.11, 0.025);
+      e.rotation.z = 0.3;
+      peca.add(e);
+    }
+    // A fita: da ponta de fora até atrás da orelha.
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+      new THREE.Vector3(lado * 0.3, 0.09, -0.2),
+      new THREE.Vector3(lado * 0.31, 0.12, -0.06),
+      new THREE.Vector3(lado * 0.26, 0.14, 0.08),
+    ]), 6, 0.012, 5), material));
+    pontas.push(new THREE.Vector3(lado * 0.16, 0.09, -0.33));
+  }
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    pontas[0], new THREE.Vector3(0, 0.12, -0.37), pontas[1],
+  ]), 10, 0.03, 6), material));
+  return g;
+}
+
+// Abóbora de gomos: cinco gomos gordinhos em roda, o cabinho verde em cima
+// e, com `rosto`, a cara de abóbora acesa (olhos de triângulo e a boca de
+// dentinhos) virada para +z.
+function abobora(raio, rosto = false) {
+  const g = new THREE.Group();
+  const laranja = mat(0xff8a1f, { emissive: 0x3a1200 });
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const gomo = new THREE.Mesh(new THREE.SphereGeometry(raio * 0.62, 10, 8), laranja);
+    gomo.scale.set(0.75, 0.9, 0.75);
+    gomo.position.set(Math.cos(a) * raio * 0.4, 0, Math.sin(a) * raio * 0.4);
+    g.add(gomo);
+  }
+  const miolo = new THREE.Mesh(new THREE.SphereGeometry(raio * 0.7, 10, 8), laranja);
+  miolo.scale.y = 0.85;
+  g.add(miolo);
+  const cabo = new THREE.Mesh(new THREE.CylinderGeometry(raio * 0.1, raio * 0.15, raio * 0.4, 6), mat(0x3f8f3a));
+  cabo.position.y = raio * 0.62;
+  cabo.rotation.z = 0.3;
+  g.add(cabo);
+  if (rosto) {
+    const aceso = mat(0xffd84a, { emissive: 0xffb000, emissiveIntensity: 0.9 });
+    for (const lado of [-1, 1]) {
+      const olho = new THREE.Mesh(new THREE.ConeGeometry(raio * 0.17, raio * 0.26, 3), aceso);
+      olho.scale.z = 0.4;
+      olho.position.set(lado * raio * 0.3, raio * 0.15, raio * 0.86);
+      g.add(olho);
+    }
+    const boca = new THREE.Mesh(new THREE.SphereGeometry(raio * 0.36, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), aceso);
+    boca.scale.set(1.1, 0.55, 0.35);
+    boca.position.set(0, -raio * 0.12, raio * 0.86);
+    g.add(boca);
+  }
+  return g;
+}
+
+// Aranhinha fofa: corpo redondo escuro, cabeça, olhões brancos e quatro
+// perninhas de cada lado. De frente para +z, agarrada no que estiver atrás.
+function aranhinha(t = 1) {
+  const g = new THREE.Group();
+  const preto = mat(0x2a2438);
+  const corpo = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), preto);
+  corpo.scale.set(1, 1.1, 0.8);
+  corpo.position.y = -0.02;
+  const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), preto);
+  cabeca.position.set(0, 0.045, 0.01);
+  g.add(corpo, cabeca);
+  for (const lado of [-1, 1]) {
+    const olho = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), mat(0xffffff));
+    olho.position.set(lado * 0.014, 0.052, 0.038);
+    const pupila = new THREE.Mesh(new THREE.SphereGeometry(0.007, 5, 4), preto);
+    pupila.position.set(lado * 0.014, 0.052, 0.05);
+    g.add(olho, pupila);
+    for (let i = 0; i < 4; i++) {
+      const a = (-0.7 + i * 0.5);
+      const perna = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(lado * 0.03, a * 0.04, 0),
+        new THREE.Vector3(lado * 0.075, a * 0.06 + 0.025, 0.01),
+        new THREE.Vector3(lado * 0.1, a * 0.09 - 0.01, -0.02),
+      ]), 5, 0.007, 4);
+      g.add(new THREE.Mesh(perna, preto));
+    }
+  }
+  g.scale.setScalar(t);
+  return g;
+}
+
+// Fantasminha: cabeça redonda, a saia ondulada embaixo, olhos pretos e
+// bochechas cor de rosa. De pé em +y, olhando para +z.
+function fantasminha() {
+  const g = new THREE.Group();
+  const branco = mat(0xffffff, { emissive: 0x6a6a8a, emissiveIntensity: 0.35 });
+  const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), branco);
+  const saiaGeo = new THREE.CylinderGeometry(0.15, 0.17, 0.18, 16, 2, true);
+  const pos = saiaGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getY(i) < -0.08) pos.setY(i, pos.getY(i) + Math.sin(Math.atan2(pos.getZ(i), pos.getX(i)) * 6) * 0.03);
+  }
+  const saia = new THREE.Mesh(saiaGeo, branco);
+  saia.material.side = THREE.DoubleSide;
+  saia.position.y = -0.09;
+  g.add(cabeca, saia);
+  for (const lado of [-1, 1]) {
+    const olho = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), mat(0x2a2438));
+    olho.scale.set(0.8, 1.2, 0.5);
+    olho.position.set(lado * 0.05, 0.02, 0.135);
+    const bochecha = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), mat(0xff9cc2));
+    bochecha.scale.z = 0.4;
+    bochecha.position.set(lado * 0.09, -0.03, 0.12);
+    const braco = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), branco);
+    braco.scale.set(1.3, 0.6, 0.7);
+    braco.position.set(lado * 0.17, -0.06, 0);
+    braco.rotation.z = lado * 0.5;
+    g.add(olho, bochecha, braco);
+  }
+  const boca = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.007, 5, 10), mat(0x2a2438));
+  boca.position.set(0, -0.04, 0.145);
+  g.add(boca);
   return g;
 }
 
@@ -235,8 +542,9 @@ function sininho(tamanho = 1) {
 // Um cone com listras em espiral, de `cores` em sequência. A cor é por
 // triângulo (geometria não indexada), então a listra sai nítida, sem
 // degradê entre uma cor e a outra.
-function coneEspiral(altura, raio, cores, { voltas = 2.5, lados = 16, emissivo = 0 } = {}) {
-  const geo = new THREE.ConeGeometry(raio, altura, lados, 24).toNonIndexed();
+// `topo` maior que zero corta a ponta (vira um tronco de cone: a vela).
+function coneEspiral(altura, raio, cores, { voltas = 2.5, lados = 16, emissivo = 0, topo = 0 } = {}) {
+  const geo = new THREE.CylinderGeometry(topo, raio, altura, lados, 24).toNonIndexed();
   const pos = geo.attributes.position;
   const cor = new Float32Array(pos.count * 3);
   const tons = cores.map((c) => new THREE.Color(c));
@@ -316,121 +624,105 @@ function sapato(L, { cor, sola, cano = 1, solaAlta = 0.035, biqueira = cor }) {
 // mesma direção e trazem `userData.animar(tempo, vento)`, chamado a cada
 // quadro.
 
-// Uma língua de fogo: perfil de gota (redondo na base, pontudo e um pouco
-// torto na ponta) girado em volta do eixo, nascendo com a ponta para +y.
-// A cor corre ao longo dela, por vértice: `cores` vai da base à ponta —
-// amarelo-claro embaixo, laranja, vermelho na ponta —, que é o que faz ler
-// como chama e não como uma gota de uma cor só.
-const _cor = new THREE.Color();
-function linguaDeFogo(comprimento, largura, cores, opacidade = 1) {
-  const pontos = [];
-  const N = 10;
-  for (let i = 0; i <= N; i++) {
-    const h = i / N;
-    // Engorda rápido logo no começo e afina devagar até a ponta.
-    const r = largura * Math.sin(Math.min(Math.PI / 2, h * 4.5)) * (1 - h) ** 1.3;
-    pontos.push(new THREE.Vector2(i === 0 ? 0.001 : Math.max(0.001, r), h * comprimento));
-  }
-  const geo = new THREE.LatheGeometry(pontos, 8);
-  const pos = geo.attributes.position;
-  const cor = new Float32Array(pos.count * 3);
-  const paleta = cores.map((c) => new THREE.Color(c));
-  for (let v = 0; v < pos.count; v++) {
-    const h = pos.getY(v) / comprimento;
-    const x = h * (paleta.length - 1);
-    const k = Math.min(paleta.length - 2, Math.floor(x));
-    _cor.copy(paleta[k]).lerp(paleta[k + 1], x - k);
-    cor.set([_cor.r, _cor.g, _cor.b], v * 3);
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(cor, 3));
-  const material = new THREE.MeshBasicMaterial({
-    vertexColors: true, transparent: opacidade < 1, opacity: opacidade, depthWrite: opacidade >= 1,
-  });
-  const m = new THREE.Mesh(geo, material);
-  m.userData.ownGlow = true;
-  return m;
-}
-
-// A cauda de fogo: uma labareda comprida feita de línguas umas dentro das
-// outras — vermelha por fora, laranja, e o miolo quase branco —, que
-// tremem e esticam o tempo todo, com lambidas saindo pelos lados e
-// faíscas voando da ponta. Tudo em material sem sombra (`MeshBasic`): fogo
-// não escurece do lado de lá, ele brilha.
+// A cauda de fogo: uma labareda comprida que desce da garupa e lambe para
+// trás. São línguas de fogo (ver fogo.js) em três planos em volta do eixo
+// do rabo — de trás, de lado ou de cima ela tem volume de chama, e não de
+// folha —, outras três mais curtas entre elas, lambidas pequenas escapando
+// pelos lados ao longo dela, a brasa clara na raiz e faíscas saindo.
+// Era uma fila de gotas empilhadas, e lia como um colar, não como fogo.
 function caudaDeFogo() {
   const g = new THREE.Group();
   const linguas = [];
-  const NOS = 6;
-  // Três camadas, uma dentro da outra: a de fora vermelha e translúcida (o
-  // miolo aparece através dela), a do meio laranja e o miolo claro.
-  const camadas = [
-    { cores: [0xffa02e, 0xff4a1a, 0xc8141e], larg: 1, comp: 1, op: 0.66 },
-    { cores: [0xffe066, 0xffa21f, 0xff5a1f], larg: 0.66, comp: 0.85, op: 0.8 },
-    { cores: [0xfffbe0, 0xfff09a, 0xffc23a], larg: 0.36, comp: 0.66, op: 1 },
-  ];
-  for (let i = 0; i < NOS; i++) {
-    const t = i / (NOS - 1);
-    const no = new THREE.Group();
-    no.position.set(0, -0.04 - t * 1.0, t * t * 0.16);
-    for (const [k, c] of camadas.entries()) {
-      const l = linguaDeFogo(0.66 * c.comp * (1 - t * 0.4), 0.23 * c.larg * (1 - t * 0.55), c.cores, c.op);
-      l.rotation.x = Math.PI;               // ponta para -y, como o rabo
-      l.renderOrder = 2 + k;
-      l.userData.fase = i * 1.3 + k * 0.7;
-      l.userData.base = l.scale.clone();
-      no.add(l);
-      linguas.push(l);
-    }
-    g.add(no);
+  // A língua nasce deitada em +x; aqui ela é virada para descer (-y), como
+  // o rabo, e girada em volta dele até o plano `angulo`. `abre` inclina a
+  // ponta para fora do eixo. Com `angulo` -90° o "para cima" da língua (a
+  // `curva` dela) aponta para trás do unicórnio.
+  const plano = (angulo, lingua, y = 0, abre = 0) => {
+    const eixo = new THREE.Group();
+    eixo.rotation.y = angulo;
+    const suporte = new THREE.Group();
+    suporte.position.y = y;
+    suporte.rotation.z = -Math.PI / 2 + abre;
+    suporte.add(lingua);
+    eixo.add(suporte);
+    g.add(eixo);
+    linguas.push(lingua);
+  };
+  const TRAS = -Math.PI / 2;
+  // As três grandes: a do meio entorta bem para trás, as outras menos.
+  for (let i = 0; i < 3; i++) {
+    plano(TRAS + (i - 1) * (Math.PI / 3),
+      linguaDeFogo(1.18 - Math.abs(i - 1) * 0.12, 0.24, { curva: i === 1 ? 0.2 : 0.1, onda: 0.1, fase: i * 2.2 }));
   }
-  // As lambidas: línguas finas e tortas saindo para os lados e para cima,
-  // como as pontas que escapam de uma fogueira.
-  for (let i = 0; i < 10; i++) {
-    const t = 0.08 + (i / 9) * 0.85;
-    const a = i * 2.4;
-    const l = linguaDeFogo(0.34 * (1 - t * 0.35), 0.075 * (1 - t * 0.3),
-      i % 3 ? [0xffd04a, 0xff6a1f, 0xd81e1e] : [0xfff4b0, 0xffb02e, 0xff5a1f], 0.85);
-    l.rotation.set(Math.PI + 0.5 + Math.sin(a) * 0.2, 0, Math.cos(a) * 0.9);
-    l.position.set(Math.cos(a) * 0.08, -0.06 - t * 0.95, t * t * 0.16 + Math.sin(a) * 0.05);
-    l.userData.fase = i * 2.1;
-    l.userData.base = l.scale.clone();
-    l.userData.lambida = true;
-    l.renderOrder = 5;
-    g.add(l);
-    linguas.push(l);
+  // Três mais curtas entre elas, um pouco abertas.
+  for (let i = 0; i < 3; i++) {
+    plano(TRAS + Math.PI / 6 + i * (Math.PI / 3) - Math.PI / 3,
+      linguaDeFogo(0.78, 0.17, { curva: 0.12, onda: 0.13, fase: i * 1.7 + 4, ritmo: 1.15 }), -0.02, 0.12);
+  }
+  // As lambidas: pequenas, saindo para os lados ao longo da cauda. Eram
+  // oito; duas bastam, agora que cada língua já tem a borda ondulada (ver
+  // fogo.js — o conjunto de fogo pesava no celular).
+  for (let i = 0; i < 2; i++) {
+    plano(i * 2.4 + 0.8, linguaDeFogo(0.42 - i * 0.08, 0.07, { curva: 0.25, onda: 0.18, fase: i * 2.1, ritmo: 1.35 }),
+      -0.25 - i * 0.35, 0.6);
   }
   // A raiz: a brasa clara de onde o fogo nasce.
-  const raiz = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc94a }));
+  const raiz = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd25a }));
   raiz.scale.set(1, 0.8, 1);
   raiz.position.y = -0.03;
   raiz.userData.ownGlow = true;
   g.add(raiz);
-  // As faíscas: sobem da cauda e somem, em ciclo.
-  const faiscas = [];
-  const faiscaGeo = new THREE.OctahedronGeometry(0.035, 0);
-  for (let i = 0; i < 10; i++) {
-    const f = new THREE.Mesh(faiscaGeo, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffe58a : 0xffa23a }));
-    f.userData = { ownGlow: true, ciclo: i / 10, lado: ((i * 37) % 10) / 10 - 0.5 };
-    g.add(f);
-    faiscas.push(f);
-  }
+  // As faíscas: saem da cauda e somem, em ciclo.
+  const brasas = faiscas(4, 0.04, (u, f) => {
+    f.position.set(
+      f.userData.lado * 0.4 + Math.sin(u * 30 + f.userData.ciclo * 20) * 0.06,
+      -0.2 - u * 1.2,
+      0.12 + u * 0.4,
+    );
+  });
+  g.add(brasas);
   g.userData.animar = (tempo, vento = 0) => {
-    for (const l of linguas) {
-      const f = l.userData.fase;
-      const estica = 1 + Math.sin(tempo * 13 + f) * 0.18 + Math.sin(tempo * 23 + f * 2) * 0.09 + vento * 0.15;
-      const engorda = 1 + Math.sin(tempo * 17 + f * 1.7) * 0.12;
-      l.scale.set(l.userData.base.x * engorda, l.userData.base.y * estica, l.userData.base.z * engorda);
-      if (!l.userData.lambida) l.rotation.z = Math.sin(tempo * 9 + f) * 0.1;
-    }
-    for (const f of faiscas) {
-      const u = (tempo * 0.9 + f.userData.ciclo) % 1;
-      f.position.set(
-        f.userData.lado * 0.4 + Math.sin(tempo * 6 + f.userData.ciclo * 20) * 0.06,
-        -0.2 - u * 1.2,
-        0.12 + u * 0.4,
-      );
-      f.scale.setScalar(Math.max(0.001, (1 - u) * 1.3));
-      f.rotation.set(tempo * 5, tempo * 4, 0);
-    }
+    for (const l of linguas) l.userData.animar(tempo, vento);
+    brasas.userData.animar(tempo);
+  };
+  return g;
+}
+
+// Cauda camaleão: cinco mechas compridas abrindo em leque, que trocam de
+// cor devagar — cada mecha um pouco atrás da vizinha, então o leque é sempre
+// um pedaço de arco-íris andando (ver camaleao.js).
+function caudaCamaleao() {
+  const g = new THREE.Group();
+  const mechas = [];
+  for (let k = 0; k < 5; k++) {
+    const lado = (k - 2) / 2;
+    const curva = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(lado * 0.03, 0, 0),
+      new THREE.Vector3(lado * 0.07, -0.4, 0.05),
+      new THREE.Vector3(lado * 0.13, -0.8, 0.18),
+      new THREE.Vector3(lado * 0.19, -1.05, 0.4 - Math.abs(lado) * 0.08),
+    ]);
+    const mecha = new THREE.Group();
+    const material = materialCamaleao();
+    mecha.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 14, 0.065 - Math.abs(lado) * 0.012, 7), material));
+    const ponta = new THREE.Mesh(new THREE.ConeGeometry(0.06 - Math.abs(lado) * 0.012, 0.2, 7), material);
+    const fim = curva.getPoint(1);
+    ponta.position.copy(fim).addScaledVector(curva.getTangent(1), 0.08);
+    ponta.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curva.getTangent(1));
+    mecha.add(ponta);
+    mecha.userData.fase = k * 0.07;
+    mecha.userData.k = k;
+    g.add(mecha);
+    mechas.push(mecha);
+  }
+  const raiz = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), materialCamaleao());
+  raiz.userData.fase = 0.14;
+  g.add(raiz);
+  const cores = animarCamaleao(g, (o) => o.parent?.userData.fase ?? o.userData.fase ?? 0);
+  g.userData.animar = (tempo, vento = 0) => {
+    g.rotation.z = Math.sin(tempo * 2.4) * 0.14;
+    for (const m of mechas) m.rotation.x = Math.sin(tempo * 3 - m.userData.k * 0.6) * 0.08 - vento * 0.1;
+    cores(tempo);
   };
   return g;
 }
@@ -621,6 +913,439 @@ function caudaDePavao() {
   return g;
 }
 
+// --- Caudas da leva 9 --------------------------------------------------------
+//
+// Algumas destas (gatinho, esquilo) sobem em vez de cair: montam num grupo
+// `emPe`, que desfaz a inclinação de -0,72 do rabo, e aí y é para cima de
+// verdade e +z para trás.
+function emPe() {
+  const g = new THREE.Group();
+  g.rotation.x = 0.72;
+  return g;
+}
+
+// Uma fila de bolotas facetadas ao longo de `caminho(t)`, com o raio de
+// `raioEm(t)` e a cor de `corEm(t)` — o corpo da sereia, do dragão, do
+// esquilo. Cada bolota guarda `t` e a posição de descanso, para a animação
+// balançar a partir dela.
+function bolotasAoLongo(n, caminho, raioEm, corEm, { detalhe = 1, de = 0, ate = 1 } = {}) {
+  const lista = [];
+  for (let i = 0; i < n; i++) {
+    const t = de + (i / (n - 1)) * (ate - de);
+    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(raioEm(t), detalhe), mat(corEm(t, i)));
+    b.position.copy(caminho(t));
+    b.userData.t = t;
+    b.userData.descanso = b.position.clone();
+    lista.push(b);
+  }
+  return lista;
+}
+
+// Cauda de sereia: o corpo de escamas verde-água afinando até a barbatana
+// grande de duas pontas, lilás, aberta para os lados — de trás, que é de
+// onde a corrida olha, ela aparece inteira. Um cinto de pérolas na raiz.
+function caudaDeSereia() {
+  const g = new THREE.Group();
+  const COMP = 0.95;
+  const caminho = (t) => new THREE.Vector3(0, -t * COMP, t * t * 0.32);
+  const corpo = bolotasAoLongo(11, caminho,
+    (t) => 0.13 - t * 0.07,
+    (t, i) => (i % 2 ? 0x2fc4b8 : 0x5fe0cf));
+  for (const b of corpo) { b.scale.set(1.1, 1.2, 0.95); g.add(b); }
+  // O cinto de pérolas.
+  const perola = mat(0xfff8ef, { emissive: 0x2a2620 });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), perola);
+    p.position.set(Math.cos(a) * 0.14, -0.02, Math.sin(a) * 0.13);
+    g.add(p);
+  }
+  // A barbatana: duas pontas redondas e o entalhe no meio, uma placa fina
+  // de frente para +z (para trás), com três nervuras mais escuras.
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.04);
+  s.bezierCurveTo(-0.1, -0.04, -0.34, -0.18, -0.34, -0.44);
+  s.bezierCurveTo(-0.2, -0.38, -0.07, -0.34, 0, -0.24);
+  s.bezierCurveTo(0.07, -0.34, 0.2, -0.38, 0.34, -0.44);
+  s.bezierCurveTo(0.34, -0.18, 0.1, -0.04, 0, 0.04);
+  const placa = new THREE.ExtrudeGeometry(s, { depth: 0.025, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1 });
+  placa.translate(0, 0, -0.0125);
+  const barbatana = new THREE.Group();
+  barbatana.add(new THREE.Mesh(placa, mat(0xc39bff, { emissive: 0x2a1850 })));
+  for (const lado of [-1, 0, 1]) {
+    const nervura = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.3, 0.05), mat(0x9a6ff0));
+    nervura.position.set(lado * 0.13, -0.17, 0);
+    nervura.rotation.z = lado * 0.5;
+    barbatana.add(nervura);
+  }
+  const fim = caminho(1);
+  const direcao = caminho(1).sub(caminho(0.9)).normalize();
+  const suporte = new THREE.Group();
+  suporte.position.copy(fim);
+  suporte.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), direcao);
+  suporte.add(barbatana);
+  g.add(suporte);
+  g.userData.animar = (tempo, vento = 0) => {
+    // Nada: o corpo ondula de um lado ao outro e a barbatana bate.
+    for (const b of corpo) {
+      const t = b.userData.t;
+      b.position.x = Math.sin(tempo * 3 - t * 2.6) * 0.1 * t;
+      b.position.z = b.userData.descanso.z + vento * 0.12 * t;
+    }
+    suporte.position.x = Math.sin(tempo * 3 - 2.6) * 0.1;
+    suporte.position.z = fim.z + vento * 0.12;
+    barbatana.rotation.x = Math.sin(tempo * 3 - 3.2) * 0.35;
+    barbatana.rotation.z = Math.sin(tempo * 3 - 2.9) * 0.15;
+  };
+  g.userData.animar(0);
+  return g;
+}
+
+// Cauda de dragão: verde, gorda na raiz e afinando, com uma fila de espinhos
+// amarelos nas costas e a ponta de lança. Balança como chicote.
+function caudaDeDragao() {
+  const g = new THREE.Group();
+  const COMP = 1.05;
+  const caminho = (t) => new THREE.Vector3(0, -t * COMP, t * t * 0.38);
+  const gomos = [];
+  const espinho = mat(0xffd23d, { emissive: 0x3a2c00 });
+  for (let i = 0; i < 10; i++) {
+    const t = i / 9;
+    const gomo = new THREE.Group();
+    gomo.position.copy(caminho(t));
+    const r = 0.14 - t * 0.09;
+    const bola = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat(i % 3 === 2 ? 0x3fae5a : 0x5fca6e));
+    bola.scale.set(1, 1.25, 1);
+    gomo.add(bola);
+    // O espinho nas costas (+z, para trás e para cima).
+    if (i < 9) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 0.55, r * 1.3, 4), espinho);
+      cone.position.z = r * 0.95;
+      cone.rotation.x = Math.PI / 2 - 0.5;
+      gomo.add(cone);
+    }
+    gomo.userData.t = t;
+    gomo.userData.descanso = gomo.position.clone();
+    g.add(gomo);
+    gomos.push(gomo);
+  }
+  // A ponta de lança: um losango gordo, de frente para trás.
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.02);
+  s.quadraticCurveTo(-0.2, -0.02, -0.17, -0.12);
+  s.lineTo(0, -0.34);
+  s.lineTo(0.17, -0.12);
+  s.quadraticCurveTo(0.2, -0.02, 0, 0.02);
+  const lanca = new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1 });
+  lanca.translate(0, 0, -0.02);
+  const ponta = new THREE.Group();
+  ponta.add(new THREE.Mesh(lanca, espinho));
+  ponta.scale.setScalar(0.8);
+  const fim = caminho(1);
+  const direcao = caminho(1).sub(caminho(0.88)).normalize();
+  ponta.position.copy(fim);
+  ponta.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), direcao);
+  g.add(ponta);
+  g.userData.animar = (tempo, vento = 0) => {
+    for (const gomo of gomos) {
+      const t = gomo.userData.t;
+      gomo.position.x = Math.sin(tempo * 2.8 - t * 2.4) * 0.16 * t * t;
+      gomo.position.z = gomo.userData.descanso.z + vento * 0.15 * t;
+    }
+    ponta.position.x = Math.sin(tempo * 2.8 - 2.4) * 0.16;
+    ponta.position.z = fim.z + vento * 0.15;
+    ponta.rotation.z = Math.sin(tempo * 2.8 - 2.8) * 0.3;
+  };
+  g.userData.animar(0);
+  return g;
+}
+
+// Cauda de cometa: uma estrela dourada acesa logo abaixo da raiz e o rastro
+// de luz saindo dela — três véus compridos (branco, rosa e lilás) um dentro
+// do outro, e estrelinhas que correm pelo rastro e somem. Brilha sozinha,
+// então as pistas escuras não a apagam.
+function caudaDeCometa() {
+  const g = new THREE.Group();
+  const cabeca = estrelaGorda(0.19, 0xffe066, 0x6a5200);
+  cabeca.userData.ownGlow = true;
+  cabeca.position.set(0, -0.12, 0.2);
+  g.add(cabeca);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8),
+    new THREE.MeshBasicMaterial({ color: 0xfff3a8, transparent: true, opacity: 0.3, depthWrite: false }));
+  halo.position.copy(cabeca.position);
+  halo.userData.ownGlow = true;
+  g.add(halo);
+  // Os véus: cones abertos na estrela e fechando na ponta, deitados ao
+  // longo do rabo (o cone nasce com a ponta em +y; aqui a ponta desce).
+  const rastro = new THREE.Group();
+  rastro.position.copy(cabeca.position);
+  rastro.rotation.x = -0.35;      // a ponta do rastro vai mais para trás
+  const veus = [[0.18, 1.15, 0xffe27a, 0.5], [0.13, 1.0, 0xff7fbf, 0.6], [0.08, 0.85, 0xa98bff, 0.8]];
+  const mantos = veus.map(([r, comp, cor, opacidade]) => {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, comp, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: opacidade, depthWrite: false, side: THREE.DoubleSide }));
+    cone.rotation.x = Math.PI;
+    cone.position.y = -comp / 2;
+    cone.userData.ownGlow = true;
+    rastro.add(cone);
+    return cone;
+  });
+  g.add(rastro);
+  // As estrelinhas: correm da estrela até o fim do rastro, encolhendo.
+  const pontinhas = faiscas(6, 0.035, (u, f) => {
+    const giro = f.userData.ciclo * Math.PI * 2;
+    const abre = 0.14 * (1 - u * 0.6);
+    f.position.set(Math.cos(giro) * abre, -0.1 - u * 1.05, 0.12 + u * 0.38 + Math.sin(giro) * abre);
+  });
+  for (const f of pontinhas.children) f.material = new THREE.MeshBasicMaterial({ color: f.userData.ciclo < 0.5 ? 0xffffff : 0xffe066 });
+  g.add(pontinhas);
+  g.userData.animar = (tempo, vento = 0) => {
+    cabeca.rotation.z = tempo * 1.2;
+    halo.scale.setScalar(1 + Math.sin(tempo * 5) * 0.12);
+    rastro.rotation.z = Math.sin(tempo * 2.2) * 0.12;
+    rastro.rotation.x = -0.35 - vento * 0.15;
+    mantos.forEach((m, k) => { m.scale.x = m.scale.z = 1 + Math.sin(tempo * 4 + k * 1.3) * 0.1; });
+    pontinhas.userData.animar(tempo);
+  };
+  g.userData.animar(0);
+  return g;
+}
+
+// Cauda de gatinho: fina, laranja de listras, que sai para trás e **sobe**,
+// virando um gancho na ponta (o ponto de interrogação do gato contente). A
+// ponta é branca, e tem um laço rosa com sininho perto da raiz.
+function caudaDeGatinho() {
+  const g = new THREE.Group();
+  const pe = emPe();
+  g.add(pe);
+  const curva = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, -0.12, 0.22),
+    new THREE.Vector3(0, 0.05, 0.45),
+    new THREE.Vector3(0, 0.45, 0.55),
+    new THREE.Vector3(0, 0.82, 0.48),
+    new THREE.Vector3(0, 0.98, 0.3),
+    new THREE.Vector3(0, 0.9, 0.16),
+  ]);
+  // Faixas de tubo, uma de cada cor: dá a listra nítida. Uma bolinha em
+  // cada emenda esconde o corte.
+  const cauda = new THREE.Group();
+  const N = 14;
+  for (let i = 0; i < N; i++) {
+    const a = i / N, b = (i + 1) / N;
+    const pedaco = new THREE.CatmullRomCurve3([0, 1 / 3, 2 / 3, 1].map((k) => curva.getPoint(a + (b - a) * k)));
+    const raio = 0.062 - a * 0.012;
+    const cor = i >= N - 2 ? 0xfffaf0 : i % 2 ? 0xd9772b : 0xffa64d;
+    cauda.add(new THREE.Mesh(new THREE.TubeGeometry(pedaco, 3, raio, 7), mat(cor)));
+    const junta = new THREE.Mesh(new THREE.SphereGeometry(raio, 7, 5), mat(cor));
+    junta.position.copy(curva.getPoint(b));
+    cauda.add(junta);
+  }
+  const raiz = new THREE.Mesh(new THREE.SphereGeometry(0.075, 7, 5), mat(0xffa64d));
+  cauda.add(raiz);
+  // O laço com o sininho.
+  const onde = curva.getPoint(0.2);
+  const lacinho = laco(0xff5d8f, 0.75, { pontas: false });
+  lacinho.position.copy(onde).add(new THREE.Vector3(0, 0.02, 0.06));
+  lacinho.rotation.x = -0.4;
+  cauda.add(lacinho);
+  const sino = sininho(0.9);
+  sino.position.copy(onde).add(new THREE.Vector3(0, -0.06, 0.07));
+  cauda.add(sino);
+  pe.add(cauda);
+  g.userData.animar = (tempo) => {
+    // O gato abana devagar e a ponta dá umas viradinhas.
+    cauda.rotation.z = Math.sin(tempo * 1.8) * 0.22;
+    cauda.rotation.x = Math.sin(tempo * 2.7) * 0.06;
+    sino.rotation.z = Math.sin(tempo * 7) * 0.4;
+  };
+  return g;
+}
+
+// Cauda de esquilo: enorme e fofa, castanha, que sobe colada às costas e
+// enrola para trás na ponta, mais clara. Bolotas grossas e facetadas — o
+// facetado dá o pelo. De vez em quando ela dá a sacudida de esquilo.
+function caudaDeEsquilo() {
+  const g = new THREE.Group();
+  const pe = emPe();
+  g.add(pe);
+  const curva = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.02, 0.05),
+    new THREE.Vector3(0, -0.05, 0.3),
+    new THREE.Vector3(0, 0.25, 0.48),
+    new THREE.Vector3(0, 0.62, 0.44),
+    new THREE.Vector3(0, 0.86, 0.6),
+    new THREE.Vector3(0, 0.84, 0.8),
+  ]);
+  const fofa = new THREE.Group();
+  const bolotas = bolotasAoLongo(12, (t) => curva.getPoint(t),
+    (t) => 0.1 + 0.15 * Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.08)),
+    (t, i) => (t > 0.82 ? 0xf3c58a : i % 2 ? 0xb5652e : 0xc97a3c));
+  for (const b of bolotas) { b.scale.set(1.05, 1, 0.9); fofa.add(b); }
+  // Menor que um esquilo de verdade em proporção: de trás, que é de onde
+  // a corrida olha, ela não pode tapar o unicórnio inteiro.
+  fofa.scale.setScalar(0.72);
+  pe.add(fofa);
+  g.userData.animar = (tempo) => {
+    // Uma sacudida rápida a cada dois segundos e meio, e calma no resto.
+    const fase = (tempo % 2.5) / 2.5;
+    const sacode = fase < 0.25 ? Math.sin(fase * Math.PI * 16) * (0.25 - fase) * 0.9 : 0;
+    fofa.rotation.z = Math.sin(tempo * 1.4) * 0.08 + sacode;
+    for (const b of bolotas) {
+      const t = b.userData.t;
+      b.position.x = Math.sin(tempo * 2 - t * 3) * 0.04 * t;
+    }
+  };
+  return g;
+}
+
+// Cauda de serpentina: seis fitas de papel de festa, uma de cada cor, presas
+// num nó dourado e ondulando ao vento, cada uma torcendo de um jeito. A fita
+// é uma tira de verdade (os vértices se movem a cada quadro), e não um tubo.
+function caudaDeSerpentina() {
+  const g = new THREE.Group();
+  const cores = [0xff5d8f, 0xffb347, 0xffe066, 0x5fd38a, 0x5fb8ff, 0xb48cff];
+  const SEG = 14;
+  const COMP = 1.05;
+  const LARG = 0.075;
+  const fitas = cores.map((cor, k) => {
+    const pos = new Float32Array((SEG + 1) * 2 * 3);
+    const indices = [];
+    for (let i = 0; i < SEG; i++) {
+      const a = i * 2;
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setIndex(indices);
+    const fita = new THREE.Mesh(geo, mat(cor, { side: THREE.DoubleSide }));
+    fita.frustumCulled = false;
+    fita.userData = { k, abre: ((k - 2.5) / 2.5) * 0.28, comp: COMP * (0.82 + ((k * 7) % 5) * 0.06) };
+    g.add(fita);
+    return fita;
+  });
+  const no = new THREE.Mesh(new THREE.IcosahedronGeometry(0.08, 0), mat(0xffc53d, { emissive: 0x4a3000 }));
+  g.add(no);
+  // Confetes presos no nó.
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.01), mat(cores[i]));
+    c.position.set(Math.cos(a) * 0.085, -0.02 + Math.sin(a * 2) * 0.03, Math.sin(a) * 0.085);
+    c.rotation.set(a, a * 2, 0);
+    g.add(c);
+  }
+  g.userData.animar = (tempo, vento = 0) => {
+    for (const fita of fitas) {
+      const { k, abre, comp } = fita.userData;
+      const p = fita.geometry.attributes.position;
+      for (let i = 0; i <= SEG; i++) {
+        const u = i / SEG;
+        const onda = Math.sin(tempo * 4.5 - u * 7 + k * 1.1);
+        const x = Math.sin(abre) * u * comp + onda * 0.08 * u;
+        const y = -u * comp * 0.95;
+        const z = u * u * (0.35 + vento * 0.2) + Math.cos(tempo * 3.5 - u * 6 + k) * 0.05 * u;
+        // A largura gira em volta do eixo da fita: a torcida.
+        const torce = u * 3 + Math.sin(tempo * 2 + k) * 1.2 + k;
+        const lx = Math.cos(torce) * LARG / 2;
+        const lz = Math.sin(torce) * LARG / 2;
+        p.setXYZ(i * 2, x - lx, y, z - lz);
+        p.setXYZ(i * 2 + 1, x + lx, y, z + lz);
+      }
+      p.needsUpdate = true;
+      fita.geometry.computeVertexNormals();
+    }
+  };
+  g.userData.animar(0);
+  return g;
+}
+
+// Cauda de nuvem: uma nuvem fofa e branca escorrendo da garupa em tufos
+// cada vez menores, com gotinhas de chuva azuis pingando da ponta e um
+// pedacinho de arco-íris saindo de baixo dela.
+function caudaDeNuvem() {
+  const g = new THREE.Group();
+  const branco = mat(0xffffff, { emissive: 0x3a3a48 });
+  const tufos = [];
+  const caminho = (t) => new THREE.Vector3(0, -t * 0.85, t * t * 0.4);
+  for (let i = 0; i < 7; i++) {
+    const t = i / 6;
+    const tufo = new THREE.Group();
+    tufo.position.copy(caminho(t));
+    const r = 0.17 - t * 0.07;
+    // Cada tufo é um cachinho de três bolas, girado para não repetir.
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + i;
+      const bola = new THREE.Mesh(new THREE.IcosahedronGeometry(r * (k ? 0.75 : 1), 1), branco);
+      bola.position.set(Math.cos(a) * r * 0.6, k ? r * 0.1 : 0, Math.sin(a) * r * 0.6);
+      tufo.add(bola);
+    }
+    tufo.userData.t = t;
+    tufo.userData.descanso = tufo.position.clone();
+    g.add(tufo);
+    tufos.push(tufo);
+  }
+  // O arco-íris: três meias-voltas finas saindo debaixo da nuvem, de
+  // frente para trás.
+  const arco = new THREE.Group();
+  [0xff6b8a, 0xffd23d, 0x5fb8ff].forEach((cor, k) => {
+    const faixa = new THREE.Mesh(new THREE.TorusGeometry(0.2 - k * 0.04, 0.022, 6, 16, Math.PI),
+      mat(cor, { emissive: new THREE.Color(cor).multiplyScalar(0.25) }));
+    arco.add(faixa);
+  });
+  arco.position.copy(caminho(0.55)).add(new THREE.Vector3(0, 0.02, 0.14));
+  arco.rotation.set(-0.35, 0, Math.PI);
+  g.add(arco);
+  // A chuva: gotas que caem da ponta, em ciclo.
+  const gotaGeo = new THREE.SphereGeometry(0.03, 6, 5);
+  gotaGeo.scale(1, 1.6, 1);
+  const azul = new THREE.MeshBasicMaterial({ color: 0x6cc4ff });
+  const gotas = [];
+  for (let i = 0; i < 5; i++) {
+    const gota = new THREE.Mesh(gotaGeo, azul);
+    gota.userData = { ciclo: i / 5, x: ((i * 3) % 5 - 2) * 0.05, ownGlow: true };
+    gota.frustumCulled = false;
+    g.add(gota);
+    gotas.push(gota);
+  }
+  const ponta = caminho(1);
+  g.userData.animar = (tempo, vento = 0) => {
+    for (const tufo of tufos) {
+      const t = tufo.userData.t;
+      tufo.position.x = Math.sin(tempo * 1.8 - t * 2) * 0.07 * t;
+      tufo.position.z = tufo.userData.descanso.z + vento * 0.1 * t;
+      tufo.scale.setScalar(1 + Math.sin(tempo * 2.5 + t * 4) * 0.06);
+    }
+    arco.rotation.z = Math.PI + Math.sin(tempo * 1.8 - 1) * 0.1;
+    for (const gota of gotas) {
+      const u = (tempo * 0.8 + gota.userData.ciclo) % 1;
+      gota.position.set(ponta.x + gota.userData.x, ponta.y - 0.1 - u * 0.5, ponta.z + u * 0.25);
+      gota.scale.setScalar(Math.max(0.001, 1 - u));
+    }
+  };
+  g.userData.animar(0);
+  return g;
+}
+
+// Uma fita chata de `a` até `b` (nas medidas do torso), de frente para o
+// peito: as pontas em V da medalha, a alça da câmera.
+function fitaEntre(a, b, largura, cor, grossura = 0.012) {
+  const dir = b.clone().sub(a);
+  const fita = new THREE.Mesh(new THREE.BoxGeometry(largura, dir.length(), grossura), mat(cor));
+  fita.position.copy(a).add(b).multiplyScalar(0.5);
+  fita.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return fita;
+}
+
+// Onde e como assentam os chapéus da leva 4: do lado esquerdo da cabeça e
+// um pouco tombados, com o chifre livre — as mesmas medidas da cartola e do
+// chapéu de bruxa.
+function chapeuDeLado() {
+  const g = new THREE.Group();
+  g.position.set(-0.15, 0.34, 0.07);
+  g.rotation.set(0.1, 0, 0.5);
+  return g;
+}
+
 export const ENFEITES = [
   {
     id: 'laco', vaga: 'cabeca', emoji: '🎀', name: 'Laço', preco: 60,
@@ -725,33 +1450,45 @@ export const ENFEITES = [
     },
   },
   {
-    id: 'medalha', vaga: 'pescoco', emoji: '🏅', name: 'Medalha', preco: 200,
+    id: 'medalha', vaga: 'pescoco', emoji: '🏅', name: 'Medalha', preco: 200, vista: [-0.35, 0.15, -1],
     montar() {
+      // Medalha de campeã: a fita larga listrada (azul com o meio branco)
+      // dá a volta no pescoço e desce em V até a argolinha; o disco de ouro
+      // é grosso, de aro saltado, com o miolo rebaixado e a estrela gorda
+      // em relevo — de lado ele ainda se lê como medalha, e não moeda.
       const pescoco = noPescoco();
-      pescoco.add(anel(0.28, 0.028, 0x3a7bff, -0.04));
-      const fita = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 1.31, -0.83),
-        new THREE.Vector3(0, 1.22, -0.88),
-        new THREE.Vector3(0, 1.15, -0.87),
-      ]), 6, 0.03, 5), mat(0x3a7bff));
-      const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.035, 14), mat(0xffc53d, { emissive: 0x4a3000 }));
-      disco.rotation.x = Math.PI / 2 - 0.15;
-      disco.position.set(0, 1.08, -0.87);
-      const estrela = new THREE.Shape();
-      for (let i = 0; i < 10; i++) {
-        const a = Math.PI / 2 + (i / 10) * Math.PI * 2;
-        const r = i % 2 ? 0.026 : 0.06;
-        i ? estrela.lineTo(Math.cos(a) * r, Math.sin(a) * r) : estrela.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      for (const [r, larg, cor] of [[0.28, 2.6, 0x2f6fe8], [0.284, 1, 0xffffff]]) {
+        const faixa = anel(r, 0.022, cor, -0.04);
+        faixa.scale.z = larg;      // o toro deitado: z vira a altura da fita
+        pescoco.add(faixa);
       }
-      const brilho = new THREE.Mesh(
-        new THREE.ExtrudeGeometry(estrela, { depth: 0.012, bevelEnabled: false }),
-        mat(0xfff1a8, { emissive: 0x5a4a10 })
-      );
-      // A estrela fica na face da frente do disco (o disco deitado tem a
-      // face em -y depois de girar; na frente do bicho é -z).
-      brilho.rotation.set(-0.15, Math.PI, 0);
-      brilho.position.set(0, 1.083, -0.89);
-      return { torso: [pescoco, fita, disco, brilho] };
+      const topo = new THREE.Vector3(0, 1.075 + 0.14, -0.9);
+      const pecas = [pescoco];
+      for (const lado of [-1, 1]) {
+        const de = new THREE.Vector3(lado * 0.13, 1.34, -0.77);
+        pecas.push(fitaEntre(de, topo.clone().add(new THREE.Vector3(lado * 0.012, 0, 0)), 0.06, 0x2f6fe8));
+        pecas.push(fitaEntre(de.clone().add(new THREE.Vector3(0, 0, -0.004)), topo.clone().add(new THREE.Vector3(lado * 0.012, 0, -0.004)), 0.02, 0xffffff));
+      }
+      const medalha = new THREE.Group();
+      medalha.position.set(0, 1.075, -0.905);
+      medalha.rotation.x = 0.12;
+      const ouro = mat(0xffc53d, { emissive: 0x4a3000 });
+      const disco = new THREE.CylinderGeometry(0.125, 0.125, 0.03, 24);
+      disco.rotateX(Math.PI / 2);
+      const aro = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 8, 28), ouro);
+      const miolo = new THREE.Mesh(disco, mat(0xf2a91c, { emissive: 0x3a2200 }));
+      const estrela = estrelaGorda(0.075, 0xfff1a8);
+      estrela.position.z = -0.022;
+      estrela.rotation.y = Math.PI;
+      const argolinha = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.008, 6, 12), ouro);
+      argolinha.rotation.y = Math.PI / 2;
+      argolinha.position.y = 0.155;
+      const brilho = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.007, 4, 12, 1.1), mat(0xffffff, { emissive: 0xaaaaaa }));
+      brilho.rotation.z = 1.9;
+      brilho.position.z = -0.024;
+      medalha.add(aro, miolo, estrela, argolinha, brilho);
+      pecas.push(medalha);
+      return { torso: pecas };
     },
   },
   {
@@ -937,6 +1674,191 @@ export const ENFEITES = [
     }),
   },
 
+  // --- Patas (leva 7) ------------------------------------------------------
+  {
+    id: 'pantufasDeCoelho', vaga: 'patas', emoji: '🐰', name: 'Pantufas de coelhinho', preco: 150,
+    montar: () => ({
+      perna(L) {
+        // Pantufa branca e fofa: carinha de coelho na biqueira (olhinhos,
+        // focinho rosa e as orelhas em pé) e o pompom do rabinho atrás,
+        // que é o lado que a câmera da corrida vê.
+        const { g, base, solaAlta, raio } = sapato(L, { cor: 0xffffff, sola: 0xffc4dc, cano: 1.1, solaAlta: 0.03 });
+        const topo = base + solaAlta;
+        g.add(anel(raio + 0.008, 0.028, 0xfff4fa, base + (CASCO.topo(L) - base) * 1.1 + 0.02));
+        const branco = mat(0xffffff);
+        const rosa = mat(0xffa6c9);
+        for (const lado of [-1, 1]) {
+          const orelha = new THREE.Group();
+          orelha.position.set(lado * 0.045, topo + 0.09, -0.15);
+          orelha.rotation.set(0.35, 0, -lado * 0.25);
+          const fora = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), branco);
+          fora.scale.set(0.8, 2.8, 0.5);
+          fora.position.y = 0.09;
+          const dentro = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 5), rosa);
+          dentro.scale.set(0.8, 3.1, 0.4);
+          dentro.position.set(0, 0.09, -0.014);
+          orelha.add(fora, dentro);
+          g.add(orelha);
+          const olho = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), mat(0x2a2438));
+          olho.position.set(lado * 0.04, topo + 0.075, -0.205);
+          g.add(olho);
+        }
+        const focinho = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), rosa);
+        focinho.position.set(0, topo + 0.045, -0.245);
+        g.add(focinho);
+        const pompom = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), mat(0xfff4fa));
+        pompom.position.set(0, base + 0.1, raio + 0.025);
+        g.add(pompom);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'chinelos', vaga: 'patas', emoji: '🩴', name: 'Chinelos', preco: 90,
+    montar: () => ({
+      perna(L) {
+        // Chinelo de praia: a sola azul com a palmilha amarela, a tira rosa
+        // abraçando a frente do casco e uma florzinha onde ela se prende.
+        const g = new THREE.Group();
+        const base = CASCO.base(L);
+        const sola = new THREE.Mesh(new THREE.CylinderGeometry(CASCO.raio * 1.25, CASCO.raio * 1.25, 0.03, 14), mat(0x4fb3ff));
+        sola.scale.z = 1.45;
+        sola.position.set(0, base + 0.01, -0.04);
+        const palmilha = new THREE.Mesh(new THREE.CylinderGeometry(CASCO.raio * 1.16, CASCO.raio * 1.16, 0.012, 14), mat(0xffd23d));
+        palmilha.scale.z = 1.45;
+        palmilha.position.set(0, base + 0.03, -0.04);
+        g.add(sola, palmilha);
+        const tira = new THREE.Mesh(new THREE.TorusGeometry(CASCO.raio + 0.012, 0.018, 6, 14, Math.PI), mat(0xff5d8f));
+        tira.rotation.x = -Math.PI / 2;    // o meio arco fica na frente (-z)
+        const prende = new THREE.Group();
+        prende.position.y = base + 0.07;
+        prende.rotation.x = 0.35;          // a frente desce até a sola
+        prende.add(tira);
+        g.add(prende);
+        const flor = florzinha(0xffffff, 0xffd166, 1.9);
+        flor.position.set(0, base + 0.06, -CASCO.raio - 0.035);
+        flor.rotation.set(-0.4, Math.PI, 0);
+        g.add(flor);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'botinhasDeNuvem', vaga: 'patas', emoji: '☁️', name: 'Botinhas de nuvem', preco: 170,
+    montar: () => ({
+      perna(L) {
+        // Cada casco pisa numa nuvenzinha: uma roda de bolotas brancas em
+        // volta dele e outras menores por cima, com um brilho azulado.
+        const g = new THREE.Group();
+        const base = CASCO.base(L);
+        const nuvem = mat(0xffffff, { emissive: 0x2a3550 });
+        const bola = new THREE.SphereGeometry(1, 8, 6);
+        const pufe = (r, x, y, z) => {
+          const m = new THREE.Mesh(bola, nuvem);
+          m.scale.setScalar(r);
+          m.position.set(x, y, z);
+          g.add(m);
+        };
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          pufe(i % 2 ? 0.07 : 0.085, Math.cos(a) * 0.13, base + 0.04, Math.sin(a) * 0.13);
+        }
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2 + 0.3;
+          pufe(0.055, Math.cos(a) * 0.11, base + 0.12, Math.sin(a) * 0.11);
+        }
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'asinhasNosPes', vaga: 'patas', emoji: '🪽', name: 'Asinhas nos pés', preco: 210,
+    montar: () => ({
+      perna(L) {
+        // Uma tornozeleira dourada com uma asinha branca de cada lado,
+        // três penas abertas em leque para trás e para cima.
+        const g = new THREE.Group();
+        g.position.y = acimaDoCasco(L) + 0.02;
+        g.add(anel(0.11, 0.022, 0xffc83d));
+        const pena = new THREE.SphereGeometry(0.04, 8, 6);
+        const cores = [0xffffff, 0xf3eeff, 0xe4f3ff];
+        for (const lado of [-1, 1]) {
+          const asa = new THREE.Group();
+          asa.position.set(lado * 0.12, 0, 0.02);
+          asa.rotation.y = lado * 0.35;
+          cores.forEach((cor, i) => {
+            const p = new THREE.Mesh(pena, mat(cor, { emissive: 0x4a4462 }));
+            p.scale.set(0.35, 0.65, 2.7 - i * 0.5);
+            p.position.set(0, i * 0.03, 0.075 - i * 0.012);
+            p.rotation.x = -0.25 - i * 0.35;
+            asa.add(p);
+          });
+          g.add(asa);
+        }
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'sapatinhosDeMorango', vaga: 'patas', emoji: '🍓', name: 'Sapatinhos de morango', preco: 160,
+    montar: () => ({
+      perna(L) {
+        // Vermelhos de sementinhas amarelas, com a coroa de folhas verdes
+        // caindo da boca do sapato e o cabinho atrás.
+        const { g, base, solaAlta, altura, raio } = sapato(L, { cor: 0xff3d5a, sola: 0xc9223f, cano: 1.25 });
+        const boca = base + solaAlta + altura;
+        const semente = new THREE.SphereGeometry(0.011, 5, 4);
+        const amarelo = mat(0xffe066);
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * Math.PI * 2 + (i % 2) * 0.3;
+          const m = new THREE.Mesh(semente, amarelo);
+          m.scale.y = 1.6;
+          m.position.set(Math.cos(a) * (raio + 0.004), base + solaAlta + altura * (i % 2 ? 0.35 : 0.65), Math.sin(a) * (raio + 0.004));
+          g.add(m);
+        }
+        const verde = mat(0x4caf50);
+        const folha = new THREE.ConeGeometry(0.035, 0.09, 4);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const f = new THREE.Mesh(folha, verde);
+          f.scale.z = 0.35;
+          f.position.set(Math.cos(a) * (raio + 0.02), boca - 0.02, Math.sin(a) * (raio + 0.02));
+          // ponta para fora e para baixo
+          f.rotation.set(0, -a + Math.PI / 2, 0);
+          f.rotateX(Math.PI * 0.65);
+          g.add(f);
+        }
+        const cabo = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.07, 5), verde);
+        cabo.position.set(0, boca + 0.02, raio * 0.5);
+        cabo.rotation.x = 0.5;
+        g.add(cabo);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'tornozeleiraDeEstrelas', vaga: 'patas', emoji: '🌟', name: 'Tornozeleira de estrelinhas', preco: 130,
+    montar: () => ({
+      perna(L) {
+        // Corrente dourada fininha com estrelinhas penduradas que brilham.
+        const g = new THREE.Group();
+        g.position.y = acimaDoCasco(L) + 0.01;
+        g.add(anel(0.108, 0.012, 0xffc83d));
+        const cores = [0xffd23d, 0xffffff, 0xffd23d, 0xffb3e0, 0xffd23d];
+        cores.forEach((cor, i) => {
+          // Duas ficam nas diagonais de trás, viradas para a câmera da corrida.
+          const a = (i / cores.length) * Math.PI * 2 + Math.PI / 2 - 0.6;
+          const estrela = estrelaGorda(0.045, cor, 0x8a6a10);
+          const onde = new THREE.Vector3(Math.cos(a) * 0.13, -0.035, Math.sin(a) * 0.13);
+          estrela.position.copy(onde);
+          estrela.lookAt(onde.clone().setY(onde.y).multiplyScalar(3));
+          g.add(estrela);
+        });
+        return g;
+      },
+    }),
+  },
+
   // --- Cauda ---------------------------------------------------------------
   {
     id: 'florNaCauda', vaga: 'cauda', emoji: '🌺', name: 'Flor na cauda', preco: 90, vista: [0.35, 0.3, 1],
@@ -1000,6 +1922,40 @@ export const ENFEITES = [
   {
     id: 'caudaDeFogo', vaga: 'cauda', emoji: '🔥', name: 'Cauda de fogo', preco: 340, vista: [0.9, 0.2, 0.6],
     montar: () => ({ rabo: caudaDeFogo() }),
+  },
+  {
+    id: 'caudaCamaleao', vaga: 'cauda', emoji: '🦎', name: 'Cauda camaleão', preco: 330, vista: [0.9, 0.2, 0.6],
+    // Do conjunto camaleão, com o chifre e as asas: vai trocando de cor.
+    montar: () => ({ rabo: caudaCamaleao() }),
+  },
+  // Leva 9: gatinho, serpentina, esquilo, nuvem, dragão, sereia e cometa.
+  {
+    id: 'caudaDeGatinho', vaga: 'cauda', emoji: '🐱', name: 'Cauda de gatinho', preco: 200, vista: [0.9, 0.3, 0.6],
+    montar: () => ({ rabo: caudaDeGatinho() }),
+  },
+  {
+    id: 'caudaDeSerpentina', vaga: 'cauda', emoji: '🎊', name: 'Cauda de serpentina', preco: 220, vista: [0.6, 0.2, 1],
+    montar: () => ({ rabo: caudaDeSerpentina() }),
+  },
+  {
+    id: 'caudaDeEsquilo', vaga: 'cauda', emoji: '🐿️', name: 'Cauda de esquilo', preco: 240, vista: [0.9, 0.3, 0.6],
+    montar: () => ({ rabo: caudaDeEsquilo() }),
+  },
+  {
+    id: 'caudaDeNuvem', vaga: 'cauda', emoji: '☁️', name: 'Cauda de nuvem', preco: 260, vista: [0.6, 0.2, 1],
+    montar: () => ({ rabo: caudaDeNuvem() }),
+  },
+  {
+    id: 'caudaDeDragao', vaga: 'cauda', emoji: '🐉', name: 'Cauda de dragão', preco: 290, vista: [0.9, 0.2, 0.6],
+    montar: () => ({ rabo: caudaDeDragao() }),
+  },
+  {
+    id: 'caudaDeSereia', vaga: 'cauda', emoji: '🐠', name: 'Cauda de sereia', preco: 310, vista: [0.6, 0.2, 1],
+    montar: () => ({ rabo: caudaDeSereia() }),
+  },
+  {
+    id: 'caudaDeCometa', vaga: 'cauda', emoji: '☄️', name: 'Cauda de cometa', preco: 350, vista: [0.6, 0.2, 1],
+    montar: () => ({ rabo: caudaDeCometa() }),
   },
 
   // --- Chifre --------------------------------------------------------------
@@ -1277,30 +2233,740 @@ export const ENFEITES = [
   },
   {
     id: 'chifreDeFogo', vaga: 'chifre', emoji: '🔥', name: 'Chifre de fogo', preco: 280,
+    // Do conjunto de fogo, com as asas e a cauda: as mesmas línguas de
+    // fogo (fogo.js), em pé, tremulando.
+    montar: () => ({ chifre: ({ length, radius }) => chifreDeFogo(length, radius) }),
+  },
+
+  // --- Chifres (leva 8) ----------------------------------------------------
+  // O chifre nasce em pé, de -length/2 (na testa) a +length/2 (a ponta).
+  {
+    id: 'chifreInvisivel', vaga: 'chifre', emoji: '🫥', name: 'Chifre invisível', preco: 350,
     montar: () => ({
       chifre({ length, radius }) {
-        // Um núcleo laranja acesso e línguas de fogo amarelas subindo em
-        // volta, mais compridas embaixo — o desenho de uma chama.
+        // Quase não dá para ver: um vidro clarinho, e só as cintilâncias
+        // piscando em volta contam que tem um chifre ali.
         const g = new THREE.Group();
-        g.add(new THREE.Mesh(new THREE.ConeGeometry(radius * 1.1, length, 8),
-          mat(0xff7a1a, { emissive: 0xff4a00, emissiveIntensity: 0.75 })));
-        const amarelo = mat(0xffd84a, { emissive: 0xffa000, emissiveIntensity: 0.8 });
-        const vermelho = mat(0xff3b2a, { emissive: 0xc01000, emissiveIntensity: 0.7 });
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
-          const h = 0.08 + (i % 2) * 0.12;
-          const lingua = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.6, length * (0.5 - (i % 2) * 0.12), 5), i % 2 ? vermelho : amarelo);
-          const onde = naSuperficie(length, radius * 1.1, h, a);
-          lingua.position.copy(onde).add(new THREE.Vector3(0, length * 0.18, 0));
-          lingua.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
-          g.add(lingua);
-        }
-        const ponta = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.45, length * 0.3, 5), amarelo);
-        ponta.position.y = length * 0.55;
-        g.add(ponta);
+        g.add(new THREE.Mesh(new THREE.ConeGeometry(radius * 1.1, length, 12),
+          mat(0xffffff, { emissive: 0xbfe6ff, emissiveIntensity: 0.5, transparent: true, opacity: 0.16, depthWrite: false })));
+        const brilho = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+        const pontos = [[0.15, 0.4], [0.4, 2.5], [0.62, 4.4], [0.85, 1.4]].map(([h, a], i) => {
+          const p = new THREE.Mesh(new THREE.OctahedronGeometry(radius * 0.28, 0), brilho);
+          p.position.copy(naSuperficie(length, radius * 1.25, h, a));
+          p.userData.ownGlow = true;
+          p.userData.fase = i * 1.7;
+          g.add(p);
+          return p;
+        });
+        g.userData.animar = (tempo) => {
+          for (const p of pontos) {
+            const s = Math.max(0, Math.sin(tempo * 3 + p.userData.fase));
+            p.scale.set(s * 0.8, s * 1.6, s * 0.8);
+          }
+        };
+        g.userData.animar(0.5);
         return g;
       },
     }),
+  },
+  {
+    id: 'chifreDeSorvete', vaga: 'chifre', emoji: '🍦', name: 'Chifre de sorvete', preco: 210,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Sorvete de máquina em espiral, morango com baunilha, saindo de
+        // uma borda de casquinha, com granulado e a cereja na ponta.
+        const g = new THREE.Group();
+        const casquinha = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.5, radius * 1.25, length * 0.12, 10), mat(0xe0a35a));
+        casquinha.position.y = -length / 2 + length * 0.06;
+        g.add(casquinha);
+        const creme = coneEspiral(length * 0.9, radius * 1.45, [0xffb3d1, 0xfff4e6], { voltas: 3.5 });
+        creme.position.y = length * 0.05;
+        g.add(creme);
+        const cores = [0xff5d8f, 0x4fb3ff, 0xffd23d, 0x5fd38a, 0xa77bff];
+        const pedaco = new THREE.BoxGeometry(radius * 0.14, radius * 0.4, radius * 0.14);
+        for (let i = 0; i < 10; i++) {
+          const m = new THREE.Mesh(pedaco, mat(cores[i % cores.length]));
+          const onde = naSuperficie(length * 0.9, radius * 1.45, 0.12 + (i / 10) * 0.7, i * 2.2);
+          m.position.copy(onde).add(new THREE.Vector3(0, length * 0.05, 0));
+          m.rotation.set(i * 0.9, i * 1.3, i * 0.7);
+          g.add(m);
+        }
+        const cereja = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.5, 10, 8), mat(0xe5304a, { emissive: 0x3a0010 }));
+        cereja.position.y = length / 2 + radius * 0.3;
+        const cabo = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.06, radius * 0.06, radius * 0.8, 4), mat(0x5fae4a));
+        cabo.position.set(radius * 0.15, length / 2 + radius * 0.95, 0);
+        cabo.rotation.z = -0.4;
+        g.add(cereja, cabo);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'chifreDeLapis', vaga: 'chifre', emoji: '✏️', name: 'Chifre de lápis', preco: 160,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Lápis amarelo de seis faces, de ponta feita: a cinta de metal na
+        // testa, a madeira apontada e o grafite.
+        const g = new THREE.Group();
+        const L = length;
+        const r = radius * 1.05;
+        const peca = (geo, cor, de, ate) => {
+          const m = new THREE.Mesh(geo, mat(cor));
+          m.position.y = -L / 2 + ((de + ate) / 2) * L;
+          g.add(m);
+          return m;
+        };
+        peca(new THREE.CylinderGeometry(r * 1.06, r * 1.06, L * 0.1, 12), 0xc9ccd6, 0, 0.1);
+        peca(new THREE.CylinderGeometry(r * 1.08, r * 1.08, L * 0.025, 12), 0x9aa0b4, 0.03, 0.055);
+        peca(new THREE.CylinderGeometry(r, r, L * 0.55, 6), 0xffc83d, 0.1, 0.65);
+        peca(new THREE.CylinderGeometry(r * 0.28, r, L * 0.25, 6), 0xf1c58f, 0.65, 0.9);
+        peca(new THREE.ConeGeometry(r * 0.28, L * 0.1, 6), 0x3a3550, 0.9, 1);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'chifreDeCenoura', vaga: 'chifre', emoji: '🥕', name: 'Chifre de cenoura', preco: 140,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Cenoura laranja com as ranhuras em volta e o tufo de folhas na
+        // base, saindo da testa.
+        const g = new THREE.Group();
+        const R = radius * 1.25;
+        g.add(new THREE.Mesh(new THREE.ConeGeometry(R, length, 9), mat(0xff8a1f)));
+        const ranhura = mat(0xe0650a);
+        for (let i = 0; i < 4; i++) {
+          const h = 0.18 + i * 0.17;
+          const anelzinho = new THREE.Mesh(new THREE.TorusGeometry(R * (1 - h), radius * 0.07, 4, 14), ranhura);
+          anelzinho.rotation.set(Math.PI / 2 + (i % 2 ? 0.12 : -0.12), 0, 0);
+          anelzinho.position.y = -length / 2 + h * length;
+          g.add(anelzinho);
+        }
+        const verde = mat(0x4caf50);
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          const folha = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.3, length * 0.4, 4), verde);
+          folha.scale.z = 0.4;
+          folha.position.set(Math.cos(a) * R * 0.9, -length / 2 + length * 0.12, Math.sin(a) * R * 0.9);
+          folha.rotation.set(Math.sin(a) * 1.0, 0, -Math.cos(a) * 1.0);
+          g.add(folha);
+        }
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'chifreDeVela', vaga: 'chifre', emoji: '🕯️', name: 'Chifre de vela de aniversário', preco: 190,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Vela de bolo listrada em espiral, com o pavio e a chaminha
+        // tremendo na ponta. A chama acende sozinha, sem luz da pista.
+        const g = new THREE.Group();
+        const alta = length * 0.72;
+        const vela = coneEspiral(alta, radius * 0.85, [0xfff4f8, 0xff7fb0], { voltas: 3, topo: radius * 0.75 });
+        vela.position.y = -length / 2 + alta / 2;
+        g.add(vela);
+        const topo = -length / 2 + alta;
+        const pavio = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.06, radius * 0.06, length * 0.06, 4), mat(0x3a3550));
+        pavio.position.y = topo + length * 0.03;
+        g.add(pavio);
+        const chama = new THREE.Group();
+        chama.position.y = topo + length * 0.05;
+        const fora = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.5, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffa21a }));
+        fora.scale.set(1, 2, 1);
+        fora.position.y = radius * 0.85;
+        const dentro = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.28, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff4b0 }));
+        dentro.scale.set(1, 1.8, 1);
+        dentro.position.set(0, radius * 0.7, radius * 0.2);
+        fora.userData.ownGlow = dentro.userData.ownGlow = true;
+        chama.add(fora, dentro);
+        g.add(chama);
+        g.userData.animar = (tempo) => {
+          chama.scale.y = 1 + Math.sin(tempo * 11) * 0.08 + Math.sin(tempo * 17) * 0.05;
+          chama.rotation.z = Math.sin(tempo * 7) * 0.12;
+        };
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'chifreDeRaio', vaga: 'chifre', emoji: '⚡', name: 'Chifre de raio', preco: 250,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Um raio amarelo em zigue-zague, aceso, com a ponta para cima.
+        const r = radius;
+        const s = new THREE.Shape();
+        const pts = [[-1.1, -0.5], [1.1, -0.5], [0.55, -0.08], [1.3, -0.08], [-0.15, 0.55], [0.15, 0.08], [-0.65, 0.08]];
+        pts.forEach(([x, y], i) => (i ? s.lineTo(x * r, y * length) : s.moveTo(x * r, y * length)));
+        const geo = new THREE.ExtrudeGeometry(s, {
+          depth: r * 0.7, bevelEnabled: true, bevelThickness: r * 0.15, bevelSize: r * 0.12, bevelSegments: 1,
+        });
+        geo.translate(0, 0, -r * 0.35);
+        const raio = new THREE.Mesh(geo, mat(0xffd23d, { emissive: 0xff9f00, emissiveIntensity: 0.6 }));
+        // Meio de lado: assim a câmera de trás e a de lado veem o zigue-zague.
+        raio.rotation.y = 0.5;
+        return raio;
+      },
+    }),
+  },
+  {
+    id: 'chifreDeCacto', vaga: 'chifre', emoji: '🌵', name: 'Chifre de cacto', preco: 170,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Cacto verde de gomos, com dois bracinhos e uma flor rosa no alto.
+        const g = new THREE.Group();
+        const verde = mat(0x7bd66f);
+        const R = radius * 0.85;
+        const alto = length * 0.85;
+        const tronco = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.1, alto, 8), verde);
+        tronco.position.y = -length / 2 + alto / 2;
+        const cume = new THREE.Mesh(new THREE.SphereGeometry(R, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), verde);
+        cume.position.y = -length / 2 + alto;
+        g.add(tronco, cume);
+        for (const [lado, h, tam] of [[1, 0.3, 1], [-1, 0.48, 0.8]]) {
+          const braco = new THREE.Group();
+          braco.position.set(lado * R * 0.9, -length / 2 + h * length, 0);
+          const sai = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.45, R * 0.45, R * 0.9, 7), verde);
+          sai.rotation.z = Math.PI / 2;
+          sai.position.x = lado * R * 0.45;
+          const sobe = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.45, R * 0.45, length * 0.2 * tam, 7), verde);
+          sobe.position.set(lado * R * 0.9, length * 0.1 * tam, 0);
+          const ponta = new THREE.Mesh(new THREE.SphereGeometry(R * 0.45, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), verde);
+          ponta.position.set(lado * R * 0.9, length * 0.2 * tam, 0);
+          braco.add(sai, sobe, ponta);
+          g.add(braco);
+        }
+        const espinho = mat(0xfff4d6);
+        const ponto = new THREE.OctahedronGeometry(radius * 0.08, 0);
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 6) * Math.PI * 2 + (i % 2) * 0.5;
+          const e = new THREE.Mesh(ponto, espinho);
+          e.position.set(Math.cos(a) * R * 1.03, -length / 2 + (0.2 + (i % 6) * 0.11) * length, Math.sin(a) * R * 1.03);
+          g.add(e);
+        }
+        const flor = florzinha(0xff6fa6, 0xffd166, radius * 13);
+        flor.rotation.x = -Math.PI / 2;
+        flor.position.y = -length / 2 + alto + R * 0.9;
+        g.add(flor);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'chifreCamaleao', vaga: 'chifre', emoji: '🦎', name: 'Chifre camaleão', preco: 300,
+    montar: () => ({
+      chifre({ length, radius }) {
+        // Seis gomos empilhados, cada um um pouco atrás do de baixo na roda
+        // das cores: o arco-íris sobe devagar pelo chifre (ver camaleao.js).
+        const g = new THREE.Group();
+        const N = 6;
+        const R = radius * 1.12;
+        for (let i = 0; i < N; i++) {
+          const h0 = i / N, h1 = (i + 1) / N;
+          const geo = i === N - 1
+            ? new THREE.ConeGeometry(R * (1 - h0), length / N, 12)
+            : new THREE.CylinderGeometry(R * (1 - h1), R * (1 - h0), length / N, 12);
+          const gomo = new THREE.Mesh(geo, materialCamaleao());
+          gomo.position.y = -length / 2 + ((h0 + h1) / 2) * length;
+          gomo.userData.fase = -i * 0.05;
+          g.add(gomo);
+        }
+        g.userData.animar = animarCamaleao(g, (o) => o.userData.fase);
+        return g;
+      },
+    }),
+  },
+
+  // --- Leva 4: chapéus -----------------------------------------------------
+  // Todos assentados de lado, como a cartola (posição e giro de CHAPEU_DE_LADO):
+  // o chifre fica livre, e o enfeite da frente do chapéu (flor, estrela,
+  // borla) vai em +z, a nuca, que é o lado que a câmera da corrida vê.
+  {
+    id: 'chapeuDePalha', vaga: 'cabeca', emoji: '👒', name: 'Chapéu de palha', preco: 150,
+    montar() {
+      const g = chapeuDeLado();
+      const palha = mat(0xf2cf7a);
+      const aba = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 22), palha);
+      const beira = anel(0.265, 0.014, 0xd9a94a);
+      const copa = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), palha);
+      copa.scale.y = 0.95;
+      const fita = new THREE.Mesh(new THREE.CylinderGeometry(0.127, 0.127, 0.045, 16), mat(0xff8fc6));
+      fita.position.y = 0.03;
+      const flor = florzinha(0xffffff, 0xffd166, 1.1);
+      flor.position.set(0.05, 0.035, 0.125);
+      // As duas pontas da fita caindo atrás, por cima da aba.
+      for (const lado of [-1, 1]) {
+        const ponta = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.008, 0.13), mat(0xff8fc6));
+        ponta.position.set(lado * 0.03, 0.02, 0.19);
+        ponta.rotation.set(-0.25, lado * 0.25, 0);
+        g.add(ponta);
+      }
+      g.add(aba, beira, copa, fita, flor);
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'bone', vaga: 'cabeca', emoji: '🧢', name: 'Boné', preco: 120,
+    montar() {
+      // De aba virada para trás, que é o jeito de criança — e a aba fica à
+      // vista da câmera da corrida.
+      const g = chapeuDeLado();
+      const azul = mat(0x4fb3ff);
+      const copa = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), azul);
+      const aba = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.016, 18, 1, false, -Math.PI / 2, Math.PI), mat(0x2f8fe0));
+      aba.position.y = 0.006;
+      aba.scale.z = 1.15;
+      const botao = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), mat(0xff5d6c));
+      botao.position.y = 0.135;
+      const estrela = estrelaGorda(0.045, 0xffd166);
+      estrela.position.set(0, 0.07, -0.12);
+      estrela.rotation.set(-0.5, Math.PI, 0);
+      g.add(copa, aba, botao, estrela);
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'chapeuDeCauboi', vaga: 'cabeca', emoji: '🤠', name: 'Chapéu de caubói', preco: 200,
+    montar() {
+      const g = chapeuDeLado();
+      const couro = mat(0xb5713a);
+      // A aba sobe nos lados: um perfil girado (Lathe) e achatado na frente
+      // e atrás, que é o que faz ler "caubói" e não "cartola baixa".
+      const perfil = [
+        new THREE.Vector2(0.09, 0), new THREE.Vector2(0.17, 0.004), new THREE.Vector2(0.23, 0.025),
+        new THREE.Vector2(0.27, 0.07), new THREE.Vector2(0.275, 0.085),
+      ];
+      const aba = new THREE.Mesh(new THREE.LatheGeometry(perfil, 22), mat(0xb5713a, { side: THREE.DoubleSide }));
+      aba.scale.z = 0.78;
+      const copa = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.12, 0.16, 14), couro);
+      copa.position.y = 0.08;
+      // O vinco no alto da copa.
+      const vinco = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.16), mat(0x8f552a));
+      vinco.position.y = 0.155;
+      const faixa = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.12, 0.035, 14), mat(0x5a3418));
+      faixa.position.y = 0.035;
+      const estrela = estrelaGorda(0.04, 0xffd166);
+      estrela.position.set(0, 0.04, 0.12);
+      g.add(aba, copa, vinco, faixa, estrela);
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'capelo', vaga: 'cabeca', emoji: '🎓', name: 'Capelo de formatura', preco: 180,
+    montar() {
+      const g = chapeuDeLado();
+      const preto = mat(0x2a2438);
+      const touca = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.09, 16), preto);
+      touca.position.y = 0.035;
+      const placa = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.022, 0.32), preto);
+      placa.position.y = 0.09;
+      placa.rotation.y = Math.PI / 4;
+      const ouro = mat(0xffc53d, { emissive: 0x3a2500 });
+      const botao = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), ouro);
+      botao.position.y = 0.105;
+      // O cordão vai do botão até a quina de trás e a borla cai dali.
+      const cordao = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.22, 5), ouro);
+      cordao.position.set(0, 0.105, 0.11);
+      cordao.rotation.x = Math.PI / 2;
+      const borla = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 8), ouro);
+      borla.position.set(0, 0.05, 0.225);
+      g.add(touca, placa, botao, cordao, borla);
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'gorroDeLa', vaga: 'cabeca', emoji: '🧶', name: 'Gorro de lã', preco: 130,
+    montar() {
+      const g = chapeuDeLado();
+      const copa = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x8c5fe6));
+      copa.scale.y = 1.2;
+      const listra = anel(0.122, 0.018, 0xff8fc6, 0.09);
+      const barra = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.065, 18), mat(0xff8fc6));
+      barra.position.y = 0.025;
+      // O canelado da barra: uns gomos em volta.
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const gomo = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.06, 0.012), mat(0xe8679f));
+        gomo.position.set(Math.sin(a) * 0.152, 0.025, Math.cos(a) * 0.152);
+        g.add(gomo);
+      }
+      const pompom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 1), mat(0xfff0f8));
+      pompom.position.y = 0.19;
+      g.add(copa, listra, barra, pompom);
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'chapeuDeCogumelo', vaga: 'cabeca', emoji: '🍄', name: 'Chapéu de cogumelo', preco: 170,
+    montar() {
+      const g = chapeuDeLado();
+      const raio = 0.2;
+      const copa = new THREE.Mesh(new THREE.SphereGeometry(raio, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xe5304a));
+      copa.scale.y = 0.7;
+      copa.position.y = 0.01;
+      const lamelas = new THREE.Mesh(new THREE.CylinderGeometry(raio * 0.98, 0.1, 0.03, 18), mat(0xfff3d6));
+      lamelas.position.y = 0.0;
+      g.add(copa, lamelas);
+      // As bolinhas brancas, achatadas sobre o chapéu.
+      const pintas = [[0, 0.25], [1.1, 0.7], [2.3, 0.55], [3.4, 0.75], [4.4, 0.5], [5.5, 0.7], [0.6, 1.15], [3, 1.2]];
+      for (const [giro, alt] of pintas) {
+        const normal = new THREE.Vector3(Math.sin(giro) * Math.sin(alt), Math.cos(alt), Math.cos(giro) * Math.sin(alt));
+        const pinta = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), mat(0xffffff));
+        pinta.scale.set(1, 0.35, 1);
+        pinta.position.set(normal.x * raio, normal.y * raio * 0.7 + 0.01, normal.z * raio);
+        pinta.lookAt(pinta.position.clone().add(normal));
+        pinta.rotateX(Math.PI / 2);
+        g.add(pinta);
+      }
+      return { cabeca: g };
+    },
+  },
+
+  // --- Leva 4: óculos ------------------------------------------------------
+  {
+    id: 'oculosDeNatacao', vaga: 'rosto', emoji: '🥽', name: 'Óculos de natação', preco: 130,
+    montar: () => ({ cabeca: oculosDeNatacao(0xff5fa2, 0x4fc9ff) }),
+  },
+  {
+    id: 'oculosDeLeitura', vaga: 'rosto', emoji: '👓', name: 'Óculos de leitura', preco: 110,
+    montar: () => ({ cabeca: oculos({ lente: 0xdff3ff, aro: 0xd9a020, formato: 'leitura', opacidade: 0.4 }) }),
+  },
+  {
+    id: 'oculosDeEstrela', vaga: 'rosto', emoji: '🤩', name: 'Óculos de estrela', preco: 190,
+    montar: () => ({ cabeca: oculos({ lente: 0xffd23d, aro: 0xff5fa2, formato: 'estrela' }) }),
+  },
+  {
+    id: 'visorFuturista', vaga: 'rosto', emoji: '🤖', name: 'Óculos futurista', preco: 260, vista: [-0.5, 0.25, -1],
+    montar: () => ({ cabeca: visor(0x3fe0ff, 0xdfe6f5, 0xff5fd2) }),
+  },
+  {
+    id: 'monoculo', vaga: 'rosto', emoji: '🧐', name: 'Monóculo', preco: 150, vista: [-1, 0.2, -0.6],
+    montar: () => ({ cabeca: monoculo() }),
+  },
+
+  // --- Leva 5: rosto -------------------------------------------------------
+  // Os brincos penduram embaixo da orelha (como os de cereja); o bigode, o
+  // nariz e o chiclete ficam na ponta do focinho, que é onde createUnicorn
+  // põe as narinas: (±0,04, -0,1, -0,482) na cabeça.
+  {
+    id: 'brincosDeArgola', vaga: 'rosto', emoji: '💍', name: 'Brincos de argola', preco: 100, vista: [-1, 0.25, -0.15],
+    montar() {
+      const ouro = () => mat(0xffc53d, { emissive: 0x3a2500 });
+      const pecas = [];
+      for (const lado of [-1, 1]) {
+        const g = new THREE.Group();
+        g.position.set(lado * 0.345, 0.12, 0.06);
+        g.rotation.z = lado * 0.12;   // a argola abre um pouco para fora, longe da bochecha
+        // A argola grande, de pé e olhando para o lado, com uma bolinha
+        // brilhante embaixo para pegar luz.
+        const argola = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.014, 8, 24), ouro());
+        argola.rotation.y = Math.PI / 2;
+        argola.position.y = -0.085;
+        const conta = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), mat(0xff5fa2, { emissive: 0x4a0f2a }));
+        conta.position.y = -0.17;
+        g.add(argola, conta);
+        pecas.push(g);
+      }
+      return { cabeca: pecas };
+    },
+  },
+  {
+    id: 'brincosDeCoracao', vaga: 'rosto', emoji: '💕', name: 'Brincos de coração', preco: 120, vista: [-1, 0.25, -0.15],
+    montar() {
+      const pecas = [];
+      for (const lado of [-1, 1]) {
+        const g = new THREE.Group();
+        g.position.set(lado * 0.3, 0.14, 0.06);
+        const ouro = mat(0xffc53d, { emissive: 0x3a2500 });
+        const gancho = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.006, 5, 10), ouro);
+        gancho.rotation.y = Math.PI / 2;
+        // A correntinha: três elos até o coração.
+        for (let i = 1; i <= 3; i++) {
+          const elo = new THREE.Mesh(new THREE.SphereGeometry(0.009, 5, 4), ouro);
+          elo.position.y = -0.02 - i * 0.022;
+          g.add(elo);
+        }
+        // O coração de lado, olhando para fora, de ponta para baixo.
+        const forma = new THREE.Shape();
+        forma.moveTo(0, -0.06);
+        forma.bezierCurveTo(-0.015, -0.035, -0.07, -0.015, -0.065, 0.02);
+        forma.bezierCurveTo(-0.06, 0.055, -0.015, 0.06, 0, 0.032);
+        forma.bezierCurveTo(0.015, 0.06, 0.06, 0.055, 0.065, 0.02);
+        forma.bezierCurveTo(0.07, -0.015, 0.015, -0.035, 0, -0.06);
+        const geo = new THREE.ExtrudeGeometry(forma, {
+          depth: 0.018, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2, curveSegments: 8,
+        });
+        geo.translate(0, 0, -0.009);
+        const coracao = new THREE.Mesh(geo, mat(0xff4f9a, { emissive: 0x4a0f2a }));
+        coracao.rotation.y = lado * Math.PI / 2;
+        coracao.position.y = -0.14;
+        g.add(gancho, coracao);
+        pecas.push(g);
+      }
+      return { cabeca: pecas };
+    },
+  },
+  {
+    id: 'bigode', vaga: 'rosto', emoji: '🥸', name: 'Bigode', preco: 110, vista: [-0.4, 0.15, -1],
+    montar() {
+      // Bigode de cavalheiro: dois rolos que saem do meio, embaixo das
+      // narinas, e enrolam para cima nas pontas.
+      const g = new THREE.Group();
+      g.position.set(0, -0.132, -0.493);
+      const pelo = mat(0x5a3418);
+      for (const lado of [-1, 1]) {
+        const curva = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0, -0.01),
+          new THREE.Vector3(lado * 0.07, -0.012, 0.0),
+          new THREE.Vector3(lado * 0.13, 0.0, 0.035),
+          new THREE.Vector3(lado * 0.165, 0.04, 0.06),
+          new THREE.Vector3(lado * 0.145, 0.065, 0.065),
+        ]);
+        const geo = new THREE.TubeGeometry(curva, 20, 0.03, 8);
+        // Grosso no meio e fino na ponta: afina cada anel do tubo conforme
+        // ele avança pela curva.
+        const pos = geo.attributes.position;
+        const v = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) {
+          const anel = Math.floor(i / 9) / 20;
+          const centro = curva.getPoint(anel);
+          v.fromBufferAttribute(pos, i).sub(centro).multiplyScalar(1 - anel * 0.75).add(centro);
+          pos.setXYZ(i, v.x, v.y, v.z);
+        }
+        geo.computeVertexNormals();
+        g.add(new THREE.Mesh(geo, pelo));
+      }
+      const meio = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), pelo);
+      meio.scale.set(1.3, 0.9, 0.8);
+      meio.position.z = -0.01;
+      g.add(meio);
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'narizDePalhaco', vaga: 'rosto', emoji: '🤡', name: 'Nariz de palhaço', preco: 90, vista: [-0.4, 0.2, -1],
+    montar() {
+      // A bolinha vermelha brilhante, por cima das narinas.
+      const nariz = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12), mat(0xe5203a, { emissive: 0x3a0008 }));
+      nariz.position.set(0, -0.08, -0.52);
+      const brilho = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), mat(0xffffff, { emissive: 0x999999 }));
+      brilho.scale.z = 0.4;
+      brilho.position.set(-0.025, 0.03, -0.055);
+      nariz.add(brilho);
+      return { cabeca: nariz };
+    },
+  },
+  {
+    id: 'bochechasCoradas', vaga: 'rosto', emoji: '😊', name: 'Bochechas coradas', preco: 80, vista: [-1, 0.2, -0.5],
+    montar() {
+      // Duas manchas rosadas na bochecha, embaixo de cada olho, com três
+      // faísquinhas de purpurina por cima.
+      const pecas = [];
+      for (const lado of [-1, 1]) {
+        const ponto = new THREE.Vector3(lado * 0.25, -0.07, -0.21);
+        const fora = ponto.clone().normalize();
+        const g = new THREE.Group();
+        g.position.copy(fora).multiplyScalar(0.338);
+        g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fora);
+        const mancha = new THREE.Mesh(new THREE.CircleGeometry(0.075, 18),
+          mat(0xff7fb0, { transparent: true, opacity: 0.75, depthWrite: false }));
+        mancha.scale.set(1.3, 0.85, 1);
+        g.add(mancha);
+        [[-0.05, 0.045, 0.022], [0.06, 0.03, 0.016], [0.02, -0.05, 0.013]].forEach(([x, y, r]) => {
+          const f = estrelaGorda(r, 0xfff1a8);
+          f.position.set(x, y, 0.008);
+          g.add(f);
+        });
+        pecas.push(g);
+      }
+      return { cabeca: pecas };
+    },
+  },
+  {
+    id: 'bolaDeChiclete', vaga: 'rosto', emoji: '🫧', name: 'Bola de chiclete', preco: 150, vista: [-0.6, 0.15, -1],
+    montar() {
+      // Uma bola de chiclete rosa saindo da boca, embaixo do focinho, com o
+      // brilho de bala de goma.
+      const g = new THREE.Group();
+      g.position.set(0, -0.17, -0.52);
+      const bola = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 14),
+        mat(0xff8fc6, { emissive: 0x4a1030, transparent: true, opacity: 0.9 }));
+      bola.position.z = -0.085;
+      const brilho = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), mat(0xffffff, { emissive: 0xaaaaaa }));
+      brilho.scale.set(1, 1.4, 0.4);
+      brilho.position.set(-0.05, 0.06, -0.1);
+      bola.add(brilho);
+      // O "bico" que liga a bola à boca.
+      const bico = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.05, 10), mat(0xff8fc6));
+      bico.rotation.x = Math.PI / 2;
+      bico.position.z = 0.0;
+      g.add(bola, bico);
+      return { cabeca: g };
+    },
+  },
+
+  // --- Leva 6: pescoço -----------------------------------------------------
+  // O que cai no peito fica em volta de FRENTE_DO_PESCOCO e um tico à
+  // frente da superfície (o peito está em z ≈ -0,88 entre y 1,05 e 1,25).
+  {
+    id: 'gravata', vaga: 'pescoco', emoji: '👔', name: 'Gravata', preco: 130, vista: [-0.35, 0.15, -1],
+    montar() {
+      const pescoco = noPescoco();
+      pescoco.add(anel(0.275, 0.022, 0xffffff, -0.05));
+      const azul = mat(0x2f6fe8);
+      // As pontas do colarinho, abrindo de cada lado do nó.
+      const pecas = [pescoco];
+      for (const lado of [-1, 1]) {
+        const ponta = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 3), mat(0xffffff));
+        ponta.scale.z = 0.35;
+        ponta.position.set(lado * 0.06, 1.285, -0.85);
+        ponta.rotation.set(0.25, 0, lado * 2.6);
+        pecas.push(ponta);
+      }
+      const no = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.028, 0.06, 4), azul);
+      no.rotation.y = Math.PI / 4;
+      no.scale.z = 0.6;
+      no.position.set(0, 1.29, -0.865);
+      // A lâmina: um losango comprido, largo embaixo, com bolinhas amarelas.
+      const forma = new THREE.Shape();
+      forma.moveTo(0, 0);
+      forma.lineTo(0.035, -0.02);
+      forma.lineTo(0.06, -0.21);
+      forma.lineTo(0, -0.27);
+      forma.lineTo(-0.06, -0.21);
+      forma.lineTo(-0.035, -0.02);
+      forma.closePath();
+      const lamina = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, {
+        depth: 0.014, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1,
+      }), azul);
+      lamina.position.set(0, 1.265, -0.89);
+      lamina.rotation.set(Math.PI + 0.12, 0, 0);
+      lamina.scale.y = -1;
+      for (const [x, y] of [[0, -0.07], [-0.025, -0.13], [0.025, -0.13], [0, -0.19], [-0.03, -0.215], [0.03, -0.215]]) {
+        const bolinha = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 4), mat(0xffd23d));
+        bolinha.scale.z = 0.4;
+        bolinha.position.set(x, y, 0.024);
+        lamina.add(bolinha);
+      }
+      pecas.push(no, lamina);
+      return { torso: pecas };
+    },
+  },
+  {
+    id: 'camera', vaga: 'pescoco', emoji: '📷', name: 'Câmera fotográfica', preco: 210, vista: [-0.5, 0.2, -1],
+    montar() {
+      // Unicórnio turista: a câmera pendurada na alça, de lente para a frente.
+      const pescoco = noPescoco();
+      pescoco.add(anel(0.278, 0.02, 0x8f552a, -0.04));
+      const g = new THREE.Group();
+      g.position.set(0, 1.08, -0.95);
+      g.rotation.x = 0.12;
+      const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.09), mat(0x3d3a52));
+      const faixa = new THREE.Mesh(new THREE.BoxGeometry(0.224, 0.05, 0.094), mat(0xff8fc6));
+      faixa.position.y = -0.02;
+      const topo = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.035, 0.06), mat(0x3d3a52));
+      topo.position.set(-0.03, 0.085, 0);
+      const botao = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.02, 8), mat(0xff4f5e));
+      botao.position.set(0.07, 0.08, 0);
+      const flash = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.022, 0.01), mat(0xffffff, { emissive: 0x777777 }));
+      flash.position.set(0.075, 0.04, -0.048);
+      const geoLente = new THREE.CylinderGeometry(0.048, 0.055, 0.07, 18);
+      geoLente.rotateX(Math.PI / 2);
+      const lente = new THREE.Mesh(geoLente, mat(0x2a2438));
+      lente.position.z = -0.075;
+      const geoVidro = new THREE.CylinderGeometry(0.036, 0.036, 0.01, 18);
+      geoVidro.rotateX(Math.PI / 2);
+      const vidro = new THREE.Mesh(geoVidro, mat(0x4fb3ff, { emissive: 0x10306a }));
+      vidro.position.z = -0.111;
+      const reflexo = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 4), mat(0xffffff, { emissive: 0xaaaaaa }));
+      reflexo.position.set(-0.013, 0.013, -0.117);
+      g.add(corpo, faixa, topo, botao, flash, lente, vidro, reflexo);
+      const pecas = [pescoco, g];
+      for (const lado of [-1, 1]) {
+        pecas.push(fitaEntre(new THREE.Vector3(lado * 0.17, 1.33, -0.74), new THREE.Vector3(lado * 0.115, 1.13, -0.95), 0.035, 0x8f552a));
+      }
+      return { torso: pecas };
+    },
+  },
+  {
+    id: 'golaDePalhaco', vaga: 'pescoco', emoji: '🎪', name: 'Gola de palhaço', preco: 160, vista: [-0.4, 0.35, -1],
+    montar() {
+      // O rufo: uma roda de gomos franzidos, alternando branco e rosa, e dois
+      // pompons na frente. Combina com o nariz de palhaço.
+      const pescoco = noPescoco();
+      // Gomos finos e largos, encostados uns nos outros: separados, liam
+      // como colar de contas.
+      const n = 34;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const gomo = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 6), mat(i % 2 ? 0xff8fc6 : 0xffffff));
+        gomo.scale.set(0.42, 1.05, 1.6);
+        gomo.position.set(Math.sin(a) * 0.335, -0.07, Math.cos(a) * 0.335);
+        gomo.rotation.y = a;
+        pescoco.add(gomo);
+      }
+      const pecas = [pescoco];
+      [[0x4fb3ff, 1.27], [0xffd23d, 1.17]].forEach(([cor, y]) => {
+        const pompom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.04, 1), mat(cor));
+        pompom.position.set(0, y, -0.89 - (1.27 - y) * 0.2);
+        pecas.push(pompom);
+      });
+      return { torso: pecas };
+    },
+  },
+  {
+    id: 'colarDaChave', vaga: 'pescoco', emoji: '🔑', name: 'Colar da chave mágica', preco: 230, vista: [-0.35, 0.15, -1],
+    montar() {
+      // A chave mágica das fases, pequenininha, num cordão de ouro — com a
+      // pedra rosa que brilha, como a da pista. (O halo da pista, aqui,
+      // virava um disco branco cobrindo o peito.)
+      const pescoco = noPescoco();
+      pescoco.add(anel(0.275, 0.012, 0xffc53d, -0.03));
+      const ouro = mat(0xffc53d, { emissive: 0x4a3000 });
+      const g = new THREE.Group();
+      g.position.set(0, 1.1, -0.91);
+      g.rotation.set(0.12, 0, 0.18);
+      const argola = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.006, 5, 10), ouro);
+      argola.rotation.y = Math.PI / 2;
+      argola.position.y = 0.12;
+      const cabeca = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.016, 8, 18), ouro);
+      cabeca.position.y = 0.065;
+      const pedra = new THREE.Mesh(new THREE.OctahedronGeometry(0.03, 0), mat(0xff4f9a, { emissive: 0x6a1040 }));
+      pedra.position.y = 0.065;
+      const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.15, 6), ouro);
+      haste.position.y = -0.05;
+      g.add(argola, cabeca, pedra, haste);
+      for (const y of [-0.08, -0.115]) {
+        const dente = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, 0.016), ouro);
+        dente.position.set(0.025, y, 0);
+        g.add(dente);
+      }
+      g.scale.setScalar(1.35);
+      return { torso: [pescoco, g] };
+    },
+  },
+  {
+    id: 'colarHavaiano', vaga: 'pescoco', emoji: '🌺', name: 'Colar havaiano', preco: 140, vista: [-0.35, 0.4, -1],
+    montar() {
+      // Uma roda de flores bem cheia, caindo mais na frente que atrás.
+      const pescoco = noPescoco();
+      const cores = [0xff5fa2, 0xffd23d, 0xffffff, 0xc39bff, 0xff8a5c];
+      const n = 18;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const flor = florzinha(cores[i % cores.length], 0xffd166, 1.5);
+        flor.position.set(Math.sin(a) * 0.3, -0.06 - Math.max(0, -Math.cos(a)) * 0.07, Math.cos(a) * 0.3);
+        flor.rotation.y = a;
+        pescoco.add(flor);
+        const folha = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), mat(0x3f9f4a));
+        folha.scale.set(0.5, 0.35, 1.3);
+        const b = a + Math.PI / n;
+        folha.position.set(Math.sin(b) * 0.29, -0.075 - Math.max(0, -Math.cos(b)) * 0.07, Math.cos(b) * 0.29);
+        folha.rotation.y = b + Math.PI / 2;
+        pescoco.add(folha);
+      }
+      return { torso: pescoco };
+    },
   },
 
   // --- Natal ---------------------------------------------------------------
@@ -1431,12 +3097,12 @@ export const ENFEITES = [
   // (`{ style, colors, scale }`), mais `material` e `brilho` quando precisa.
   // A miniatura olha de trás e de cima, que é como a asa se vê na corrida.
   {
-    id: 'asasDeMorcego', vaga: 'asas', emoji: '🦇', name: 'Asas de morcego', preco: 180, vista: [0, 0.8, 1],
+    id: 'asasDeMorcego', vaga: 'asas', emoji: '🦇', name: 'Asas de morcego', preco: 180, halloween: true, vista: [0, 0.8, 1],
     montar: () => ({ asa: { style: 'bat', colors: [0x4a3f66, 0x5c4f7d, 0x3a3150] } }),
   },
   {
     id: 'asasDeBorboleta', vaga: 'asas', emoji: '🦋', name: 'Asas de borboleta', preco: 220, vista: [0, 0.8, 1],
-    montar: () => ({ asa: { style: 'butterfly', colors: [0x8f6bff, 0x4cc9f0, 0xff8fd8], scale: 1.05 } }),
+    montar: () => ({ asa: { style: 'butterfly', colors: [0x8f6bff, 0x4cc9f0, 0xff8fd8], scale: 1.25 } }),
   },
   {
     // Nuvem fofinha: o véu branco, maior que a asa de sempre.
@@ -1487,10 +3153,11 @@ export const ENFEITES = [
     }),
   },
   {
-    // Acesa na própria cor, como labareda.
+    // Labaredas no lugar das penas, tremulando, com faíscas (ver fogo.js).
+    // As cores aqui só pintam a almofadinha do ombro, em brasa.
     id: 'asasDeFogo', vaga: 'asas', emoji: '🔥', name: 'Asas de fogo', preco: 320, vista: [0, 0.8, 1],
     montar: () => ({
-      asa: { style: 'ray', colors: [0xff4d1f, 0xff7a1f, 0xffab1f, 0xffd166, 0xfff0a8], brilho: 0.55, scale: 1.1 },
+      asa: { style: 'fogo', colors: [0xff7a1f, 0xff9a1f, 0xffb02e], brilho: 0.7, scale: 1.1 },
     }),
   },
   {
@@ -1500,6 +3167,122 @@ export const ENFEITES = [
       asa: {
         style: 'feather', colors: [0xffffff, 0xeaf6ff, 0xf5ecff],
         material: { transparent: true, opacity: 0.22, depthWrite: false }, brilho: 0.4,
+      },
+    }),
+  },
+  {
+    // Do conjunto camaleão: as penas vão trocando de cor (ver camaleao.js).
+    id: 'asasCamaleao', vaga: 'asas', emoji: '🦎', name: 'Asas camaleão', preco: 340, vista: [0, 0.8, 1],
+    montar: () => ({ asa: { style: 'feather', colors: [0xffffff], camaleao: true, scale: 1.1 } }),
+  },
+  // --- Halloween ----------------------------------------------------------
+  // `halloween` junta estes numa seção própria na tela dos enfeites (as
+  // asas de morcego, lá em cima, também são da turma).
+  {
+    id: 'chapeuDeBruxa', vaga: 'cabeca', emoji: '🧙', name: 'Chapéu de bruxa', preco: 220, halloween: true,
+    montar() {
+      // Inclinado para o lado, como a cartola: o chifre fica livre. A ponta
+      // comprida dobra no meio e cai para trás, mole.
+      const g = new THREE.Group();
+      g.position.set(-0.15, 0.34, 0.07);
+      g.rotation.set(0.1, 0, 0.5);
+      const roxo = mat(0x3d2a66);
+      const aba = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.022, 18), roxo);
+      const copa = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.135, 0.2, 14), roxo);
+      copa.position.y = 0.11;
+      const dobra = new THREE.Group();
+      dobra.position.y = 0.205;
+      dobra.rotation.set(0.75, 0, 0.2);
+      const ponta = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 12), roxo);
+      ponta.position.y = 0.11;
+      dobra.add(ponta);
+      const faixa = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.134, 0.045, 14), mat(0xff8a1f));
+      faixa.position.y = 0.04;
+      const fivela = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.011, 4, 4), mat(0xffd166, { emissive: 0x3a2500 }));
+      fivela.rotation.z = Math.PI / 4;
+      fivela.position.set(0, 0.04, 0.135);
+      const estrela = estrelaGorda(0.04, 0xffd166);
+      estrela.position.set(0.02, 0.13, 0.09);
+      estrela.rotation.x = -0.3;
+      g.add(aba, copa, dobra, faixa, fivela, estrela);
+      return { cabeca: g };
+    },
+  },
+  {
+    id: 'mascaraDeFantasia', vaga: 'rosto', emoji: '🎭', name: 'Máscara de fantasia', preco: 160, halloween: true, vista: [0, 0.15, -1],
+    montar: () => ({ cabeca: mascara(0x7b3fd1, 0xffb02e) }),
+  },
+  {
+    id: 'colarDeAboboras', vaga: 'pescoco', emoji: '🎃', name: 'Colar de abóboras', preco: 190, halloween: true, vista: [-0.3, 0.6, -1],
+    montar() {
+      // Um cipó verde em volta do pescoço com abóboras pequenas penduradas,
+      // e a grande na frente, de cara acesa.
+      const g = noPescoco();
+      g.add(anel(0.28, 0.024, 0x2f7a3a, -0.03));
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.5;
+        const ab = abobora(0.075);
+        ab.position.set(Math.cos(a) * 0.32, -0.08, Math.sin(a) * 0.32);
+        g.add(ab);
+      }
+      const grande = abobora(0.15, true);
+      grande.position.copy(FRENTE_DO_PESCOCO);
+      grande.rotation.set(0.35, Math.PI, 0);
+      return { torso: [g, grande] };
+    },
+  },
+  {
+    id: 'aranhinhas', vaga: 'patas', emoji: '🕷️', name: 'Aranhinhas', preco: 140, halloween: true,
+    montar: () => ({
+      perna(L) {
+        // Uma pulseira roxa com uma aranhinha agarrada atrás (que é o lado
+        // que a câmera da corrida vê).
+        const g = new THREE.Group();
+        g.position.y = acimaDoCasco(L) + 0.02;
+        g.add(anel(0.105, 0.022, 0x8c5fe6));
+        const a = aranhinha(1.35);
+        a.position.set(0, 0.01, 0.16);
+        g.add(a);
+        return g;
+      },
+    }),
+  },
+  {
+    id: 'fantasminha', vaga: 'cauda', emoji: '👻', name: 'Fantasminha na cauda', preco: 170, halloween: true, vista: [0.6, 0.3, 1],
+    montar() {
+      // Amarrado na raiz do rabo como o balão, flutuando para cima e para
+      // trás — de pé no mundo (o grupo do rabo vai inclinado em -0,72) e
+      // olhando para trás, para a câmera da corrida.
+      const g = new THREE.Group();
+      g.add(anel(0.17, 0.025, 0x8c5fe6, RAIZ_DA_CAUDA));
+      const no = new THREE.Vector3(0.05, RAIZ_DA_CAUDA, 0.18);
+      const onde = new THREE.Vector3(0.2, 0.5, 0.72);
+      const fio = new THREE.CatmullRomCurve3([no, new THREE.Vector3(0.16, 0.14, 0.48), onde.clone().add(new THREE.Vector3(0, -0.2, 0))]);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(fio, 12, 0.008, 4), mat(0xffb02e)));
+      const f = fantasminha();
+      f.position.copy(onde);
+      f.rotation.x = 0.72;
+      g.add(f);
+      return { cauda: g };
+    },
+  },
+  {
+    // Bala de milho: base amarela, meio laranja e a ponta branca.
+    id: 'chifreDeBala', vaga: 'chifre', emoji: '🍬', name: 'Chifre de bala de milho', preco: 200, halloween: true,
+    montar: () => ({
+      chifre: ({ length, radius }) => {
+        const g = new THREE.Group();
+        const raio = radius * 1.15;
+        const faixas = [[0, 0.42, 0xffc93a], [0.42, 0.76, 0xff7a1a], [0.76, 1, 0xfffaf0]];
+        for (const [de, ate, cor] of faixas) {
+          const faixa = new THREE.Mesh(
+            new THREE.CylinderGeometry(raio * (1 - ate), raio * (1 - de), (ate - de) * length, 16),
+            mat(cor, { emissive: new THREE.Color(cor).multiplyScalar(0.15) }),
+          );
+          faixa.position.y = -length / 2 + ((de + ate) / 2) * length;
+          g.add(faixa);
+        }
+        return g;
       },
     }),
   },
@@ -1523,6 +3306,7 @@ export function vestirEnfeites(unicornio, vestindo = {}) {
   // O chifre de verdade volta a aparecer; quem trocar de chifre esconde
   // de novo logo abaixo. O mesmo com as mechas do rabo.
   if (horn) horn.visible = true;
+  if (head) head.userData.animarChifre = null;
   if (tail) {
     for (const mecha of tail.userData.locks || []) mecha.visible = true;
     tail.userData.animarRabo = null;
@@ -1555,8 +3339,11 @@ export function vestirEnfeites(unicornio, vestindo = {}) {
       lugar.position.copy(horn.position);
       lugar.rotation.copy(horn.rotation);
       const { height: length, radius } = horn.geometry.parameters;
-      lugar.add(montado.chifre({ length, radius }));
+      const chifre = montado.chifre({ length, radius });
+      lugar.add(chifre);
       colocar(lugar, head);
+      // O chifre de fogo tremula (ver animate, em unicorn.js).
+      head.userData.animarChifre = chifre.userData.animar || null;
       horn.visible = false;
     }
     // Rabo: a cauda inteira trocada — as mechas de verdade somem e a nova

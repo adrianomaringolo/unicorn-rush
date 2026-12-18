@@ -4948,6 +4948,755 @@ function vineTangle() {
   return g;
 }
 
+// --- Polo Norte --------------------------------------------------------------
+//
+// Natal na neve: a árvore enfeitada, a oficina do Papai Noel, o próprio
+// Papai Noel, o trenó, a rena de nariz vermelho e montes de presentes. O
+// pinheiro nevado, o boneco de neve e a bengala doce vêm da Geada e dos Doces.
+
+const VERMELHO_NATAL = 0xd62839;
+const VERDE_NATAL = 0x1f7a4d;
+const OURO_NATAL = 0xffc93c;
+const PRESENTES = [
+  [0xd62839, 0xffd166], [0x2a9d5c, 0xff8fa3], [0x3a86ff, 0xffffff],
+  [0xffc93c, 0xd62839], [0x9b5de5, 0xffd166], [0xff7bac, 0xffffff],
+];
+
+// Uma matriz com posição, giro (Euler) e escala por eixo.
+const posicionar = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(
+  new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz)
+);
+
+// As peças de um presente com o pé em (x, y, z): a caixa, a fita em cruz e
+// o laço (duas voltas e o nó), para `juntarColorido`.
+function pecasDePresente(x, y, z, L, A, P, cor, fita, giro = 0) {
+  const pai = posicionar(x, y, z, 0, giro, 0);
+  const f = 0.07 + Math.min(L, P) * 0.1;
+  const b = Math.min(L, P);
+  const bola = new THREE.SphereGeometry(1, 8, 6);
+  const local = [
+    [new THREE.BoxGeometry(L, A, P), naPosicao(0, A / 2, 0), cor],
+    [new THREE.BoxGeometry(f, A + 0.02, P + 0.02), naPosicao(0, A / 2, 0), fita],
+    [new THREE.BoxGeometry(L + 0.02, A + 0.02, f), naPosicao(0, A / 2, 0), fita],
+    [bola, posicionar(-b * 0.2, A + b * 0.05, 0, 0, 0, 0.5, b * 0.26, b * 0.12, b * 0.14), fita],
+    [bola, posicionar(b * 0.2, A + b * 0.05, 0, 0, 0, -0.5, b * 0.26, b * 0.12, b * 0.14), fita],
+    [bola, naPosicao(0, A + b * 0.06, 0).multiply(new THREE.Matrix4().makeScale(b * 0.1, b * 0.1, b * 0.1)), fita],
+  ];
+  return local.map(([geo, m, c]) => [geo, pai.clone().multiply(m), c]);
+}
+
+// Uma estrela de `pontas` pontas, de frente para +Z.
+function estrelaDeNatal(R, r, espessura = 0.07) {
+  const forma = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = (i * Math.PI) / 5 + Math.PI / 2;
+    const raio = i % 2 ? r : R;
+    if (i === 0) forma.moveTo(Math.cos(a) * raio, Math.sin(a) * raio);
+    else forma.lineTo(Math.cos(a) * raio, Math.sin(a) * raio);
+  }
+  forma.closePath();
+  const geo = new THREE.ExtrudeGeometry(forma, { depth: espessura, bevelEnabled: false });
+  geo.translate(0, 0, -espessura / 2);
+  return geo;
+}
+
+const luz = (cor, intensidade = 1) => mat(cor, { emissive: cor, emissiveIntensity: intensidade });
+
+// Um andar de copa de cone com a barra de baixo em pontas (as pontas dos
+// galhos), em vez de um aro liso.
+function andarDentado(R, H, pontas = 9) {
+  const geo = new THREE.ConeGeometry(R, H, pontas * 2, 1);
+  const pos = geo.attributes.position;
+  for (let k = 0; k < pos.count; k++) {
+    if (pos.getY(k) > -H / 2 + 1e-4) continue;
+    const ang = Math.atan2(pos.getZ(k), pos.getX(k));
+    const f = 1 + 0.16 * Math.cos(ang * pontas);
+    pos.setXYZ(k, pos.getX(k) * f, pos.getY(k) - 0.06 * (1 - f) * 4, pos.getZ(k) * f);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Árvore de Natal: cinco andares de copa farta, de pontas nos galhos e dois
+// tons de verde, um fio dourado dando voltas até o alto, bolas penduradas nas
+// pontas, luzinhas acesas, a estrela e, no pé, neve e uma pilha de presentes.
+function christmasTree() {
+  const g = new THREE.Group();
+  const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.19, 0.6, 7), mat(0x6b4a35));
+  tronco.position.y = 0.3;
+  g.add(tronco);
+
+  const ANDARES = 5;
+  const andares = [];
+  const alturas = [];
+  for (let i = 0; i < ANDARES; i++) {
+    const R = 1.05 - i * 0.18, H = 0.95 - i * 0.08;
+    const y = 0.6 + i * 0.46;
+    andares.push([andarDentado(R, H, 8 + (i % 2)), naPosicao(0, y, 0), i % 2 ? 0x2a8a56 : 0x1f7a4d]);
+    alturas.push({ R, H, y });
+  }
+  const copa = new THREE.Mesh(juntarColorido(andares), tintaDaMalha());
+  copa.castShadow = true;
+  g.add(copa);
+  const topo = alturas[ANDARES - 1].y + alturas[ANDARES - 1].H / 2;
+  // O raio da copa a uma altura: segue o cone grande que envolve os andares.
+  const raioEm = (y) => Math.max(0.06, (1 - (y - 0.5) / (topo - 0.5)) * 1.0);
+
+  // O fio dourado: uma espiral que sobe dando voltas, com bolinhas nele.
+  const pontos = [];
+  const VOLTAS = 3.4;
+  for (let k = 0; k <= 80; k++) {
+    const t = k / 80;
+    const y = 0.78 + t * (topo - 0.95 - 0.78);
+    const a = t * Math.PI * 2 * VOLTAS;
+    const r = raioEm(y) * 0.86 + 0.05;
+    pontos.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+  }
+  const fio = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pontos), 160, 0.03, 5);
+  const adornos = [[fio, new THREE.Matrix4(), OURO_NATAL]];
+  // Bolas e luzinhas ao longo da espiral, alternadas.
+  const BOLAS = [VERMELHO_NATAL, 0x3a86ff, 0xff7bac, OURO_NATAL, 0xb06bff];
+  const luzes = [];
+  for (let k = 3; k < 80; k += 4) {
+    const p = pontos[k];
+    const fora = new THREE.Vector3(p.x, 0, p.z).normalize().multiplyScalar(0.05);
+    if ((k / 4) % 2 === 1) luzes.push([new THREE.SphereGeometry(0.05, 6, 5), naPosicao(p.x + fora.x, p.y, p.z + fora.z)]);
+    else {
+      const cor = BOLAS[(k / 4 | 0) % BOLAS.length];
+      adornos.push([new THREE.SphereGeometry(0.1, 8, 6), naPosicao(p.x + fora.x, p.y - 0.05, p.z + fora.z), cor]);
+      adornos.push([new THREE.CylinderGeometry(0.03, 0.03, 0.04, 5), naPosicao(p.x + fora.x, p.y + 0.06, p.z + fora.z), OURO_NATAL]);
+    }
+  }
+  g.add(new THREE.Mesh(juntarColorido(adornos), tintaDaMalha()));
+  g.add(new THREE.Mesh(juntar(luzes), luz(0xfff2a8, 1.3)));
+
+  // Neve fofa nas pontas de cada andar (um montinho no topo) e no pé.
+  const neves = alturas.map(({ H, y }, i) => [new THREE.ConeGeometry(0.2 - i * 0.02, H * 0.22, 10), naPosicao(0, y + H / 2 - H * 0.11 + 0.01, 0)]);
+  const monte = new THREE.SphereGeometry(1.0, 12, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+  monte.scale(1, 0.16, 1);
+  neves.push([monte, new THREE.Matrix4()]);
+  g.add(new THREE.Mesh(juntar(neves), mat(0xffffff)));
+
+  // A estrela do alto, grossa e acesa, com um halo atrás.
+  const estrela = new THREE.Mesh(estrelaDeNatal(0.3, 0.13, 0.12), luz(0xffd84a, 1.0));
+  estrela.position.y = topo + 0.2;
+  g.add(estrela);
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(0.42, 14), new THREE.MeshBasicMaterial({ color: 0xfff2a8, transparent: true, opacity: 0.28, depthWrite: false }));
+  halo.position.set(0, topo + 0.2, -0.08);
+  g.add(halo);
+
+  const presentes = [
+    ...pecasDePresente(0.78, 0, 0.5, 0.4, 0.32, 0.4, ...pick(PRESENTES), 0.4),
+    ...pecasDePresente(-0.7, 0, 0.62, 0.34, 0.26, 0.34, ...pick(PRESENTES), -0.3),
+    ...pecasDePresente(0.2, 0, 1.0, 0.3, 0.22, 0.3, ...pick(PRESENTES), 0.8),
+  ];
+  g.add(new THREE.Mesh(juntarColorido(presentes), tintaDaMalha()));
+  return g;
+}
+
+// A oficina do Papai Noel: casinha de toras com telhado vermelho coberto de
+// neve, janela acesa, porta com guirlanda, chaminé soltando fumaça e um fio
+// de luzinhas na beirada. A frente é +Z.
+function santaWorkshop() {
+  const g = new THREE.Group();
+  const L = 1.7, A = 1.0, P = 1.35;
+  const corpo = new THREE.Mesh(new THREE.BoxGeometry(L, A, P), mat(0xa8744a));
+  corpo.position.y = A / 2;
+  corpo.castShadow = true;
+  g.add(corpo);
+
+  // As toras: faixas mais escuras na frente e atrás, e os cantos.
+  const toras = [];
+  for (let k = 1; k < 4; k++) {
+    for (const lado of [-1, 1]) toras.push([new THREE.BoxGeometry(L + 0.04, 0.04, 0.03), naPosicao(0, k * 0.25, lado * (P / 2 + 0.005))]);
+  }
+  for (const x of [-1, 1]) for (const z of [-1, 1]) toras.push([new THREE.BoxGeometry(0.1, A + 0.02, 0.1), naPosicao(x * L / 2, A / 2, z * P / 2)]);
+  g.add(new THREE.Mesh(juntar(toras), mat(0x6b4a35)));
+
+  // O telhado: duas águas de vermelho e, em cima, a neve.
+  const subida = 0.6, vao = 1.0;
+  const ang = Math.atan2(subida, vao);
+  const comp = Math.hypot(vao, subida);
+  const yBeira = A - 0.05;
+  const lados = [];
+  for (const lado of [-1, 1]) {
+    const pai = posicionar(lado * vao / 2, yBeira + subida / 2, 0, 0, 0, -lado * ang);
+    lados.push([new THREE.BoxGeometry(comp + 0.08, 0.1, P + 0.3), pai, VERMELHO_NATAL]);
+    lados.push([new THREE.BoxGeometry(comp - 0.1, 0.1, P + 0.34), pai.clone().multiply(naPosicao(-lado * 0.05, 0.08, 0)), 0xffffff]);
+  }
+  g.add(new THREE.Mesh(juntarColorido(lados), tintaDaMalha()));
+
+  // As empenas: o triângulo de madeira da frente e de trás.
+  const tri = new THREE.Shape();
+  tri.moveTo(-L / 2, A); tri.lineTo(L / 2, A); tri.lineTo(0, A + subida * (L / 2) / vao - 0.02); tri.closePath();
+  const triGeo = new THREE.ShapeGeometry(tri);
+  for (const lado of [-1, 1]) {
+    const empena = new THREE.Mesh(triGeo, mat(0xa8744a, { side: THREE.DoubleSide }));
+    empena.position.z = lado * P / 2;
+    g.add(empena);
+  }
+
+  // Porta, janela e guirlanda, na frente.
+  const frente = P / 2 + 0.03;
+  const porta = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.64, 0.05), mat(0x7a1f2b));
+  porta.position.set(0.42, 0.32, frente);
+  g.add(porta);
+  const macaneta = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), mat(OURO_NATAL));
+  macaneta.position.set(0.55, 0.32, frente + 0.04);
+  g.add(macaneta);
+  const guirlanda = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 6, 14), mat(VERDE_NATAL));
+  guirlanda.position.set(0.42, 0.5, frente + 0.04);
+  g.add(guirlanda);
+  const lacoPorta = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 5), mat(VERMELHO_NATAL));
+  lacoPorta.position.set(0.42, 0.4, frente + 0.07);
+  g.add(lacoPorta);
+  const janela = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.05), luz(0xffd37a, 1.1));
+  janela.position.set(-0.4, 0.58, frente);
+  g.add(janela);
+  const caixilho = [
+    [new THREE.BoxGeometry(0.46, 0.04, 0.06), naPosicao(-0.4, 0.58, frente + 0.01)],
+    [new THREE.BoxGeometry(0.04, 0.38, 0.06), naPosicao(-0.4, 0.58, frente + 0.01)],
+    [new THREE.BoxGeometry(0.5, 0.05, 0.08), naPosicao(-0.4, 0.38, frente + 0.03)],
+  ];
+  g.add(new THREE.Mesh(juntar(caixilho), mat(0xffffff)));
+
+  // A chaminé de tijolo, com neve em cima e fumaça subindo.
+  const chamine = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.55, 0.28), mat(0xb5523b));
+  chamine.position.set(0.5, A + 0.62, -0.25);
+  g.add(chamine);
+  const capa = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.07, 0.36), mat(0xffffff));
+  capa.position.set(0.5, A + 0.92, -0.25);
+  g.add(capa);
+  const fumaca = [];
+  for (let k = 0; k < 3; k++) fumaca.push([new THREE.IcosahedronGeometry(0.11 + k * 0.04, 0), naPosicao(0.5 + k * 0.1, A + 1.12 + k * 0.24, -0.25)]);
+  g.add(new THREE.Mesh(juntar(fumaca), mat(0xe9eef7, { transparent: true, opacity: 0.85 })));
+
+  // O fio de luzinhas na beirada da frente.
+  const luzinhas = [], CORES = [VERMELHO_NATAL, OURO_NATAL, 0x3a86ff, 0x2fcf6b];
+  for (let k = -4; k <= 4; k++) {
+    const x = k * 0.2;
+    const y = yBeira + subida * (1 - Math.abs(x) / vao) - 0.06;
+    luzinhas.push([new THREE.SphereGeometry(0.04, 6, 5), naPosicao(x * 1.0, y, P / 2 + 0.17), CORES[(k + 4) % 4]]);
+  }
+  g.add(new THREE.Mesh(juntarColorido(luzinhas), tintaDaMalha({ emissive: 0x444444 })));
+
+  // A neve do chão em volta.
+  const monte = new THREE.SphereGeometry(1.25, 12, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+  monte.scale(1, 0.1, 0.9);
+  g.add(new THREE.Mesh(monte, mat(0xffffff)));
+  return g;
+}
+
+// Pilha de presentes: três embrulhos de cores e tamanhos diferentes, um
+// em cima do outro, com laços.
+function giftStack() {
+  const g = new THREE.Group();
+  const [c1, c2, c3] = [pick(PRESENTES), pick(PRESENTES), pick(PRESENTES)];
+  const pecas = [
+    ...pecasDePresente(0, 0, 0, 0.8, 0.55, 0.8, ...c1, 0.2),
+    ...pecasDePresente(0.62, 0, 0.3, 0.5, 0.4, 0.5, ...c2, -0.4),
+    ...pecasDePresente(0.02, 0.55, 0.02, 0.5, 0.38, 0.5, ...c3, 0.7),
+  ];
+  const caixa = new THREE.Mesh(juntarColorido(pecas), tintaDaMalha());
+  caixa.castShadow = true;
+  g.add(caixa);
+  return g;
+}
+
+// Obstáculo: um presente enorme, de laço grande. Do tamanho do bloco de
+// gelo, que é o que a colisão espera.
+function giftBox() {
+  const g = new THREE.Group();
+  const caixa = new THREE.Mesh(juntarColorido(pecasDePresente(0, 0, 0, 0.8, 0.74, 0.8, ...pick(PRESENTES), Math.random() * 0.6)), tintaDaMalha());
+  caixa.castShadow = true;
+  g.add(caixa);
+  return g;
+}
+
+// O Papai Noel: de pé, barrigudo, casaco vermelho de barra e punhos de pele,
+// cinto preto de fivela dourada, botas, barba cheia com bigode enrolado,
+// bochechas coradas e gorro tombado com pompom. Uma mão acena e a outra
+// descansa num saco de presentes. A frente é +Z.
+function santa() {
+  const g = new THREE.Group();
+  const bola = new THREE.SphereGeometry(1, 12, 9);
+  const R = VERMELHO_NATAL, BR = 0xffffff, PRETO = 0x2b2530;
+  const esfera = (x, y, z, sx, sy = sx, sz = sx, cor = BR, rx = 0, ry = 0, rz = 0) => [bola, posicionar(x, y, z, rx, ry, rz, sx, sy, sz), cor];
+  // Um segmento de cilindro de `a` até `b`, mais grosso em `a`.
+  const seg = (a, b, r1, r2, cor) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+    return [new THREE.CylinderGeometry(r1, r2, A.distanceTo(B), 9), apontar(A.clone().add(B).multiplyScalar(0.5), A.clone().sub(B)), cor];
+  };
+
+  // O casaco: um torno de barriga redonda (perfil de pera, mais largo no
+  // meio), mais a pele da barra e a tira da frente.
+  const perfil = [[0.001, 0.42], [0.43, 0.44], [0.49, 0.58], [0.52, 0.8], [0.47, 1.02], [0.36, 1.2], [0.25, 1.32], [0.001, 1.36]]
+    .map(([r, y]) => new THREE.Vector2(r, y));
+  const casaco = new THREE.Mesh(new THREE.LatheGeometry(perfil, 16), mat(R));
+  casaco.castShadow = true;
+  g.add(casaco);
+  const raioNoY = (y) => {
+    for (let i = 1; i < perfil.length; i++) {
+      if (y <= perfil[i].y) { const t = (y - perfil[i - 1].y) / (perfil[i].y - perfil[i - 1].y); return perfil[i - 1].x + t * (perfil[i].x - perfil[i - 1].x); }
+    }
+    return 0.2;
+  };
+  const pecas = [];
+  // A barra de pele em volta, redonda e fofa.
+  const barra = new THREE.TorusGeometry(0.46, 0.07, 7, 20);
+  barra.rotateX(Math.PI / 2);
+  pecas.push([barra, naPosicao(0, 0.46, 0), BR]);
+  // A tira da frente: pedaços de pele seguindo a curva da barriga, e botões.
+  for (let y = 0.56; y <= 1.28; y += 0.12) pecas.push([new THREE.BoxGeometry(0.11, 0.13, 0.05), naPosicao(0, y, raioNoY(y) + 0.005), BR]);
+  for (const y of [0.9, 1.1]) pecas.push(esfera(0, y, raioNoY(y) + 0.045, 0.028, 0.028, 0.028, PRETO));
+  // O cinto e a fivela.
+  const cinto = new THREE.TorusGeometry(raioNoY(0.74) + 0.01, 0.055, 7, 22);
+  cinto.rotateX(Math.PI / 2);
+  pecas.push([cinto, naPosicao(0, 0.74, 0), PRETO]);
+  pecas.push([new THREE.BoxGeometry(0.2, 0.17, 0.05), naPosicao(0, 0.74, raioNoY(0.74) + 0.05), OURO_NATAL]);
+  pecas.push([new THREE.BoxGeometry(0.11, 0.08, 0.06), naPosicao(0, 0.74, raioNoY(0.74) + 0.055), PRETO]);
+  // As pernas e as botas, com a sola um pouco maior.
+  for (const x of [-0.19, 0.19]) {
+    pecas.push(seg([x, 0.46, 0], [x, 0.2, 0.02], 0.12, 0.11, R));
+    pecas.push(esfera(x, 0.1, 0.07, 0.15, 0.11, 0.22, PRETO));
+    pecas.push([new THREE.BoxGeometry(0.28, 0.03, 0.4), naPosicao(x, 0.015, 0.08), 0x4a3c3c]);
+  }
+  // O braço que acena: ombro, punho de pele, luva e polegar.
+  const ombroD = [0.42, 1.18, 0.02], maoD = [0.76, 1.66, 0.12];
+  pecas.push(esfera(...ombroD, 0.14, 0.14, 0.14, R));
+  pecas.push(seg(ombroD, maoD, 0.115, 0.1, R));
+  const punhoD = new THREE.TorusGeometry(0.105, 0.05, 6, 12);
+  pecas.push([punhoD, apontar(new THREE.Vector3(0.71, 1.59, 0.1), new THREE.Vector3(0.34, 0.48, 0.1)), BR]);
+  pecas.push(esfera(...maoD, 0.12, 0.13, 0.1, PRETO));
+  pecas.push(esfera(0.67, 1.7, 0.16, 0.05, 0.07, 0.05, PRETO));
+  // O braço que descansa no saco.
+  const ombroE = [-0.42, 1.18, 0.02], maoE = [-0.7, 0.84, 0.1];
+  pecas.push(esfera(...ombroE, 0.14, 0.14, 0.14, R));
+  pecas.push(seg(ombroE, maoE, 0.115, 0.1, R));
+  pecas.push([punhoD, apontar(new THREE.Vector3(-0.66, 0.89, 0.09), new THREE.Vector3(-0.3, 0.38, 0.1)), BR]);
+  pecas.push(esfera(...maoE, 0.12, 0.12, 0.11, PRETO));
+  g.add(new THREE.Mesh(juntarColorido(pecas), tintaDaMalha()));
+  g.children.forEach((m) => { m.castShadow = true; });
+
+  // O saco de presentes, com a boca amarrada e dois embrulhos espiando.
+  const saco = [
+    [new THREE.SphereGeometry(0.34, 10, 8), posicionar(-0.78, 0.34, 0.02, 0, 0, 0, 1, 1.1, 1), 0xa8744a],
+    [new THREE.CylinderGeometry(0.09, 0.2, 0.2, 8), naPosicao(-0.78, 0.7, 0.02), 0xa8744a],
+    [new THREE.TorusGeometry(0.1, 0.03, 5, 12).rotateX(Math.PI / 2), naPosicao(-0.78, 0.76, 0.02), OURO_NATAL],
+    ...pecasDePresente(-0.76, 0.78, 0.0, 0.2, 0.16, 0.2, ...pick(PRESENTES), 0.3),
+  ];
+  g.add(new THREE.Mesh(juntarColorido(saco), tintaDaMalha()));
+
+  // O rosto: pele, bochechas coradas, nariz, olhos e sobrancelhas.
+  const rosto = [
+    esfera(0, 1.56, 0.02, 0.21, 0.2, 0.2, 0xffd2b0),
+    esfera(-0.13, 1.51, 0.15, 0.06, 0.045, 0.03, 0xff9aa5),
+    esfera(0.13, 1.51, 0.15, 0.06, 0.045, 0.03, 0xff9aa5),
+    esfera(0, 1.53, 0.215, 0.052, 0.05, 0.05, 0xff8f8f),
+    esfera(-0.08, 1.6, 0.185, 0.026, 0.03, 0.02, PRETO),
+    esfera(0.08, 1.6, 0.185, 0.026, 0.03, 0.02, PRETO),
+    esfera(-0.085, 1.665, 0.17, 0.065, 0.028, 0.035, BR, 0, 0, 0.25),
+    esfera(0.085, 1.665, 0.17, 0.065, 0.028, 0.035, BR, 0, 0, -0.25),
+  ];
+  g.add(new THREE.Mesh(juntarColorido(rosto), tintaDaMalha()));
+  // A barba cheia em cachos e o bigode enrolado para cima; cabelo branco dos lados.
+  const barba = [
+    esfera(0, 1.4, 0.1, 0.22, 0.25, 0.17),
+    esfera(-0.15, 1.49, 0.09, 0.1, 0.13, 0.1),
+    esfera(0.15, 1.49, 0.09, 0.1, 0.13, 0.1),
+    esfera(-0.1, 1.24, 0.14, 0.1, 0.11, 0.09),
+    esfera(0.1, 1.24, 0.14, 0.1, 0.11, 0.09),
+    esfera(0, 1.19, 0.16, 0.09, 0.1, 0.08),
+    esfera(-0.085, 1.5, 0.21, 0.1, 0.05, 0.06, BR, 0, 0, 0.45),
+    esfera(0.085, 1.5, 0.21, 0.1, 0.05, 0.06, BR, 0, 0, -0.45),
+    esfera(-0.2, 1.6, 0.0, 0.07, 0.09, 0.08),
+    esfera(0.2, 1.6, 0.0, 0.07, 0.09, 0.08),
+    // O cabelo de trás da cabeça, caindo até a nuca.
+    esfera(0, 1.55, -0.13, 0.21, 0.2, 0.14),
+    esfera(-0.15, 1.46, -0.12, 0.1, 0.14, 0.11),
+    esfera(0.15, 1.46, -0.12, 0.1, 0.14, 0.11),
+    esfera(0, 1.4, -0.15, 0.15, 0.14, 0.1),
+    esfera(-0.08, 1.31, -0.14, 0.08, 0.08, 0.07),
+    esfera(0.08, 1.31, -0.14, 0.08, 0.08, 0.07),
+  ];
+  g.add(new THREE.Mesh(juntarColorido(barba), tintaDaMalha()));
+  // O gorro: um cone só, curvo, que afina e tomba para trás (um tubo cujo
+  // raio diminui até a ponta — dois cones soltos deixavam duas pontas), com
+  // barra de pele e pompom.
+  const curvaGorro = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 1.74, 0), new THREE.Vector3(0, 1.96, -0.05),
+    new THREE.Vector3(0, 2.1, -0.16), new THREE.Vector3(0, 2.14, -0.32),
+  ]);
+  const TUBOS = 18, LADOS = 12;
+  const cone = new THREE.TubeGeometry(curvaGorro, TUBOS, 0.22, LADOS);
+  const pos = cone.attributes.position;
+  const centro = new THREE.Vector3();
+  for (let k = 0; k < pos.count; k++) {
+    const t = Math.floor(k / (LADOS + 1)) / TUBOS;
+    curvaGorro.getPoint(t, centro);
+    const escala = Math.max(0.03, 1 - t * 0.98);
+    pos.setXYZ(k, centro.x + (pos.getX(k) - centro.x) * escala, centro.y + (pos.getY(k) - centro.y) * escala, centro.z + (pos.getZ(k) - centro.z) * escala);
+  }
+  cone.computeVertexNormals();
+  const fim = curvaGorro.getPoint(1);
+  const gorro = [
+    [cone, new THREE.Matrix4(), R],
+    [new THREE.CylinderGeometry(0.235, 0.24, 0.12, 16), naPosicao(0, 1.7, 0), BR],
+    esfera(fim.x, fim.y - 0.01, fim.z - 0.04, 0.09, 0.09, 0.09, BR),
+  ];
+  g.add(new THREE.Mesh(juntarColorido(gorro), tintaDaMalha()));
+  g.children.forEach((m) => { m.castShadow = true; });
+  return g;
+}
+
+// Trenó: duas laterais vermelhas de ponta enrolada, patins dourados, um saco
+// de presentes e alguns embrulhos espiando por cima. A frente é +Z.
+function sleigh() {
+  const g = new THREE.Group();
+  const perfil = new THREE.Shape();
+  perfil.moveTo(-0.95, 0.25);
+  perfil.lineTo(0.7, 0.25);
+  perfil.quadraticCurveTo(1.08, 0.25, 1.08, 0.72);
+  perfil.quadraticCurveTo(1.0, 0.86, 0.88, 0.78);
+  perfil.quadraticCurveTo(0.8, 0.52, 0.45, 0.52);
+  perfil.lineTo(-0.3, 0.52);
+  perfil.quadraticCurveTo(-0.55, 0.98, -0.95, 0.98);
+  perfil.closePath();
+  const lado = new THREE.ExtrudeGeometry(perfil, { depth: 0.07, bevelEnabled: false });
+  lado.rotateY(-Math.PI / 2);                  // o comprimento passa a correr em Z
+  const lateral = (x) => lado.clone().translate(x, 0, 0);
+  const laterais = new THREE.Mesh(juntar([[lateral(0.31), new THREE.Matrix4()], [lateral(-0.38), new THREE.Matrix4()]]), mat(VERMELHO_NATAL));
+  laterais.castShadow = true;
+  g.add(laterais);
+  const chao = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.07, 1.75), mat(0x7a1f2b));
+  chao.position.set(0, 0.29, 0.05);
+  g.add(chao);
+
+  // Os patins: um tubo dourado que enrola na frente, e dois apoios.
+  const patins = [];
+  for (const x of [-0.37, 0.37]) {
+    const curva = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x, 0.1, -1.0), new THREE.Vector3(x, 0.08, 0.7), new THREE.Vector3(x, 0.18, 1.05),
+      new THREE.Vector3(x, 0.45, 1.18), new THREE.Vector3(x, 0.66, 1.06),
+    ]);
+    patins.push([new THREE.TubeGeometry(curva, 14, 0.04, 6), new THREE.Matrix4()]);
+    for (const z of [-0.6, 0.45]) patins.push([new THREE.BoxGeometry(0.06, 0.2, 0.08), naPosicao(x, 0.19, z)]);
+  }
+  g.add(new THREE.Mesh(juntar(patins), mat(OURO_NATAL)));
+  const pontas = [-0.34, 0.34].map((x) => [new THREE.SphereGeometry(0.07, 8, 6), naPosicao(x, 0.84, 1.0)]);
+  g.add(new THREE.Mesh(juntar(pontas), mat(OURO_NATAL)));
+
+  // O saco de presentes, amarrado em cima, e os embrulhos que sobram.
+  const saco = new THREE.SphereGeometry(0.42, 10, 8);
+  saco.scale(1, 0.95, 1.05);
+  const sacoMalha = new THREE.Mesh(juntar([[saco, naPosicao(0, 0.7, -0.25)], [new THREE.CylinderGeometry(0.1, 0.18, 0.2, 8), naPosicao(0, 1.14, -0.25)]]), mat(0xa8744a));
+  sacoMalha.castShadow = true;
+  g.add(sacoMalha);
+  const amarra = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 5, 12), mat(OURO_NATAL));
+  amarra.rotation.x = Math.PI / 2;
+  amarra.position.set(0, 1.07, -0.25);
+  g.add(amarra);
+  const embrulhos = [
+    ...pecasDePresente(0.05, 0.3, 0.45, 0.42, 0.34, 0.4, ...pick(PRESENTES), 0.3),
+    ...pecasDePresente(-0.02, 0.62, 0.32, 0.28, 0.26, 0.28, ...pick(PRESENTES), -0.5),
+  ];
+  g.add(new THREE.Mesh(juntarColorido(embrulhos), tintaDaMalha()));
+  return g;
+}
+
+// Rena: corpo de barril com a barriga clara, pescoço e cabeça de focinho
+// fino, orelhas grandes, pernas de duas partes com casco, rabinho branco,
+// arreio vermelho com sininhos, galhada de três pontas e o nariz vermelho
+// aceso. Olha para +X.
+function reindeer() {
+  const g = new THREE.Group();
+  const bola = new THREE.SphereGeometry(1, 10, 8);
+  const PELO = 0xa8693a, ESCURO = 0x8a5230, CLARO = 0xefd9b4, CASCO = 0x3a2b24, PRETO = 0x2b2530;
+  const esfera = (x, y, z, sx, sy = sx, sz = sx, cor = PELO, rx = 0, ry = 0, rz = 0) => [bola, posicionar(x, y, z, rx, ry, rz, sx, sy, sz), cor];
+  // Um segmento de cilindro de `a` (mais grosso) até `b`.
+  const seg = (a, b, r1, r2, cor, lados = 7) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+    return [new THREE.CylinderGeometry(r1, r2, A.distanceTo(B), lados), apontar(A.clone().add(B).multiplyScalar(0.5), A.clone().sub(B)), cor];
+  };
+
+  const pecas = [
+    // O corpo: peito, tronco e garupa, e a barriga clara por baixo.
+    esfera(0.3, 0.9, 0, 0.3, 0.34, 0.27),
+    esfera(0, 0.86, 0, 0.5, 0.31, 0.27),
+    esfera(-0.34, 0.88, 0, 0.3, 0.33, 0.27, ESCURO),
+    esfera(0.04, 0.68, 0, 0.44, 0.15, 0.2, CLARO),
+    // O pescoço, mais fino em cima, e a cabeça.
+    seg([0.46, 0.96, 0], [0.64, 1.4, 0], 0.16, 0.1, PELO, 8),
+    esfera(0.7, 1.47, 0, 0.21, 0.17, 0.15, PELO, 0, 0, -0.15),
+    esfera(0.89, 1.4, 0, 0.16, 0.095, 0.095, CLARO, 0, 0, -0.2),
+    // As orelhas e os olhos.
+    [new THREE.ConeGeometry(0.06, 0.22, 6), posicionar(0.62, 1.6, 0.17, 0.9, 0, 0.35), PELO],
+    [new THREE.ConeGeometry(0.06, 0.22, 6), posicionar(0.62, 1.6, -0.17, -0.9, 0, 0.35), PELO],
+    esfera(0.8, 1.52, 0.125, 0.032, 0.04, 0.025, PRETO),
+    esfera(0.8, 1.52, -0.125, 0.032, 0.04, 0.025, PRETO),
+    // O rabinho branco.
+    esfera(-0.62, 0.98, 0, 0.08, 0.1, 0.07, 0xffffff, 0, 0, 0.6),
+  ];
+  // As pernas: de frente retas, de trás dobradas no jarrete; cascos escuros.
+  for (const z of [-0.13, 0.13]) {
+    pecas.push(seg([0.36, 0.74, z], [0.38, 0.4, z], 0.075, 0.05, PELO));
+    pecas.push(seg([0.38, 0.4, z], [0.4, 0.07, z], 0.05, 0.04, ESCURO));
+    pecas.push([new THREE.CylinderGeometry(0.05, 0.06, 0.07, 7), naPosicao(0.4, 0.035, z), CASCO]);
+    pecas.push(seg([-0.36, 0.78, z], [-0.5, 0.45, z], 0.1, 0.055, PELO));
+    pecas.push(seg([-0.5, 0.45, z], [-0.4, 0.07, z], 0.055, 0.04, ESCURO));
+    pecas.push([new THREE.CylinderGeometry(0.05, 0.06, 0.07, 7), naPosicao(-0.4, 0.035, z), CASCO]);
+  }
+  // O arreio: duas tiras em volta do corpo, a coleira e os sininhos.
+  const tira = (x, r) => {
+    const t = new THREE.TorusGeometry(r, 0.032, 5, 16);
+    pecas.push([t, posicionar(x, 0.86, 0, 0, Math.PI / 2, 0, 1.0, 1.12, 1), VERMELHO_NATAL]);
+  };
+  tira(0.32, 0.28);
+  tira(-0.05, 0.29);
+  pecas.push([new THREE.TorusGeometry(0.13, 0.025, 5, 12), posicionar(0.54, 1.16, 0, 0.45, Math.PI / 2, 0), VERMELHO_NATAL]);
+  for (const [x, y] of [[0.32, 0.58], [-0.05, 0.575]]) pecas.push(esfera(x, y, 0, 0.05, 0.05, 0.05, OURO_NATAL));
+  pecas.push(esfera(0.6, 1.07, 0, 0.055, 0.055, 0.055, OURO_NATAL));
+  g.add(new THREE.Mesh(juntarColorido(pecas), tintaDaMalha()));
+
+  // A galhada: galho principal que curva para trás e três pontas para cima.
+  const galhos = [];
+  for (const s of [-1, 1]) {
+    const principal = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.66, 1.56, s * 0.07), new THREE.Vector3(0.58, 1.78, s * 0.15),
+      new THREE.Vector3(0.46, 2.0, s * 0.22), new THREE.Vector3(0.36, 2.2, s * 0.22),
+    ]);
+    galhos.push([new THREE.TubeGeometry(principal, 10, 0.034, 5), new THREE.Matrix4()]);
+    for (const [t, dx, dy, dz] of [[0.3, 0.16, 0.16, 0.06], [0.6, 0.18, 0.2, 0.05], [0.88, -0.02, 0.2, 0.0]]) {
+      const de = principal.getPoint(t);
+      const ponta = new THREE.Vector3(de.x + dx, de.y + dy, de.z + s * dz);
+      galhos.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3([de, ponta]), 4, 0.024, 5), new THREE.Matrix4()]);
+    }
+  }
+  g.add(new THREE.Mesh(juntar(galhos), mat(0xd9b98a)));
+  // O nariz vermelho, aceso.
+  const nariz = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), luz(0xff2d2d, 1.2));
+  nariz.position.set(1.04, 1.36, 0);
+  g.add(nariz);
+  g.children.forEach((m) => { m.castShadow = true; });
+  return g;
+}
+
+// O telhado de duas águas com neve em cima, para as casinhas: `L` e `P` são
+// a largura e a profundidade da casa, `A` a altura das paredes. Devolve
+// peças de `juntarColorido`.
+function telhadoNevado(L, A, P, subida, cor) {
+  const vao = L / 2 + 0.15;
+  const ang = Math.atan2(subida, vao);
+  const comp = Math.hypot(vao, subida);
+  const pecas = [];
+  for (const lado of [-1, 1]) {
+    const pai = posicionar(lado * vao / 2, A - 0.05 + subida / 2, 0, 0, 0, -lado * ang);
+    pecas.push([new THREE.BoxGeometry(comp + 0.08, 0.1, P + 0.3), pai, cor]);
+    pecas.push([new THREE.BoxGeometry(comp - 0.1, 0.1, P + 0.34), pai.clone().multiply(naPosicao(-lado * 0.05, 0.08, 0)), 0xffffff]);
+  }
+  return { pecas, vao };
+}
+
+// Casinha de Natal: parede numa cor clara de bala, telhado vermelho ou verde
+// coberto de neve, pingentes de gelo na beirada, porta com guirlanda, janelas
+// acesas de caixilho branco, chaminé, fio de luzinhas e um pinheirinho
+// enfeitado ao lado. Cada uma sai de uma cor. A frente é +Z.
+function christmasHouse() {
+  const g = new THREE.Group();
+  const L = 1.3, A = 0.85, P = 1.05;
+  const parede = pick([0xfff0d6, 0xffd6e0, 0xd6ecff, 0xe4f5d6, 0xfff3b8]);
+  const [telhado, porta] = pick([[VERMELHO_NATAL, VERDE_NATAL], [VERDE_NATAL, VERMELHO_NATAL], [0x3a86ff, VERMELHO_NATAL]]);
+  const corpo = new THREE.Mesh(new THREE.BoxGeometry(L, A, P), mat(parede));
+  corpo.position.y = A / 2;
+  corpo.castShadow = true;
+  g.add(corpo);
+
+  const subida = 0.62;
+  const { pecas, vao } = telhadoNevado(L, A, P, subida, telhado);
+  g.add(new THREE.Mesh(juntarColorido(pecas), tintaDaMalha()));
+  // As empenas, na cor da parede.
+  const tri = new THREE.Shape();
+  tri.moveTo(-L / 2, A); tri.lineTo(L / 2, A); tri.lineTo(0, A + subida * (L / 2) / vao - 0.02); tri.closePath();
+  const triGeo = new THREE.ShapeGeometry(tri);
+  for (const lado of [-1, 1]) {
+    const empena = new THREE.Mesh(triGeo, mat(parede, { side: THREE.DoubleSide }));
+    empena.position.z = lado * P / 2;
+    g.add(empena);
+  }
+
+  const frente = P / 2 + 0.03;
+  // Porta com guirlanda e degrau; janelas de luz acesa dos dois lados.
+  const frente3d = [
+    [new THREE.BoxGeometry(0.3, 0.56, 0.05), naPosicao(0, 0.28, frente), porta],
+    [new THREE.BoxGeometry(0.4, 0.05, 0.14), naPosicao(0, 0.025, frente + 0.06), 0xc9c3d6],
+    [new THREE.SphereGeometry(0.028, 6, 5), naPosicao(0.09, 0.28, frente + 0.04), OURO_NATAL],
+  ];
+  const guirlanda = new THREE.TorusGeometry(0.095, 0.028, 6, 14);
+  frente3d.push([guirlanda, naPosicao(0, 0.46, frente + 0.04), VERDE_NATAL]);
+  frente3d.push([new THREE.SphereGeometry(0.035, 6, 5), naPosicao(0, 0.38, frente + 0.065), VERMELHO_NATAL]);
+  g.add(new THREE.Mesh(juntarColorido(frente3d), tintaDaMalha()));
+  for (const x of [-0.42, 0.42]) {
+    const vidro = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.05), luz(0xffd37a, 1.1));
+    vidro.position.set(x, 0.5, frente);
+    g.add(vidro);
+    const moldura = [
+      [new THREE.BoxGeometry(0.34, 0.035, 0.06), naPosicao(x, 0.5, frente + 0.01)],
+      [new THREE.BoxGeometry(0.035, 0.34, 0.06), naPosicao(x, 0.5, frente + 0.01)],
+      [new THREE.BoxGeometry(0.4, 0.05, 0.1), naPosicao(x, 0.34, frente + 0.03)],
+      [new THREE.BoxGeometry(0.05, 0.34, 0.06), naPosicao(x - 0.19, 0.5, frente + 0.01)],
+      [new THREE.BoxGeometry(0.05, 0.34, 0.06), naPosicao(x + 0.19, 0.5, frente + 0.01)],
+    ];
+    g.add(new THREE.Mesh(juntar(moldura), mat(0xffffff)));
+  }
+
+  // A chaminé com neve e uma baforada de fumaça.
+  const chamine = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.5, 0.24), mat(0xb5523b));
+  chamine.position.set(0.38, A + 0.56, -0.2);
+  g.add(chamine);
+  const capa = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.32), mat(0xffffff));
+  capa.position.set(0.38, A + 0.84, -0.2);
+  g.add(capa);
+  const fumaca = new THREE.Mesh(new THREE.IcosahedronGeometry(0.1, 0), mat(0xe9eef7, { transparent: true, opacity: 0.85 }));
+  fumaca.position.set(0.44, A + 1.08, -0.2);
+  g.add(fumaca);
+
+  // O fio de luzinhas e os pingentes, na beirada da frente.
+  const luzinhas = [], pingentes = [];
+  const CORES = [VERMELHO_NATAL, OURO_NATAL, 0x3a86ff, 0x2fcf6b];
+  const pingo = new THREE.ConeGeometry(1, 1, 5);
+  pingo.rotateX(Math.PI);
+  pingo.translate(0, -0.5, 0);
+  for (let k = -4; k <= 4; k++) {
+    const x = k * 0.17;
+    const y = A - 0.05 + subida * (1 - Math.abs(x) / vao) - 0.05;
+    luzinhas.push([new THREE.SphereGeometry(0.036, 6, 5), naPosicao(x, y, P / 2 + 0.17), CORES[(k + 4) % 4]]);
+    if (k % 2) pingentes.push([pingo, new THREE.Matrix4().compose(new THREE.Vector3(x + 0.085, y - 0.02, P / 2 + 0.16), new THREE.Quaternion(), new THREE.Vector3(0.03, 0.12 + (k % 3) * 0.03, 0.03))]);
+  }
+  g.add(new THREE.Mesh(juntarColorido(luzinhas), tintaDaMalha({ emissive: 0x444444 })));
+  g.add(new THREE.Mesh(juntar(pingentes), mat(0xdff4ff, { transparent: true, opacity: 0.85 })));
+
+  // O pinheirinho enfeitado ao lado, com a estrelinha, e a neve em volta.
+  const pinheiro = [
+    [new THREE.ConeGeometry(0.26, 0.42, 8), naPosicao(0.92, 0.4, 0.5), VERDE_NATAL],
+    [new THREE.ConeGeometry(0.2, 0.36, 8), naPosicao(0.92, 0.66, 0.5), VERDE_NATAL],
+    [new THREE.SphereGeometry(0.04, 6, 5), naPosicao(0.8, 0.34, 0.64), VERMELHO_NATAL],
+    [new THREE.SphereGeometry(0.04, 6, 5), naPosicao(1.0, 0.5, 0.62), OURO_NATAL],
+    [new THREE.SphereGeometry(0.04, 6, 5), naPosicao(0.88, 0.62, 0.66), 0x3a86ff],
+    [new THREE.CylinderGeometry(0.04, 0.05, 0.2, 5), naPosicao(0.92, 0.1, 0.5), 0x6b4a35],
+  ];
+  g.add(new THREE.Mesh(juntarColorido(pinheiro), tintaDaMalha()));
+  const estrela = new THREE.Mesh(estrelaDeNatal(0.1, 0.045, 0.04), luz(0xffd84a, 1));
+  estrela.position.set(0.92, 0.92, 0.5);
+  g.add(estrela);
+  const monte = new THREE.SphereGeometry(1.1, 12, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+  monte.scale(1, 0.1, 0.95);
+  g.add(new THREE.Mesh(monte, mat(0xffffff)));
+  return g;
+}
+
+// Elfo de Natal: duende de cabeça grande, orelhas pontudas, túnica verde
+// de cinto vermelho, meias listradas, sapatos de ponta enrolada e gorro
+// verde com sininho dourado na ponta. Uma mão acena e a outra segura um
+// presente. A frente é +Z.
+function elf() {
+  const g = new THREE.Group();
+  const bola = new THREE.SphereGeometry(1, 10, 8);
+  const PELE = 0xffd2b0, PRETO = 0x2b2530;
+  const roupa = pick([0x2a9d5c, 0x1f8a4c, 0x2f9e6b]);
+  const barra = pick([VERMELHO_NATAL, 0xff7bac, 0x3a86ff]);
+  const esfera = (x, y, z, sx, sy = sx, sz = sx, cor = PELE, rx = 0, ry = 0, rz = 0) => [bola, posicionar(x, y, z, rx, ry, rz, sx, sy, sz), cor];
+  const seg = (a, b, r1, r2, cor) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+    return [new THREE.CylinderGeometry(r1, r2, A.distanceTo(B), 8), apontar(A.clone().add(B).multiplyScalar(0.5), A.clone().sub(B)), cor];
+  };
+  const pecas = [];
+
+  // Pernas de meia listrada e sapatos de ponta enrolada com sininho.
+  for (const x of [-0.1, 0.1]) {
+    pecas.push(seg([x, 0.46, 0], [x, 0.36, 0], 0.062, 0.062, VERMELHO_NATAL));
+    pecas.push(seg([x, 0.36, 0], [x, 0.26, 0], 0.062, 0.062, 0xffffff));
+    pecas.push(seg([x, 0.26, 0], [x, 0.16, 0.01], 0.062, 0.062, VERMELHO_NATAL));
+    pecas.push(esfera(x, 0.08, 0.06, 0.085, 0.06, 0.13, 0x7a4a2a));
+    pecas.push([new THREE.ConeGeometry(0.04, 0.18, 6), posicionar(x, 0.12, 0.2, 1.1, 0, 0), 0x7a4a2a]);
+    pecas.push(esfera(x, 0.2, 0.28, 0.032, 0.032, 0.032, OURO_NATAL));
+  }
+  // A túnica: um torno curto, a barra de pele, o cinto e a gola.
+  const perfil = [[0.001, 0.38], [0.27, 0.4], [0.25, 0.55], [0.2, 0.75], [0.15, 0.88], [0.001, 0.9]].map(([r, y]) => new THREE.Vector2(r, y));
+  const tunica = new THREE.Mesh(new THREE.LatheGeometry(perfil, 12), mat(roupa));
+  tunica.castShadow = true;
+  g.add(tunica);
+  const bainha = new THREE.TorusGeometry(0.265, 0.035, 6, 16);
+  bainha.rotateX(Math.PI / 2);
+  pecas.push([bainha, naPosicao(0, 0.41, 0), barra]);
+  const cinto = new THREE.TorusGeometry(0.235, 0.04, 6, 16);
+  cinto.rotateX(Math.PI / 2);
+  pecas.push([cinto, naPosicao(0, 0.58, 0), 0x4a2f22]);
+  pecas.push([new THREE.BoxGeometry(0.1, 0.09, 0.04), naPosicao(0, 0.58, 0.245), OURO_NATAL]);
+  const gola = new THREE.TorusGeometry(0.15, 0.04, 6, 14);
+  gola.rotateX(Math.PI / 2);
+  pecas.push([gola, naPosicao(0, 0.88, 0), barra]);
+  for (const y of [0.7, 0.8]) pecas.push(esfera(0, y, 0.19 - (y - 0.7) * 0.4, 0.022, 0.022, 0.022, OURO_NATAL));
+  // Braços: o direito acena, o esquerdo segura o presente.
+  const ombroD = [0.17, 0.82, 0], maoD = [0.4, 1.14, 0.06];
+  pecas.push(seg(ombroD, maoD, 0.065, 0.055, roupa));
+  pecas.push(esfera(...maoD, 0.06, 0.06, 0.06, PELE));
+  pecas.push(esfera(0.34, 1.07, 0.05, 0.07, 0.04, 0.07, 0xffffff));
+  const ombroE = [-0.17, 0.82, 0], maoE = [-0.3, 0.56, 0.17];
+  pecas.push(seg(ombroE, maoE, 0.065, 0.055, roupa));
+  pecas.push(esfera(...maoE, 0.06, 0.06, 0.06, PELE));
+  pecas.push(...pecasDePresente(-0.3, 0.37, 0.2, 0.2, 0.17, 0.2, ...pick(PRESENTES), 0.4));
+  g.add(new THREE.Mesh(juntarColorido(pecas), tintaDaMalha()));
+
+  // A cabeça: grande, bochechas coradas, nariz, olhos, sorriso e orelhas pontudas.
+  const sorriso = new THREE.TorusGeometry(0.06, 0.013, 4, 10, Math.PI);
+  const cabeca = [
+    esfera(0, 1.02, 0, 0.26, 0.24, 0.24),
+    esfera(-0.15, 0.97, 0.16, 0.06, 0.045, 0.03, 0xff9aa5),
+    esfera(0.15, 0.97, 0.16, 0.06, 0.045, 0.03, 0xff9aa5),
+    esfera(0, 0.99, 0.235, 0.038, 0.036, 0.036, 0xff8f8f),
+    esfera(-0.09, 1.06, 0.21, 0.034, 0.045, 0.025, PRETO),
+    esfera(0.09, 1.06, 0.21, 0.034, 0.045, 0.025, PRETO),
+    esfera(-0.1, 1.075, 0.23, 0.012, 0.012, 0.012, 0xffffff),
+    esfera(0.08, 1.075, 0.23, 0.012, 0.012, 0.012, 0xffffff),
+    [sorriso, posicionar(0, 0.955, 0.225, 0, 0, Math.PI), PRETO],
+    // O cabelo ruivo, saindo de baixo do gorro.
+    esfera(-0.22, 1.08, -0.02, 0.07, 0.09, 0.08, 0xd9672b),
+    esfera(0.22, 1.08, -0.02, 0.07, 0.09, 0.08, 0xd9672b),
+    esfera(0, 1.05, -0.17, 0.2, 0.17, 0.1, 0xd9672b),
+  ];
+  for (const s of [-1, 1]) {
+    const dir = new THREE.Vector3(s * 0.88, 0.48, 0);
+    cabeca.push([new THREE.ConeGeometry(0.06, 0.26, 6), apontar(new THREE.Vector3(s * 0.31, 1.07, 0).addScaledVector(dir, 0.1), dir), PELE]);
+  }
+  g.add(new THREE.Mesh(juntarColorido(cabeca), tintaDaMalha()));
+
+  // O gorro: um cone curvo que afina e cai para trás, com barra e sininho.
+  const curva = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 1.14, 0), new THREE.Vector3(0, 1.32, -0.03),
+    new THREE.Vector3(0, 1.44, -0.12), new THREE.Vector3(0, 1.4, -0.3),
+  ]);
+  const TUBOS = 16, LADOS = 10;
+  const cone = new THREE.TubeGeometry(curva, TUBOS, 0.25, LADOS);
+  const pos = cone.attributes.position;
+  const centro = new THREE.Vector3();
+  for (let k = 0; k < pos.count; k++) {
+    const t = Math.floor(k / (LADOS + 1)) / TUBOS;
+    curva.getPoint(t, centro);
+    const e = Math.max(0.03, 1 - t * 0.97);
+    pos.setXYZ(k, centro.x + (pos.getX(k) - centro.x) * e, centro.y + (pos.getY(k) - centro.y) * e, centro.z + (pos.getZ(k) - centro.z) * e);
+  }
+  cone.computeVertexNormals();
+  const ponta = curva.getPoint(1);
+  const gorro = [
+    [cone, new THREE.Matrix4(), VERDE_NATAL],
+    [new THREE.CylinderGeometry(0.255, 0.26, 0.09, 14), naPosicao(0, 1.14, 0), barra],
+    esfera(ponta.x, ponta.y - 0.05, ponta.z - 0.02, 0.06, 0.06, 0.06, OURO_NATAL),
+  ];
+  g.add(new THREE.Mesh(juntarColorido(gorro), tintaDaMalha()));
+  g.children.forEach((m) => { m.castShadow = true; });
+  return g;
+}
+
 const DECORATIONS = {
   tree, pineTree, mushroom, glowMushroom, crystal, flower, flowerPatch,
   lollipop, cupcake, candyCane, sprinkles, chocolate,
@@ -4968,12 +5717,19 @@ const DECORATIONS = {
   cottage, lamppost, well,
   autumnTree, leafPile, pumpkin,
   jungleTree, bigJungleTree, hangingVine,
+  christmasTree, santaWorkshop, giftStack, santa, sleigh, reindeer,
+  christmasHouse, elf,
 };
 
 // `nomes` deixa a pista pedir um conjunto específico — é como a Praia põe
 // enfeite de areia num lado e de mar no outro.
 export function createDecoration(track, nomes = track.decorations) {
-  const build = DECORATIONS[pick(nomes)] || tree;
+  // Os raros (`track.raros`: { modelo: chance }) são sorteados antes da
+  // lista, só quando a pista pede a lista dela: o Papai Noel do Polo Norte
+  // aparece uma vez a cada muitas.
+  const raro = nomes === track.decorations && track.raros
+    ? Object.entries(track.raros).find(([, chance]) => Math.random() < chance)?.[0] : null;
+  const build = DECORATIONS[raro || pick(nomes)] || tree;
   const deco = build();
   deco.scale.setScalar(0.75 + Math.random() * 0.6);
   deco.rotation.y = Math.random() * Math.PI;
@@ -5421,6 +6177,7 @@ const OBSTACLES = {
   lavaBoulder, iceBlock, meteor,
   popcornBox, barrel, crate, stalagmite,
   pumpkin, logObstacle, vineTangle,
+  giftBox,
 };
 
 // A barra de saltar vale em **toda** pista: além dos obstáculos que são a
@@ -5478,7 +6235,7 @@ const meiaCortina = (faixas) => POSTE_X + (faixas - 1) * (ENTRE_FAIXAS / 2);
 
 const CORTINAS = {
   campo: 'folhas', frutas: 'folhas', selva: 'folhas', outono: 'folhas', bruma: 'folhas', oceano: 'folhas',
-  geada: 'pingentes', caverna: 'pingentes', vulcao: 'pingentes',
+  geada: 'pingentes', polo: 'pingentes', caverna: 'pingentes', vulcao: 'pingentes',
   vilarejo: 'lanternas', noite: 'lanternas', parque: 'lanternas', espaco: 'lanternas',
 };
 
@@ -5492,6 +6249,7 @@ const PINGENTE = {
   geada: { cor: 0xcdeeff, trave: 0xeef8ff, neve: true },
   caverna: { cor: 0xa99bd6, trave: 0x6b6478, neve: false },
   vulcao: { cor: 0x5a5262, trave: 0x3b3340, neve: false, brasa: 0xff6b1f },
+  polo: { cor: 0xdff4ff, trave: 0xd62839, neve: true },
 };
 
 // Uma corda que cede no meio, de poste a poste.
@@ -5685,6 +6443,7 @@ const BARRIER_LOOKS = {
   vilarejo: { bar: 0xb08a5c, post: 0x8a6a44, warn: 0xffb02e, top: 'flor' },
   outono: { bar: 0x8a5c3c, post: 0x6b4a35, warn: 0xe0a83f, top: 'folha' },
   selva: { bar: 0x5c3f2c, post: 0x3f7d4d, warn: 0xffd166, top: 'cipo' },
+  polo:  { bar: 0xd62839, post: 0xffffff, warn: 0x2fcf6b, top: 'presente' },
 };
 
 // Setas chapadas no chão, apontando para a barreira: o aviso que a criança
@@ -5754,6 +6513,11 @@ const BARRIER_TOPS = {
       new THREE.DodecahedronGeometry(0.16, 0),
       mat(cor, { emissive: cor, emissiveIntensity: 1.05 })
     );
+  },
+  presente: () => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(juntarColorido(pecasDePresente(0, 0, 0, 0.3, 0.26, 0.3, ...pick(PRESENTES))), tintaDaMalha()));
+    return g;
   },
   gelo: () => {
     const cor = pick(GELO);
@@ -7035,6 +7799,65 @@ export function createRainbow() {
     rainbow.add(arc);
   });
   return rainbow;
+}
+
+// --- Trechos especiais (ver World.spawnTrechoRow) ---------------------------
+
+const ARCO_CORES = [0xff7b9c, 0xffb26b, 0xffe66b, 0x8ce99a, 0x74c0fc, 0xb197fc];
+
+// Um arco-íris de verdade por cima da estrada: seis faixas em meia-volta,
+// com um tufo de nuvem em cada pé. Vários seguidos viram o túnel da ponte.
+export function createRainbowArch() {
+  const g = new THREE.Group();
+  ARCO_CORES.forEach((cor, i) => {
+    const faixa = new THREE.Mesh(
+      new THREE.TorusGeometry(7.8 - i * 0.26, 0.14, 6, 36, Math.PI),
+      new THREE.MeshLambertMaterial({ color: cor, emissive: cor, emissiveIntensity: 0.35, flatShading: true, transparent: true })
+    );
+    g.add(faixa);
+  });
+  const nuvem = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.25, flatShading: true, transparent: true });
+  for (const lado of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const bola = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62 - i * 0.12, 1), nuvem);
+      bola.position.set(lado * (6.8 + i * 0.5), 0.35 + (i % 2) * 0.2, (i - 1) * 0.35);
+      g.add(bola);
+    }
+  }
+  g.userData.arco = true;
+  return g;
+}
+
+// O chão da ponte: seis faixas de cor ao comprido da estrada. Tem 1 de
+// comprimento, de z = -1 a 0 — quem usa estica em z (ver World).
+let tapeteGeo = null;
+let tapeteMat = null;
+export function createRainbowFloor() {
+  if (!tapeteGeo) {
+    // Fora do navegador (o `npm run check`) não há canvas: sai sem as cores.
+    let textura = null;
+    if (typeof document !== 'undefined') {
+      const tela = document.createElement('canvas');
+      tela.width = 6;
+      tela.height = 1;
+      const pincel = tela.getContext('2d');
+      ARCO_CORES.forEach((cor, i) => {
+        pincel.fillStyle = `#${cor.toString(16).padStart(6, '0')}`;
+        pincel.fillRect(i, 0, 1, 1);
+      });
+      textura = new THREE.CanvasTexture(tela);
+      textura.magFilter = THREE.NearestFilter;
+      textura.colorSpace = THREE.SRGBColorSpace;
+    }
+    tapeteGeo = new THREE.PlaneGeometry(12.2, 1);   // as cinco faixas da ponte
+    tapeteGeo.rotateX(-Math.PI / 2);
+    tapeteGeo.translate(0, 0, -0.5);
+    tapeteMat = new THREE.MeshLambertMaterial({
+      map: textura, emissive: 0xffffff, emissiveIntensity: 0.18,
+      polygonOffset: true, polygonOffsetFactor: -2,
+    });
+  }
+  return new THREE.Mesh(tapeteGeo, tapeteMat);
 }
 
 // Lua cheia com crateras, para a pista da noite.
