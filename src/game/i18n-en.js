@@ -580,6 +580,7 @@ export const EN = {
   'Bateu! Vamos de novo 💗': 'You hit it! Once more 💗',
   'Ops! Aqui não dói 💗': "Oops! Nothing hurts in here 💗",
   'Quase!': 'So close!',
+  '💗 Mais uma chance ({n})': '💗 One more chance ({n})',
   '✅ Pronto': '✅ Done',
   '🧹 Remover enfeite': '🧹 Remove accessory',
   '⬅️ Toque na seta da esquerda': '⬅️ Tap the left arrow',

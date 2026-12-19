@@ -18,6 +18,7 @@ import { LEVEL_COUNT, levelData } from './levels.js';
 import { World } from './world.js';
 import { createRainbowTrail, updateRainbowTrail, resetRainbowTrail } from '../models/rainbowTrail.js';
 import { POWERUPS, powerLevelMultiplier } from '../models/powerups.js';
+import { CHANCE, podeComprarChance, comprarChance } from './chance.js';
 import { createGlow } from '../models/collectibles.js';
 import { createHeartsToKey, updateHeartsToKey, disposeHeartsToKey } from '../models/keyReward.js';
 import { createAuras, updateAuras, FLASH_TIME } from '../models/auras.js';
@@ -980,6 +981,8 @@ export class Game {
     this.beatRecord = false;
     // `extraLives` é a Lulu, que é bebê e corre com uma vida a mais.
     this.lives = START_LIVES + (this.character.extraLives ?? 0);
+    this.chancesUsadas = 0;      // a nova chance paga com corações (ver chance.js)
+    this.chanceAberta = false;
     this.speed = this.mode.startSpeed;
     // `firstHitFree` é o Coco: a casca dura aguenta a primeira trombada.
     this.hitShield = !!this.character.firstHitFree;
@@ -1561,7 +1564,7 @@ export class Game {
   }
 
 
-  endRun({ title, text, html = '' }) {
+  endRun({ title, text, html = '', botoesExtras = [] }) {
     this.state = STATE.OVER;
     this.ui.showPause(false);
     this.saveBest();
@@ -1571,15 +1574,60 @@ export class Game {
       text,
       html,
       buttons: [
-        { label: t('🔁 Jogar de novo'), huge: true, onClick: () => this.start() },
+        ...(botoesExtras),
+        { label: t('🔁 Jogar de novo'), huge: !botoesExtras.length, onClick: () => this.start() },
         { label: t('🏠 Início'), onClick: () => this.showHome(), secondary: true },
       ],
     });
   }
 
+  // Nova chance: com corações na carteira, o fim da corrida ganha um botão
+  // que continua de onde parou (ver chance.js). Devolve o botão, ou `[]`.
+  botaoDaChance() {
+    if (!podeComprarChance(this.save, this.chancesUsadas)) return [];
+    return [{
+      label: t('💗 Mais uma chance ({n})', { n: CHANCE.preco }),
+      huge: true,
+      onClick: () => this.usarChance(),
+    }];
+  }
+
+  // Paga e volta: vida cheia, escudo ligado e a contagem 3, 2, 1 — com a
+  // pista parada, como na volta da pausa. O unicórnio sai exatamente de onde
+  // caiu; o que bateu nele já foi pelos ares (ver `knockAway`).
+  usarChance() {
+    if (this.state !== STATE.OVER || !this.chanceAberta) return;
+    let pagou = false;
+    update((save) => { pagou = comprarChance(save, this.chancesUsadas); });
+    if (!pagou) return;
+    this.chancesUsadas += 1;
+    this.chanceAberta = false;
+
+    this.lives = CHANCE.vidas;
+    this.ui.setLives(this.lives);
+    const escudo = POWERUPS.shield.duration;
+    this.powers.shield = escudo;
+    this.powerDurations.shield = escudo;
+    this.player.invulnerable = 0;
+    this.setBodyVisible(true);
+    this.ui.setPowers([{ id: 'shield', emoji: POWERUPS.shield.emoji, ratio: 1 }]);
+    music.setSparkle(true);
+
+    this.state = STATE.PLAYING;
+    this.ui.hideOverlay();
+    this.ui.showRush(this.isFastHere(), this.rush);
+    music.play(this.track.id);
+    this.clock.getDelta();
+    sfx.star();
+    this.largar(() => this.ui.showPause(true), { retomando: true });
+  }
+
   gameOver() {
     music.cut();
     sfx.gameOver();
+    // Com a bandeja da nova chance aberta, a pista fica parada (ver `parada`
+    // no tick) e o resto da corrida espera pela resposta.
+    this.chanceAberta = this.botaoDaChance().length > 0;
 
     if (this.mode.id === 'levels') {
       this.state = STATE.OVER;
@@ -1592,6 +1640,7 @@ export class Game {
           : 'Faltaram {n} chaves na fase {fase}.',
         { n: this.mode.keys - this.keys, fase: this.level }),
         buttons: [
+          ...this.botaoDaChance(),
           { label: t('🔁 Tentar de novo'), onClick: () => this.startLevel(this.level) },
           { label: t('🗺️ Escolher fase'), onClick: () => this.showLevels(), secondary: true },
         ],
@@ -1607,6 +1656,7 @@ export class Game {
         coracoes: this.hearts,
         pontos: Math.floor(this.score),
       }),
+      botoesExtras: this.botaoDaChance(),
     });
   }
 
@@ -2259,7 +2309,7 @@ export class Game {
     // pista rolando atrás dele tirava a atenção da tampa abrindo.
     // E com uma tela de escolha aberta: a pista corria atrás da lista, sem
     // ninguém olhar, só gastando bateria e quadros.
-    const parada = congelado || resultado || this.screen === 'bau' || this.emTelaDeEscolha();
+    const parada = congelado || resultado || (this.chanceAberta && this.state === STATE.OVER) || this.screen === 'bau' || this.emTelaDeEscolha();
     // O Desacelerador multiplica por cima do resto: a pista toda anda mais
     // devagar, e dá mais tempo de olhar e desviar.
     const devagar = playing && this.powers.slow > 0 ? POWERUPS.slow.speed : 1;

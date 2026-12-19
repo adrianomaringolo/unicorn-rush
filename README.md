@@ -1259,6 +1259,8 @@ estouro visual já é o "uau".
 A bolha **🎀 Loja**, no lobby, abre a loja, com três abas: **🎀 Enfeites**,
 **⬆️ Poderes** (evoluir power-ups, com chaves; `Game.htmlDosPoderes`) e
 **🔄 Trocar** (50 💗 = 1 chave, 500 💗 = 1 baú; regras em `src/game/troca.js`).
+
+**💗 Mais uma chance**: ao perder uma corrida (ou fase) com 300 💗 na carteira, o fim de jogo oferece continuar de onde parou — 3 vidas, escudo de 8 s e a contagem 3, 2, 1. Uma por corrida; regras em `src/game/chance.js`.
 A aba de enfeites é a tela de enfeitar o unicórnio
 escolhido: a grade embaixo e o próprio unicórnio 3D em cima, girando. Cada
 toque num enfeite que já é seu veste ou tira na hora, e a criança vê o
