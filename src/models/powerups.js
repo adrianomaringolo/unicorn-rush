@@ -118,7 +118,7 @@ export const POWERUPS = {
     id: 'double',
     name: 'Dobro',
     emoji: '✖️',
-    color: 0xffd166,
+    color: 0x2fd16b,
     duration: 8,
     // Enquanto dura, cada coração e estrela vale o dobro — e, na pista, eles
     // crescem para o dobro do tamanho (ver World.update): a criança vê o que
@@ -403,34 +403,39 @@ function cloneModel() {
   return g;
 }
 
-// Dobro: duas estrelas iguais, uma na frente da outra — um item que vale por
-// dois, e que lembra o que ele faz com as estrelas da pista.
+// Dobro: um "x2" verde e gordinho, feito de traços redondos. Verde porque
+// nenhum outro item da pista é — coração é rosa, estrela é amarela.
 function doubleModel() {
-  const pontas = 5;
-  const shape = new THREE.Shape();
-  for (let k = 0; k < pontas * 2; k++) {
-    const a = Math.PI / 2 + (k * Math.PI) / pontas;
-    const r = k % 2 ? 0.2 : 0.46;
-    const x = Math.cos(a) * r;
-    const y = Math.sin(a) * r;
-    if (k === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
-  }
-  shape.closePath();
-  const estrela = (cor, brilho) => new THREE.Mesh(
-    new THREE.ExtrudeGeometry(shape, {
-      depth: 0.14, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2,
-    }).center(),
-    mat(cor, { emissive: brilho })
-  );
+  const traco = (pontos, esp, cor, brilho) => {
+    const g = new THREE.Group();
+    for (let k = 0; k < pontos.length - 1; k++) {
+      const [x1, y1] = pontos[k];
+      const [x2, y2] = pontos[k + 1];
+      const comp = Math.hypot(x2 - x1, y2 - y1);
+      const m = new THREE.Mesh(
+        new THREE.CapsuleGeometry(esp, comp, 3, 8),
+        mat(cor, { emissive: brilho })
+      );
+      m.scale.z = 0.7;
+      m.position.set((x1 + x2) / 2, (y1 + y2) / 2, 0);
+      m.rotation.z = Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2;
+      m.castShadow = true;
+      g.add(m);
+    }
+    return g;
+  };
+  const X = [[[-0.62, -0.26], [-0.14, 0.26]], [[-0.62, 0.26], [-0.14, -0.26]]];
+  const DOIS = [[0.1, 0.26], [0.3, 0.42], [0.54, 0.26], [0.52, 0.04], [0.1, -0.42], [0.62, -0.42]];
   const g = new THREE.Group();
-  const tras = estrela(0xff8fb1, 0x5a1030);
-  tras.position.set(0.2, 0.1, -0.12);
-  tras.rotation.z = -0.25;
-  tras.castShadow = true;
-  const frente = estrela(0xffd166, 0x6b4b00);
-  frente.position.set(-0.14, -0.06, 0.1);
-  frente.castShadow = true;
-  g.add(tras, frente);
+  // por baixo, a mesma forma mais grossa e escura: o contorno que a destaca do chão
+  for (const [cor, brilho, esp, z] of [[0x0b6b3a, 0x03281a, 0.17, -0.06], [0x2fd16b, 0x0d5a2c, 0.12, 0.04]]) {
+    const camada = new THREE.Group();
+    for (const par of X) camada.add(traco(par, esp, cor, brilho));
+    camada.add(traco(DOIS, esp, cor, brilho));
+    camada.position.z = z;
+    g.add(camada);
+  }
+  g.scale.setScalar(0.85);
   return g;
 }
 

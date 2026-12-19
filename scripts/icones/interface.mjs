@@ -92,7 +92,7 @@ export const INTERFACE = {
       + branco('M84 46 Q92 40 99 46 Q104 54 92 62 Q105 66 100 78 Q94 88 83 82', 11)),
   },
   check_mark_button: { emoji: '✅', desenho: (c) => botao(c, 'verde', branco('M36 66 L56 86 L94 42', 14)) },
-  multiply: { emoji: '✖️', desenho: (c) => botao(c, 'ouro', branco('M28 52 L50 74 M50 52 L28 74', 10) + branco('M66 54 Q66 40 79 40 Q93 40 93 53 Q93 62 80 72 L66 88 H96', 10)) },
+  multiply: { emoji: '✖️', desenho: (c) => botao(c, 'verde', branco('M28 52 L50 74 M50 52 L28 74', 10) + branco('M66 54 Q66 40 79 40 Q93 40 93 53 Q93 62 80 72 L66 88 H96', 10)) },
   plus: { emoji: '➕', desenho: (c) => botao(c, 'rosa', branco('M64 36 V92 M36 64 H92', 15)) },
   information: {
     emoji: 'ℹ️',
