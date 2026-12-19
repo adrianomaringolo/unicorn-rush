@@ -55,7 +55,7 @@ const DEFAULTS = {
   // O nível de evolução de cada power-up (nunca desce, sem teto) — o jeito
   // de continuar gastando chaves depois de já ter todo mundo (ver
   // Game.showPowerShop e POWER_LEVEL_PERCENT em models/powerups.js).
-  powerLevels: { shield: 0, magnet: 0, boost: 0, feather: 0, clone: 0, slow: 0, bomb: 0 },
+  powerLevels: { shield: 0, magnet: 0, boost: 0, feather: 0, clone: 0, double: 0, bomb: 0 },
   // Os enfeites (models/accessories.js). `coracoes` é a carteira deles: cada
   // coração pego entra aqui **além** de contar para a próxima chave, e
   // gastar daqui não tira chave nenhuma. `null` = save de antes dos
@@ -147,10 +147,26 @@ function migrateEnfeites(save) {
   return save;
 }
 
+// O Desacelerador deu lugar ao Dobro: quem tinha gasto chaves subindo o nível
+// dele chega com esse nível no Dobro, e as contas de quantos já pegou também.
+function migrateDobro(save) {
+  const niveis = save.powerLevels;
+  if (niveis && 'slow' in niveis) {
+    niveis.double = Math.max(niveis.double || 0, niveis.slow || 0);
+    delete niveis.slow;
+  }
+  const pegos = save.stats?.powers;
+  if (pegos && 'slow' in pegos) {
+    pegos.double = (pegos.double || 0) + (pegos.slow || 0);
+    delete pegos.slow;
+  }
+  return save;
+}
+
 function readFrom(key) {
   try {
     const save = merge(DEFAULTS, JSON.parse(localStorage.getItem(key)));
-    return migrateEnfeites(migrateFlatLevels(migrateOldKeys(save)));
+    return migrateDobro(migrateEnfeites(migrateFlatLevels(migrateOldKeys(save))));
   } catch {
     return clone(DEFAULTS);   // aba anônima, save corrompido…
   }

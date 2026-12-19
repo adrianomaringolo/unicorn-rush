@@ -1005,7 +1005,7 @@ export class Game {
     this.truque = null;
     // Segundos restantes de cada efeito (`flash` é só o brilho da vida extra).
     // `startShield` é a Chiclete, que começa dentro da bolha de chiclete.
-    this.powers = { shield: this.character.startShield ?? 0, magnet: 0, boost: 0, clone: 0, slow: 0, flash: 0 };
+    this.powers = { shield: this.character.startShield ?? 0, magnet: 0, boost: 0, clone: 0, double: 0, flash: 0 };
     this.disposeClone();
     // Quanto cada efeito ativo durava **no total**, ao ligar — é contra isto
     // (e não o `duration` de tabela) que a barrinha do HUD mede o que falta.
@@ -1898,7 +1898,9 @@ export class Game {
     // `starValue` é a Estrela: as estrelinhas da pista são parentes dela.
     // `heartValue` é a Pipoca, o par que faltava: ela dobra os corações.
     const valorEstrela = 5 * (this.character.starValue ?? 1);
-    const vale = isStar ? valorEstrela : (this.character.heartValue ?? 1);
+    // O Dobro (power-up) vale por cima de tudo, até da Pipoca e da Estrela.
+    const dobro = this.powers.double > 0 ? POWERUPS.double.multiplier : 1;
+    const vale = (isStar ? valorEstrela : (this.character.heartValue ?? 1)) * dobro;
     this.hearts += vale;
     this.collected += 1;
     this.score += HEART_POINTS * vale;
@@ -2310,16 +2312,13 @@ export class Game {
     // E com uma tela de escolha aberta: a pista corria atrás da lista, sem
     // ninguém olhar, só gastando bateria e quadros.
     const parada = congelado || resultado || (this.chanceAberta && this.state === STATE.OVER) || this.screen === 'bau' || this.emTelaDeEscolha();
-    // O Desacelerador multiplica por cima do resto: a pista toda anda mais
-    // devagar, e dá mais tempo de olhar e desviar.
-    const devagar = playing && this.powers.slow > 0 ? POWERUPS.slow.speed : 1;
     const worldSpeed = playing
-      ? this.speed * (boosting ? POWERUPS.boost.speed : rushing ? RUSH_SPEED : 1) * devagar
+      ? this.speed * (boosting ? POWERUPS.boost.speed : rushing ? RUSH_SPEED : 1)
       : parada ? 0 : this.mode.startSpeed * 0.35;
 
     // No turbo a câmera abre um pouco: dá sensação de velocidade. No ⚡ ela
     // abre menos, porque ali o unicórnio continua no chão.
-    const wantedFov = this.baseFov + (boosting ? 7 : rushing ? 4 : devagar < 1 ? -3 : 0);
+    const wantedFov = this.baseFov + (boosting ? 7 : rushing ? 4 : 0);
     if (Math.abs(this.camera.fov - wantedFov) > 0.05) {
       this.camera.fov += (wantedFov - this.camera.fov) * Math.min(1, 5 * dt);
       this.camera.updateProjectionMatrix();
@@ -2358,6 +2357,8 @@ export class Game {
     // nascia no mesmo ponto lá na frente, empilhando itens e obstáculos
     // uns dentro dos outros até a pista voltar a andar.
     const semItens = pistaDeMenu || this.state === STATE.OVER || parada;
+    // Com o Dobro valendo, os corações e estrelas da pista crescem (World.update).
+    this.world.dobro = playing && this.powers.double > 0;
     this.world.update(dt, worldSpeed, playing ? this.progress : 0, this.elapsed, { semItens });
     if (!congelado) {
       animateUnicorn(this.unicorn, this.elapsed, worldSpeed * 0.14, this.player.grounded, this.powers.feather > 0 || this.player.hover > 0);

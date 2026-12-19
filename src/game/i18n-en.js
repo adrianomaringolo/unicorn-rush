@@ -216,7 +216,7 @@ export const EN = {
   'Turbo': 'Boost',
   'Pena Mágica': 'Magic Feather',
   'Clone': 'Clone',
-  'Desacelerador': 'Slow-down',
+  'Dobro': 'Double',
   'Vida extra': 'Extra life',
   'Bomba Arco-Íris': 'Rainbow Bomb',
   'Invencível!': 'Invincible!',
@@ -224,7 +224,7 @@ export const EN = {
   'Super velocidade!': 'Super speed!',
   'Pulo gigante!': 'Giant jump!',
   'Um clone para ajudar!': 'A clone to help out!',
-  'Mais devagar!': 'Slower!',
+  'Valendo o dobro!': 'Worth double!',
   'Mais uma vida!': 'One more life!',
   'Tudo pelos ares!': 'Everything goes flying!',
 
@@ -315,7 +315,7 @@ export const EN = {
   '🧲 Ímã: os corações vêm sozinhos até você': '🧲 Magnet: the hearts come to you all by themselves',
   '⚡ Turbo: o unicórnio decola e voa por cima': '⚡ Boost: the unicorn takes off and flies over everything',
   '👥 Clone: uma cópia sua corre numa faixa e pega os corações': '👥 Clone: a copy of you runs in another lane and grabs the hearts',
-  '🐢 Desacelerador: o unicórnio corre mais devagar': '🐢 Slow-down: the unicorn runs more slowly',
+  '✖️ Dobro: corações e estrelas ficam grandes e valem o dobro': '✖️ Double: hearts and stars grow big and are worth twice as much',
   '💖 Vida extra: devolve um coração da vida': '💖 Extra life: gives you one of your life hearts back',
   '🌈 A Bomba Arco-Íris some com tudo pela frente!': '🌈 The Rainbow Bomb makes everything ahead disappear!',
   '⚡ Toque no RÁPIDO! Cada unicórnio só acelera nas pistas dele':

@@ -1118,11 +1118,12 @@ com uma argolinha girando em volta):
 | 🪶 | **Pena Mágica** | 8 segundos com o pulo **mais alto e mais longo**: o impulso sobe 40% (a altura vai com o quadrado da velocidade, então já quase dobra) e a gravidade cai 25% enquanto dura, então o unicórnio também **demora bem mais para voltar ao chão** — medido em jogo, cerca de **2,7× mais alto e 2× mais tempo no ar**. As **asas batem quase o dobro mais rápido**, **crescem um pouco** e **mudam de cor para o violeta da pena**, acendendo — o aviso, no próprio personagem, de que o próximo pulo vai ser assim. |
 | 🧲 | **Ímã** | 8 segundos puxando os corações e estrelas por perto. Três **argolas rosa** giram em volta do unicórnio. |
 | ⚡ | **Turbo** | 5 segundos de super velocidade: o unicórnio **decola e passa voando por cima dos obstáculos**, com **anéis dourados** escapando para trás e a câmera abrindo um pouco. Ao acabar, ele pousa sozinho. |
+| ✖️ | **Dobro** | 8 segundos em que cada **coração e estrela vale o dobro** (pontos, corações da carteira e o caminho até a chave) — e, na pista, **eles crescem para o dobro do tamanho**, para a criança ver o que está valendo mais. Vale por cima da Pipoca e da Estrela. Quem tinha subido o nível do antigo 🐢 Desacelerador (que o Dobro substituiu) mantém o nível. |
 | 💖 | **Vida extra** | Devolve uma vida na hora (se já estiver com as três, vira 100 pontos), com um **estouro de anéis rosa**. |
 | 🌈 | **Bomba Arco-Íris** | Uma bola listrada de arco-íris com pavio aceso. Ao pegar, **desintegra todos os obstáculos da pista à frente**. É o mais raro de todos. |
 
-No **modo Livre** só nascem o **Ímã**, o **Turbo** e a **Pena Mágica**. Os
-outros três dependem de coisas que aquele modo não tem: o Escudo e a Bomba
+No **modo Livre** só nascem o **Ímã**, o **Turbo**, a **Pena Mágica** e o
+**Dobro**. Os outros três dependem de coisas que aquele modo não tem: o Escudo e a Bomba
 precisam de obstáculo (um escudo numa pista sem nada para atravessar é uma
 promessa vazia), e a vida extra precisa de vidas. Cada power-up diz do que
 depende, no próprio `powerups.js` (`needsObstacles`, `needsLives`), em vez de
@@ -3202,6 +3203,15 @@ npm run sync-three   # recopia o three.js para vendor/ após atualizar a depend�
 ```
 
 ## Próximos passos possíveis
+
+**Power-ups novos** (ideias que ficaram de fora quando o 🐢 Desacelerador
+deu lugar ao ✖️ Dobro):
+
+- 🍬 **Mágica Doce**: por 8 s, os obstáculos que o unicórnio toca viram
+  corações em vez de causar dano (proteção como o Escudo, mas com recompensa).
+- 🍀 **Trevo da Sorte**: por 8 s, as chaves aparecem muito mais na pista
+  (já existe o `keyLuck` da Pérola). Mexe na economia das chaves.
+
 
 Ideias levantadas avaliando o jogo (nov/2026), do que traz a criança de volta
 ao que deixa a corrida mais viva:

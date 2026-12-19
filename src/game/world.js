@@ -529,7 +529,7 @@ export class World {
 
     // No modo Livre não há obstáculo nem vidas: fica de fora quem depende de
     // um dos dois (ver `needsObstacles` e `needsLives` em powerups.js). Lá só
-    // nascem o Ímã e o Turbo, que são bons de qualquer jeito.
+    // nascem os que servem de qualquer jeito (Ímã, Turbo, Pena, Dobro…).
     const pool = POWERUP_LIST.filter(
       (p) => this.mode.obstacles || !(p.needsObstacles || p.needsLives)
     );
@@ -1059,6 +1059,13 @@ export class World {
           this.entities.splice(i, 1);
         }
         continue;
+      }
+      // O Dobro: corações e estrelas crescem até o dobro enquanto vale, e
+      // voltam ao normal quando acaba — os que nascem durante ele também.
+      if (e.userData.kind === 'heart' || e.userData.kind === 'star') {
+        const alvo = this.dobro ? 2 : 1;
+        const agora = e.scale.x;
+        if (agora !== alvo) e.scale.setScalar(Math.abs(alvo - agora) < 0.01 ? alvo : agora + (alvo - agora) * Math.min(1, 10 * dt));
       }
       if (e.userData.kind !== 'obstacle') {
         e.rotation.y += dt * 2.2;

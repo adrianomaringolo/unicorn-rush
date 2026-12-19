@@ -108,7 +108,9 @@ export const metodosDaMissao = {
     this.screen = 'bau';
     this.ui.showPause(false);
 
-    const premio = sortearPremio(this.save, { enfeites: enfeitesAbertos(ENFEITES), poderes: POWERUP_LIST, figurinhas: this.figurinhasParaOBau() });
+    // A vida extra não tem nível (some da loja de poderes): subir de nível é
+    // o que o prêmio de poder faz, então ela não pode sair do baú.
+    const premio = sortearPremio(this.save, { enfeites: enfeitesAbertos(ENFEITES), poderes: POWERUP_LIST.filter((power) => power.id !== 'life'), figurinhas: this.figurinhasParaOBau() });
     update((save) => {
       save.baus -= 1;
       aplicarPremio(save, premio);

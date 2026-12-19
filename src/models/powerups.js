@@ -114,15 +114,17 @@ export const POWERUPS = {
     opacity: 0.4,
     message: 'Um clone para ajudar!',
   },
-  slow: {
-    id: 'slow',
-    name: 'Desacelerador',
-    emoji: '🐢',
-    color: 0x63e6be,
+  double: {
+    id: 'double',
+    name: 'Dobro',
+    emoji: '✖️',
+    color: 0xffd166,
     duration: 8,
-    speed: 0.6,           // multiplica a velocidade enquanto dura
-    needsObstacles: true, // sem obstáculo não há o que desviar com calma
-    message: 'Mais devagar!',
+    // Enquanto dura, cada coração e estrela vale o dobro — e, na pista, eles
+    // crescem para o dobro do tamanho (ver World.update): a criança vê o que
+    // está valendo mais.
+    multiplier: 2,
+    message: 'Valendo o dobro!',
   },
   life: {
     id: 'life',
@@ -401,38 +403,34 @@ function cloneModel() {
   return g;
 }
 
-// Desacelerador: uma tartaruguinha.
-function slowModel() {
-  const g = new THREE.Group();
-  const casco = new THREE.Mesh(
-    new THREE.SphereGeometry(0.42, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-    mat(0x38c98f, { emissive: 0x0d3d2b })
+// Dobro: duas estrelas iguais, uma na frente da outra — um item que vale por
+// dois, e que lembra o que ele faz com as estrelas da pista.
+function doubleModel() {
+  const pontas = 5;
+  const shape = new THREE.Shape();
+  for (let k = 0; k < pontas * 2; k++) {
+    const a = Math.PI / 2 + (k * Math.PI) / pontas;
+    const r = k % 2 ? 0.2 : 0.46;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (k === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  const estrela = (cor, brilho) => new THREE.Mesh(
+    new THREE.ExtrudeGeometry(shape, {
+      depth: 0.14, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2,
+    }).center(),
+    mat(cor, { emissive: brilho })
   );
-  casco.position.y = -0.1;
-  casco.castShadow = true;
-  g.add(casco);
-  const barriga = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 12), mat(0xffe9a8));
-  barriga.position.y = -0.12;
-  g.add(barriga);
-  for (const [x, z] of [[0, 0], [0.2, 0.12], [-0.2, 0.12], [0.2, -0.12], [-0.2, -0.12]]) {
-    const placa = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 0), mat(0x1f9d6b));
-    placa.position.set(x, 0.24 - (x || z ? 0.1 : 0), z);
-    g.add(placa);
-  }
-  const cabeca = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), mat(0x8ce99a));
-  cabeca.position.set(0.5, -0.02, 0);
-  cabeca.castShadow = true;
-  g.add(cabeca);
-  const olho = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035, 0), new THREE.MeshBasicMaterial({ color: 0x45276a }));
-  olho.position.set(0.6, 0.03, 0.1);
-  g.add(olho);
-  for (const [x, z] of [[0.25, 0.28], [0.25, -0.28], [-0.25, 0.28], [-0.25, -0.28]]) {
-    const pe = new THREE.Mesh(new THREE.IcosahedronGeometry(0.1, 0), mat(0x8ce99a));
-    pe.position.set(x, -0.18, z);
-    g.add(pe);
-  }
-  g.rotation.y = -0.5;
-  g.position.y = 0.05;
+  const g = new THREE.Group();
+  const tras = estrela(0xff8fb1, 0x5a1030);
+  tras.position.set(0.2, 0.1, -0.12);
+  tras.rotation.z = -0.25;
+  tras.castShadow = true;
+  const frente = estrela(0xffd166, 0x6b4b00);
+  frente.position.set(-0.14, -0.06, 0.1);
+  frente.castShadow = true;
+  g.add(tras, frente);
   return g;
 }
 
@@ -502,7 +500,7 @@ function bombModel() {
 
 const MODELS = {
   shield: shieldModel, magnet: magnetModel, boost: boostModel, feather: featherModel,
-  clone: cloneModel, slow: slowModel, life: lifeModel, bomb: bombModel,
+  clone: cloneModel, double: doubleModel, life: lifeModel, bomb: bombModel,
 };
 
 // A onda de arco-íris que a bomba solta: uma cortina de faixas coloridas que

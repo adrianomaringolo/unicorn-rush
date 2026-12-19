@@ -28,3 +28,9 @@ test('é uma chance só por corrida', () => {
 test('save sem carteira não quebra', () => {
   assert.equal(podeComprarChance({}), false);
 });
+
+test('a vida extra não é prêmio de baú: ela não tem nível para subir', async () => {
+  const { readFileSync } = await import('node:fs');
+  const bau = readFileSync(new URL('../src/game/telas/bau.js', import.meta.url), 'utf8');
+  assert.match(bau, /POWERUP_LIST\.filter\(\(power\) => power\.id !== 'life'\)/);
+});

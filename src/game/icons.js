@@ -147,6 +147,7 @@ const ARQUIVOS = {
   'ℹ️': 'information',
   '❓': 'red_question_mark',
   '➕': 'plus',
+  '✖️': 'multiply',
   '✏️': 'pencil',
   '🗑️': 'wastebasket',
   '🗣️': 'speaking_head',
